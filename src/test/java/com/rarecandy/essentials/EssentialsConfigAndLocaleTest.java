@@ -32,13 +32,24 @@ class EssentialsConfigAndLocaleTest {
         assertTrue(config.isModuleEnabled("teleport"));
         assertTrue(config.isModuleEnabled("homes"));
         assertTrue(config.isModuleEnabled("warps"));
-        assertFalse(config.isModuleEnabled("chat"));
+        assertTrue(config.isModuleEnabled("chat"));
+        assertTrue(config.isModuleEnabled("mail"));
+        assertTrue(config.isModuleEnabled("afk"));
+        assertFalse(config.isModuleEnabled("moderation"));
         assertFalse(config.isModuleEnabled("economy"));
         assertTrue(config.respectEcoBridge());
         assertFalse(config.enableRootEcoCommands());
+        assertFalse(config.overrideVanillaMessaging());
+        assertFalse(config.overrideVanillaMe());
+        assertFalse(config.enableChatFormatting());
         assertEquals(3, config.teleportWarmupSeconds());
         assertEquals(5, config.teleportCooldownSeconds());
         assertEquals(3, config.defaultMaxHomes());
+        assertEquals(300, config.afkAutoSeconds());
+        assertEquals(0, config.afkAutoKickSeconds());
+        assertEquals(256, config.mailMaxLength());
+        assertEquals(50, config.mailMaxInboxPerPlayer());
+        assertEquals("~", config.nicknamePrefix());
         assertFalse(config.overrideVanillaTp());
         assertFalse(config.perWarpPermission());
         assertTrue(config.blockTeleportInBattle());
@@ -48,7 +59,7 @@ class EssentialsConfigAndLocaleTest {
     }
 
     @Test
-    void phaseOneJsonStaysBackwardCompatible(@TempDir Path tempDir) throws Exception {
+    void olderJsonStaysBackwardCompatible(@TempDir Path tempDir) throws Exception {
         Path configFile = EssentialsConfig.resolveConfigFile(tempDir);
         Files.createDirectories(configFile.getParent());
         Files.writeString(
@@ -64,11 +75,14 @@ class EssentialsConfigAndLocaleTest {
         assertTrue(config.isModuleEnabled("teleport"));
         assertTrue(config.isModuleEnabled("homes"));
         assertTrue(config.isModuleEnabled("warps"));
+        assertTrue(config.isModuleEnabled("chat"));
+        assertTrue(config.isModuleEnabled("mail"));
+        assertTrue(config.isModuleEnabled("afk"));
         assertEquals(10, config.helpLinesPerPage());
         assertEquals(3, config.teleportWarmupSeconds());
         assertEquals(60, config.tpaExpireSeconds());
-        assertEquals(128, config.maxJumpDistance());
-        assertEquals(32, config.maxThruDistance());
+        assertEquals(300, config.afkAutoSeconds());
+        assertFalse(config.enableChatFormatting());
     }
 
     @Test

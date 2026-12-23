@@ -8,6 +8,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
+import com.rarecandy.essentials.service.IgnoreService;
 import com.rarecandy.essentials.service.TeleportService;
 import com.rarecandy.essentials.service.TpaService;
 import com.rarecandy.essentials.storage.StoredLocation;
@@ -186,6 +187,12 @@ public final class TeleportCommands {
             return 0;
         }
         ServerPlayer target = targetOpt.get();
+        if (!EssentialsPermissions.hasBypass(sender, EssentialsPermissions.IGNORE_EXEMPT)
+                && IgnoreService.isIgnoring(target.getUUID(), sender.getUUID())) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
+                    LocaleConfig.render(locale.ignoreBlocked(), Map.of("player", target.getGameProfile().getName()))));
+            return 0;
+        }
         int expireSeconds = EssentialsConfig.get().tpaExpireSeconds();
         TpaService.SendResult result = TpaService.sendRequest(
                 sender.getUUID(),

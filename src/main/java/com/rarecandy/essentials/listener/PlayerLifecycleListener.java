@@ -5,9 +5,15 @@ import com.rarecandy.essentials.command.InfoCommands;
 import com.rarecandy.essentials.command.SpawnCommand;
 import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
+import com.rarecandy.essentials.service.AfkService;
 import com.rarecandy.essentials.service.HomeService;
+import com.rarecandy.essentials.service.IgnoreService;
+import com.rarecandy.essentials.service.MailService;
+import com.rarecandy.essentials.service.MessagingService;
+import com.rarecandy.essentials.service.NicknameService;
 import com.rarecandy.essentials.service.TeleportService;
 import com.rarecandy.essentials.service.TpaService;
+import com.rarecandy.essentials.storage.EssentialsDatabase;
 import com.rarecandy.essentials.storage.SpawnService;
 import com.rarecandy.essentials.storage.StoredLocation;
 import com.rarecandy.essentials.storage.UserRepository;
@@ -38,8 +44,27 @@ public final class PlayerLifecycleListener {
         StoredLocation joinLocation = TeleportService.captureLocation(player);
         long nowMs = System.currentTimeMillis();
 
-        if (EssentialsConfig.get().isModuleEnabled("homes")) {
+        EssentialsConfig.ConfigSnapshot config = EssentialsConfig.get();
+        if (config.isModuleEnabled("homes")) {
             HomeService.loadUserHomesAsync(uuid);
+        }
+        if (config.isModuleEnabled("afk")) {
+            AfkService.initPlayer(uuid, joinLocation.worldId(), joinLocation.x(), joinLocation.y(), joinLocation.z(), nowMs);
+        }
+        if (config.isModuleEnabled("chat")) {
+            IgnoreService.loadPlayerAsync(uuid);
+            EssentialsDatabase.loadSocialProfileAsync(uuid).thenAccept(profileOpt -> {
+                profileOpt.ifPresent(profile -> {
+                    NicknameService.applyLoadedProfile(profile);
+                    MessagingService.applyLoadedProfile(profile);
+                    Scheduler.sync(() -> {
+                        if (!player.hasDisconnected()) {
+                            player.refreshDisplayName();
+                            player.refreshTabListName();
+                        }
+                    });
+                });
+            });
         }
 
         UserRepository.loadOnLoginAsync(uuid, name, joinLocation, nowMs).whenComplete((userData, error) -> {
@@ -51,26 +76,28 @@ public final class PlayerLifecycleListener {
                 if (player.hasDisconnected()) {
                     return;
                 }
-                EssentialsConfig.ConfigSnapshot config = EssentialsConfig.get();
+                EssentialsConfig.ConfigSnapshot activeCfg = EssentialsConfig.get();
                 LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
 
                 if (userData.isFirstJoinSession()) {
-                    if (config.isModuleEnabled("spawn") && config.teleportToSpawnOnFirstJoin()) {
-                        Optional<SpawnService.ResolvedSpawn> spawnOpt = SpawnService.resolveByGroup(config.firstJoinSpawnGroup());
+                    if (activeCfg.isModuleEnabled("spawn") && activeCfg.teleportToSpawnOnFirstJoin()) {
+                        Optional<SpawnService.ResolvedSpawn> spawnOpt = SpawnService.resolveByGroup(activeCfg.firstJoinSpawnGroup());
                         spawnOpt.ifPresent(spawn -> SpawnCommand.teleportToResolvedSpawn(player, spawn));
                     }
-                    if (config.announceFirstJoin()) {
+                    if (activeCfg.announceFirstJoin()) {
                         String welcome = LocaleConfig.render(locale.firstJoinBroadcast(), Map.of("player", name));
                         MessageUtil.broadcast(welcome);
                     }
-                    if (config.debug()) {
+                    if (activeCfg.debug()) {
                         LOGGER.info("[RareCandyEssentials] Handled first join for {} ({}).", name, uuid);
                     }
                 }
 
-                if (config.isModuleEnabled("info") && config.showMotdOnJoin()) {
+                if (activeCfg.isModuleEnabled("info") && activeCfg.showMotdOnJoin()) {
                     InfoCommands.sendMotdToPlayer(player);
                 }
+
+                MailService.notifyUnreadOnJoin(player);
             });
         });
     }
@@ -85,6 +112,10 @@ public final class PlayerLifecycleListener {
         HomeService.unloadPlayer(uuid);
         TpaService.cleanupPlayer(uuid);
         TeleportService.cleanupPlayer(uuid);
+        IgnoreService.unloadPlayer(uuid);
+        MessagingService.unloadPlayer(uuid);
+        NicknameService.unloadPlayer(uuid);
+        AfkService.unloadPlayer(uuid);
     }
 
     @SubscribeEvent

@@ -127,6 +127,57 @@ public final class LocaleConfig {
         public String navSuccess;
         public String navNoSpot;
         public String navNoWall;
+        public String msgSent;
+        public String msgReceived;
+        public String msgReplyEmpty;
+        public String msgToggleOn;
+        public String msgToggleOff;
+        public String msgTargetToggled;
+        public String msgSelf;
+        public String ignoreAdded;
+        public String ignoreRemoved;
+        public String ignoreSelf;
+        public String ignoreExempt;
+        public String ignoreBlocked;
+        public String ignoreListHeader;
+        public String ignoreListEmpty;
+        public String socialSpyOn;
+        public String socialSpyOff;
+        public String socialSpyFormat;
+        public String nickSet;
+        public String nickSetOther;
+        public String nickReset;
+        public String nickResetOther;
+        public String nickInvalidLength;
+        public String nickBlacklisted;
+        public String nickImpersonation;
+        public String realnameHeader;
+        public String realnameEmpty;
+        public String realnameEntry;
+        public String afkEnter;
+        public String afkEnterReason;
+        public String afkExit;
+        public String afkKick;
+        public String mailSent;
+        public String mailTooLong;
+        public String mailInboxFull;
+        public String mailEmpty;
+        public String mailHeader;
+        public String mailEntry;
+        public String mailCleared;
+        public String mailSendAll;
+        public String mailLoginNotice;
+        public String mailLoginButton;
+        public String helpopSent;
+        public String pingSelf;
+        public String pingOther;
+        public String nearNone;
+        public String nearHeader;
+        public String nearEntry;
+        public String seenOnline;
+        public String seenOffline;
+        public String listHeader;
+        public String suicideDone;
 
         public static RawLocale defaults() {
             LocaleSnapshot d = LocaleSnapshot.defaults();
@@ -212,6 +263,57 @@ public final class LocaleConfig {
             raw.navSuccess = d.navSuccess();
             raw.navNoSpot = d.navNoSpot();
             raw.navNoWall = d.navNoWall();
+            raw.msgSent = d.msgSent();
+            raw.msgReceived = d.msgReceived();
+            raw.msgReplyEmpty = d.msgReplyEmpty();
+            raw.msgToggleOn = d.msgToggleOn();
+            raw.msgToggleOff = d.msgToggleOff();
+            raw.msgTargetToggled = d.msgTargetToggled();
+            raw.msgSelf = d.msgSelf();
+            raw.ignoreAdded = d.ignoreAdded();
+            raw.ignoreRemoved = d.ignoreRemoved();
+            raw.ignoreSelf = d.ignoreSelf();
+            raw.ignoreExempt = d.ignoreExempt();
+            raw.ignoreBlocked = d.ignoreBlocked();
+            raw.ignoreListHeader = d.ignoreListHeader();
+            raw.ignoreListEmpty = d.ignoreListEmpty();
+            raw.socialSpyOn = d.socialSpyOn();
+            raw.socialSpyOff = d.socialSpyOff();
+            raw.socialSpyFormat = d.socialSpyFormat();
+            raw.nickSet = d.nickSet();
+            raw.nickSetOther = d.nickSetOther();
+            raw.nickReset = d.nickReset();
+            raw.nickResetOther = d.nickResetOther();
+            raw.nickInvalidLength = d.nickInvalidLength();
+            raw.nickBlacklisted = d.nickBlacklisted();
+            raw.nickImpersonation = d.nickImpersonation();
+            raw.realnameHeader = d.realnameHeader();
+            raw.realnameEmpty = d.realnameEmpty();
+            raw.realnameEntry = d.realnameEntry();
+            raw.afkEnter = d.afkEnter();
+            raw.afkEnterReason = d.afkEnterReason();
+            raw.afkExit = d.afkExit();
+            raw.afkKick = d.afkKick();
+            raw.mailSent = d.mailSent();
+            raw.mailTooLong = d.mailTooLong();
+            raw.mailInboxFull = d.mailInboxFull();
+            raw.mailEmpty = d.mailEmpty();
+            raw.mailHeader = d.mailHeader();
+            raw.mailEntry = d.mailEntry();
+            raw.mailCleared = d.mailCleared();
+            raw.mailSendAll = d.mailSendAll();
+            raw.mailLoginNotice = d.mailLoginNotice();
+            raw.mailLoginButton = d.mailLoginButton();
+            raw.helpopSent = d.helpopSent();
+            raw.pingSelf = d.pingSelf();
+            raw.pingOther = d.pingOther();
+            raw.nearNone = d.nearNone();
+            raw.nearHeader = d.nearHeader();
+            raw.nearEntry = d.nearEntry();
+            raw.seenOnline = d.seenOnline();
+            raw.seenOffline = d.seenOffline();
+            raw.listHeader = d.listHeader();
+            raw.suicideDone = d.suicideDone();
             return raw;
         }
     }
@@ -297,7 +399,58 @@ public final class LocaleConfig {
             String tpAll,
             String navSuccess,
             String navNoSpot,
-            String navNoWall
+            String navNoWall,
+            String msgSent,
+            String msgReceived,
+            String msgReplyEmpty,
+            String msgToggleOn,
+            String msgToggleOff,
+            String msgTargetToggled,
+            String msgSelf,
+            String ignoreAdded,
+            String ignoreRemoved,
+            String ignoreSelf,
+            String ignoreExempt,
+            String ignoreBlocked,
+            String ignoreListHeader,
+            String ignoreListEmpty,
+            String socialSpyOn,
+            String socialSpyOff,
+            String socialSpyFormat,
+            String nickSet,
+            String nickSetOther,
+            String nickReset,
+            String nickResetOther,
+            String nickInvalidLength,
+            String nickBlacklisted,
+            String nickImpersonation,
+            String realnameHeader,
+            String realnameEmpty,
+            String realnameEntry,
+            String afkEnter,
+            String afkEnterReason,
+            String afkExit,
+            String afkKick,
+            String mailSent,
+            String mailTooLong,
+            String mailInboxFull,
+            String mailEmpty,
+            String mailHeader,
+            String mailEntry,
+            String mailCleared,
+            String mailSendAll,
+            String mailLoginNotice,
+            String mailLoginButton,
+            String helpopSent,
+            String pingSelf,
+            String pingOther,
+            String nearNone,
+            String nearHeader,
+            String nearEntry,
+            String seenOnline,
+            String seenOffline,
+            String listHeader,
+            String suicideDone
     ) {
         public static LocaleSnapshot defaults() {
             return new LocaleSnapshot(
@@ -381,7 +534,58 @@ public final class LocaleConfig {
                     "&aTeleported &f{count} &aplayer(s) to &f{target}&a.",
                     "&aMoved to &f{world} ({x}, {y}, {z})&a.",
                     "&cNo safe destination found.",
-                    "&cNo passable space found beyond that wall."
+                    "&cNo passable space found beyond that wall.",
+                    "&6[me -> {target}] &f{message}",
+                    "&6[{sender} -> me] &f{message}",
+                    "&cYou have no one to reply to.",
+                    "&ePrivate messages: &cblocked&e.",
+                    "&ePrivate messages: &aallowed&e.",
+                    "&c{player} is currently blocking private messages.",
+                    "&cYou cannot message yourself.",
+                    "&eNow ignoring &f{player}&e.",
+                    "&eNo longer ignoring &f{player}&e.",
+                    "&cYou cannot ignore yourself.",
+                    "&c{player} cannot be ignored.",
+                    "&c{player} is ignoring you.",
+                    "<#33CCFF>--- Ignored Players ({count}) ---",
+                    "&7You are not ignoring anyone.",
+                    "&eSocialSpy: &aenabled&e.",
+                    "&eSocialSpy: &cdisabled&e.",
+                    "{prefix}{sender} -> {target}: {message}",
+                    "&aYour nickname is now &f{nick}&a.",
+                    "&aSet &f{player}&a's nickname to &f{nick}&a.",
+                    "&aYour nickname has been reset.",
+                    "&aReset &f{player}&a's nickname.",
+                    "&cNickname must be between {min} and {max} visible characters.",
+                    "&cThat nickname contains a blocked word.",
+                    "&cThat nickname matches another player's username.",
+                    "<#33CCFF>--- Realname Matches for '{query}' ---",
+                    "&7No players matched '{query}'.",
+                    "&f{nick} &7-> &e{realname}",
+                    "&7* {player} is now AFK.",
+                    "&7* {player} is now AFK: {reason}",
+                    "&7* {player} is no longer AFK.",
+                    "You were kicked for being AFK too long.",
+                    "&aMail sent to &f{player}&a.",
+                    "&cMail message exceeds max length ({max} chars).",
+                    "&c{player}'s mailbox is full ({max} messages).",
+                    "&7Your mailbox is empty.",
+                    "<#33CCFF>--- Mail (Page {page}/{pages}) ---",
+                    "&7[{age}] &e{sender}&7: &f{message}",
+                    "&aCleared &f{count} &amail message(s).",
+                    "&aQueued mail to &f{count} &aplayer(s).",
+                    "&eYou have &f{count} &eunread mail message(s). ",
+                    "&a[Click to Read Mail]",
+                    "&aYour message has been sent to online staff.",
+                    "&7Your ping: &a{ping}ms",
+                    "&7{player}'s ping: &a{ping}ms",
+                    "&7No players found within &f{radius} &7blocks.",
+                    "<#33CCFF>--- Nearby Players ({radius}m) ---",
+                    "&f{player} &7- &e{distance}m",
+                    "&a{player} &7is currently &aonline &7(for {duration}).",
+                    "&e{player} &7was last seen &f{duration} &7ago.",
+                    "<#33CCFF>--- Online Players ({online}/{max}) ---",
+                    "&7Goodbye, cruel world."
             );
         }
 
@@ -471,7 +675,58 @@ public final class LocaleConfig {
                     nonBlank(raw.tpAll, d.tpAll),
                     nonBlank(raw.navSuccess, d.navSuccess),
                     nonBlank(raw.navNoSpot, d.navNoSpot),
-                    nonBlank(raw.navNoWall, d.navNoWall)
+                    nonBlank(raw.navNoWall, d.navNoWall),
+                    nonBlank(raw.msgSent, d.msgSent),
+                    nonBlank(raw.msgReceived, d.msgReceived),
+                    nonBlank(raw.msgReplyEmpty, d.msgReplyEmpty),
+                    nonBlank(raw.msgToggleOn, d.msgToggleOn),
+                    nonBlank(raw.msgToggleOff, d.msgToggleOff),
+                    nonBlank(raw.msgTargetToggled, d.msgTargetToggled),
+                    nonBlank(raw.msgSelf, d.msgSelf),
+                    nonBlank(raw.ignoreAdded, d.ignoreAdded),
+                    nonBlank(raw.ignoreRemoved, d.ignoreRemoved),
+                    nonBlank(raw.ignoreSelf, d.ignoreSelf),
+                    nonBlank(raw.ignoreExempt, d.ignoreExempt),
+                    nonBlank(raw.ignoreBlocked, d.ignoreBlocked),
+                    nonBlank(raw.ignoreListHeader, d.ignoreListHeader),
+                    nonBlank(raw.ignoreListEmpty, d.ignoreListEmpty),
+                    nonBlank(raw.socialSpyOn, d.socialSpyOn),
+                    nonBlank(raw.socialSpyOff, d.socialSpyOff),
+                    nonBlank(raw.socialSpyFormat, d.socialSpyFormat),
+                    nonBlank(raw.nickSet, d.nickSet),
+                    nonBlank(raw.nickSetOther, d.nickSetOther),
+                    nonBlank(raw.nickReset, d.nickReset),
+                    nonBlank(raw.nickResetOther, d.nickResetOther),
+                    nonBlank(raw.nickInvalidLength, d.nickInvalidLength),
+                    nonBlank(raw.nickBlacklisted, d.nickBlacklisted),
+                    nonBlank(raw.nickImpersonation, d.nickImpersonation),
+                    nonBlank(raw.realnameHeader, d.realnameHeader),
+                    nonBlank(raw.realnameEmpty, d.realnameEmpty),
+                    nonBlank(raw.realnameEntry, d.realnameEntry),
+                    nonBlank(raw.afkEnter, d.afkEnter),
+                    nonBlank(raw.afkEnterReason, d.afkEnterReason),
+                    nonBlank(raw.afkExit, d.afkExit),
+                    nonBlank(raw.afkKick, d.afkKick),
+                    nonBlank(raw.mailSent, d.mailSent),
+                    nonBlank(raw.mailTooLong, d.mailTooLong),
+                    nonBlank(raw.mailInboxFull, d.mailInboxFull),
+                    nonBlank(raw.mailEmpty, d.mailEmpty),
+                    nonBlank(raw.mailHeader, d.mailHeader),
+                    nonBlank(raw.mailEntry, d.mailEntry),
+                    nonBlank(raw.mailCleared, d.mailCleared),
+                    nonBlank(raw.mailSendAll, d.mailSendAll),
+                    nonBlank(raw.mailLoginNotice, d.mailLoginNotice),
+                    nonBlank(raw.mailLoginButton, d.mailLoginButton),
+                    nonBlank(raw.helpopSent, d.helpopSent),
+                    nonBlank(raw.pingSelf, d.pingSelf),
+                    nonBlank(raw.pingOther, d.pingOther),
+                    nonBlank(raw.nearNone, d.nearNone),
+                    nonBlank(raw.nearHeader, d.nearHeader),
+                    nonBlank(raw.nearEntry, d.nearEntry),
+                    nonBlank(raw.seenOnline, d.seenOnline),
+                    nonBlank(raw.seenOffline, d.seenOffline),
+                    nonBlank(raw.listHeader, d.listHeader),
+                    nonBlank(raw.suicideDone, d.suicideDone)
             );
         }
 

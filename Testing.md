@@ -5,7 +5,7 @@
 | Field | Value |
 | --- | --- |
 | Mod Name | `RareCandyEssentials` (`rarecandyessentials`) |
-| Mod Version | `0.2.0-alpha.1` (Phase 0, Phase 1, and Phase 2) |
+| Mod Version | `0.3.0-alpha.1` (Phase 0, Phase 1, Phase 2, and Phase 3) |
 | Platform | Pure NeoForge `21.1.248` (Minecraft `1.21.1`) |
 | Required Dependencies | `RareCandyAPI >= 2.2.4`, `Pixelmon 9.4.4` |
 | Java Runtime | Java 21 |
@@ -181,10 +181,57 @@
   - Expected Pass: Player lands safely on solid floors with 2-high passable clearance and NEVER lands above the Nether bedrock ceiling (`Y <= 126`).
   - Fail Trigger: Player suffocates in wall/bedrock or lands on Nether roof at `Y >= 127`.
 
-## 5. Upcoming Test Sections (Pending Implementation)
+## 5. Phase 3 - Chat, Messaging, Ignore, Nicknames, AFK, Mail, and Social Utilities
 
-### Phase 3 - Chat, Messaging, Mail, and AFK (Pending)
-- Placeholder for `/msg`, `/r`, `/ignore`, `/socialspy`, `/nick`, `/broadcast`, `/mail`, and `/afk` tests.
+- [ ] **P3-01 Private messaging, reply, and msgtoggle**
+  - Setup: Two non-OP accounts (A and B) plus server console.
+  - How to Test: A runs `/emsg B hello`, B runs `/r hi`, console runs `/emsg A notice`; B runs `/msgtoggle`, A retries `/emsg B blocked`; OP retries `/emsg B staff`.
+  - Expected Pass: Messages deliver cleanly, `/r` tracks last partner, `/msgtoggle` blocks non-bypass players and persists across restart, console can message players.
+  - Fail Trigger: Reply goes to wrong player, toggle fails to persist, or console throws exception.
+
+- [ ] **P3-02 Ignore list and exempt rules**
+  - Setup: Accounts A and B (non-OP) and OP account (with `rarecandyessentials.ignore.exempt`).
+  - How to Test: A runs `/ignore B`; B tries `/emsg A hi`, `/tpa A`, and `/mail send A hi`; A runs `/ignore list` and `/ignore B` to unignore; A tries `/ignore <OP>`.
+  - Expected Pass: Ignored player is blocked from messaging, TPA, and mail; unignore restores access; exempt staff cannot be ignored; rows persist in `rce_ignores`.
+  - Fail Trigger: Ignored player bypasses `/tpa` or `/mail`, or self-ignore succeeds.
+
+- [ ] **P3-03 SocialSpy visibility**
+  - Setup: Staff account with `rarecandyessentials.socialspy`, plus A and B.
+  - How to Test: Staff runs `/socialspy`; A runs `/emsg B secret`; staff runs `/emsg A test`.
+  - Expected Pass: Staff sees A -> B spy line without seeing their own message duplicated; toggling `/socialspy` off stops spy lines.
+  - Fail Trigger: Non-OP reads spy lines or staff receives duplicate lines for own messages.
+
+- [ ] **P3-04 Nicknames, formatting perms, blacklist, impersonation, and /realname**
+  - Setup: Non-OP account (no nick color perms) and OP account (with `nick.color`/`nick.rgb`/`nick.format`).
+  - How to Test: Test `/nick &aAce` with and without color perm, `/nick Admin` (blacklisted), `/nick <otherOnlinePlayer>` (impersonation), `/nick ~Custom`, `/realname cust`, `/nick off`.
+  - Expected Pass: Display name and tab list name update immediately and persist in `rce_user_social`; length checked on stripped plain text; blacklist and impersonation blocked.
+  - Fail Trigger: Non-OP injects hex colors without permission, or impersonates another real username.
+
+- [ ] **P3-05 Manual/auto AFK, head-turn tolerance, and kick exemption**
+  - Setup: `afkAutoSeconds: 15`, `afkAutoKickSeconds: 30` (temporary test values), non-OP and OP accounts.
+  - How to Test: Run `/afk eating`, rotate camera only (stays AFK), walk 1 block (exits AFK), stand idle 15s (enters auto-AFK), stay idle 30s more (non-OP kicked, OP exempt).
+  - Expected Pass: Head turns do not clear AFK; real movement/chat/non-`/afk` commands clear AFK; auto-kick respects `rarecandyessentials.afk.kickexempt`.
+  - Fail Trigger: Rotating camera clears AFK, running `/afk` immediately un-AFKs, or exempt staff is kicked.
+
+- [ ] **P3-06 Offline mail, login clickable notice, clear, and sendall**
+  - Setup: Account A online, Account B offline (has row in `rce_users`).
+  - How to Test: A runs `/mail send B Welcome back`; B logs in and clicks `[Click to Read Mail]`; B runs `/mail read`, `/mail clear`; OP runs `/mail sendall Event tonight`.
+  - Expected Pass: Mail persists in `rce_mail`; B receives clickable unread notice on login; reading marks mail read; `clear` removes rows; `sendall` queues to all known users.
+  - Fail Trigger: Unread count never clears, offline send fails, or inbox limit ignored.
+
+- [ ] **P3-07 Broadcast, HelpOp, Seen, List, Whois, Ping, Near, and Suicide**
+  - Setup: OP and non-OP accounts online in same world.
+  - How to Test: Run `/bc test`, `/broadcastworld minecraft:overworld hi`, `/helpop need help`, `/seen <offlinePlayer>`, `/list`, `/whois <nonOp>`, `/ping`, `/near 200`, `/suicide`.
+  - Expected Pass: All commands format cleanly; `/helpop` notifies staff + console log; `/seen` includes logout coords only for `rarecandyessentials.seen.extra`; `/whois` displays balance cleanly.
+  - Fail Trigger: Null balance crash, non-OP sees admin `/seen` coords, or `/suicide` fails.
+
+- [ ] **P3-08 FlectonePulse and vanilla command coexistence**
+  - Setup: Default `enableChatFormatting: false`, `overrideVanillaMessaging: false`, `overrideVanillaMe: false`.
+  - How to Test: Send normal chat, run vanilla `/msg @p test`, and run `/me waves`.
+  - Expected Pass: Vanilla chat formatting and selectors remain untouched when overrides are false; `/emsg`, `/r`, and `/eme` still work.
+  - Fail Trigger: Chat double-formatted or vanilla `/msg`/`/me` overridden unexpectedly.
+
+## 6. Upcoming Test Sections (Pending Implementation)
 
 ### Phase 4 - Moderation and Administration (Pending)
 - Placeholder for `/kick`, `/ban`, `/tempban`, `/mute`, `/warn`, `/vanish`, `/invsee`, `/enderchest`, `/freeze`, `/whois`, `/seen`, and `/sudo` tests.

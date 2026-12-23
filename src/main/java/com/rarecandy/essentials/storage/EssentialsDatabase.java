@@ -8,10 +8,14 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -24,6 +28,9 @@ public final class EssentialsDatabase {
     public static final String SPAWNS_TABLE = "rce_spawns";
     public static final String HOMES_TABLE = "rce_homes";
     public static final String WARPS_TABLE = "rce_warps";
+    public static final String USER_SOCIAL_TABLE = "rce_user_social";
+    public static final String IGNORES_TABLE = "rce_ignores";
+    public static final String MAIL_TABLE = "rce_mail";
 
     private static final AtomicBoolean MIGRATIONS_REGISTERED = new AtomicBoolean(false);
     private static final AtomicBoolean INITIALIZED = new AtomicBoolean(false);
@@ -92,6 +99,35 @@ public final class EssentialsDatabase {
             + "updated_at_ms BIGINT NOT NULL"
             + ");";
 
+    private static final String DDL_USER_SOCIAL = "CREATE TABLE IF NOT EXISTS " + USER_SOCIAL_TABLE + " ("
+            + "uuid VARCHAR(36) PRIMARY KEY, "
+            + "nickname VARCHAR(128), "
+            + "msg_toggle INT NOT NULL DEFAULT 0, "
+            + "social_spy INT NOT NULL DEFAULT 0, "
+            + "updated_at_ms BIGINT NOT NULL"
+            + ");";
+
+    private static final String DDL_IGNORES = "CREATE TABLE IF NOT EXISTS " + IGNORES_TABLE + " ("
+            + "uuid VARCHAR(36) NOT NULL, "
+            + "ignored_uuid VARCHAR(36) NOT NULL, "
+            + "created_at_ms BIGINT NOT NULL, "
+            + "PRIMARY KEY (uuid, ignored_uuid)"
+            + ");";
+
+    public record SocialProfile(UUID uuid, String nickname, boolean msgToggle, boolean socialSpy, long updatedAtMs) {
+    }
+
+    public record MailRecord(
+            long id,
+            UUID recipientUuid,
+            UUID senderUuid,
+            String senderName,
+            String message,
+            long createdAtMs,
+            long readAtMs
+    ) {
+    }
+
     private EssentialsDatabase() {
     }
 
@@ -114,6 +150,9 @@ public final class EssentialsDatabase {
             DatabaseManager.registerMigration(MOD_ID, 2, "create_rce_spawns", DDL_SPAWNS);
             DatabaseManager.registerMigration(MOD_ID, 3, "create_rce_homes", DDL_HOMES);
             DatabaseManager.registerMigration(MOD_ID, 4, "create_rce_warps", DDL_WARPS);
+            DatabaseManager.registerMigration(MOD_ID, 5, "create_rce_user_social", DDL_USER_SOCIAL);
+            DatabaseManager.registerMigration(MOD_ID, 6, "create_rce_ignores", DDL_IGNORES);
+            DatabaseManager.registerMigration(MOD_ID, 7, "create_rce_mail", buildMailDdl());
         }
         try {
             boolean applied = DatabaseManager.applyMigrations(MOD_ID);
@@ -612,5 +651,313 @@ public final class EssentialsDatabase {
             return null;
         }
         return value.length() <= maxLength ? value : value.substring(0, maxLength);
+    }
+
+    private static String buildMailDdl() {
+        if (DatabaseManager.isSQLite()) {
+            return "CREATE TABLE IF NOT EXISTS " + MAIL_TABLE + " ("
+                    + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                    + "recipient_uuid VARCHAR(36) NOT NULL, "
+                    + "sender_uuid VARCHAR(36), "
+                    + "sender_name VARCHAR(32) NOT NULL, "
+                    + "message TEXT NOT NULL, "
+                    + "created_at_ms BIGINT NOT NULL, "
+                    + "read_at_ms BIGINT NOT NULL DEFAULT 0"
+                    + "); "
+                    + "CREATE INDEX IF NOT EXISTS idx_rce_mail_recipient ON " + MAIL_TABLE + " (recipient_uuid);";
+        }
+        return "CREATE TABLE IF NOT EXISTS " + MAIL_TABLE + " ("
+                + "id BIGINT PRIMARY KEY AUTO_INCREMENT, "
+                + "recipient_uuid VARCHAR(36) NOT NULL, "
+                + "sender_uuid VARCHAR(36), "
+                + "sender_name VARCHAR(32) NOT NULL, "
+                + "message TEXT NOT NULL, "
+                + "created_at_ms BIGINT NOT NULL, "
+                + "read_at_ms BIGINT NOT NULL DEFAULT 0, "
+                + "INDEX idx_rce_mail_recipient (recipient_uuid)"
+                + ");";
+    }
+
+    public static List<UUID> loadAllUserUuidsSync() {
+        List<UUID> uuids = new ArrayList<>();
+        if (!DatabaseManager.isAvailable()) {
+            return uuids;
+        }
+        String sql = "SELECT uuid FROM " + USERS_TABLE;
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+            while (rs.next()) {
+                try {
+                    uuids.add(UUID.fromString(rs.getString("uuid")));
+                } catch (IllegalArgumentException ex) {
+                    LOGGER.warn("[RareCandyEssentials] Skipping malformed UUID in {}: {}", USERS_TABLE, ex.getMessage());
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to load all user UUIDs: {}", ex.getMessage());
+        }
+        return uuids;
+    }
+
+    public static CompletableFuture<Optional<SocialProfile>> loadSocialProfileAsync(UUID uuid) {
+        return DatabaseManager.supplyAsyncDbTask(() -> loadSocialProfileSync(uuid), Optional.empty());
+    }
+
+    public static Optional<SocialProfile> loadSocialProfileSync(UUID uuid) {
+        if (uuid == null || !DatabaseManager.isAvailable()) {
+            return Optional.empty();
+        }
+        String sql = "SELECT nickname, msg_toggle, social_spy, updated_at_ms FROM " + USER_SOCIAL_TABLE + " WHERE uuid = ?";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, uuid.toString());
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (!rs.next()) {
+                    return Optional.empty();
+                }
+                return Optional.of(new SocialProfile(
+                        uuid,
+                        rs.getString("nickname"),
+                        rs.getInt("msg_toggle") != 0,
+                        rs.getInt("social_spy") != 0,
+                        rs.getLong("updated_at_ms")
+                ));
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to load social profile for {}: {}", uuid, ex.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    public static CompletableFuture<Void> saveSocialProfileAsync(SocialProfile profile) {
+        return DatabaseManager.runAsyncDbTask(() -> saveSocialProfileSync(profile));
+    }
+
+    public static boolean saveSocialProfileSync(SocialProfile profile) {
+        if (profile == null || profile.uuid() == null || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String sql = DatabaseManager.isSQLite()
+                ? "INSERT INTO " + USER_SOCIAL_TABLE + " (uuid, nickname, msg_toggle, social_spy, updated_at_ms) "
+                + "VALUES (?,?,?,?,?) ON CONFLICT(uuid) DO UPDATE SET "
+                + "nickname=excluded.nickname, msg_toggle=excluded.msg_toggle, "
+                + "social_spy=excluded.social_spy, updated_at_ms=excluded.updated_at_ms"
+                : "INSERT INTO " + USER_SOCIAL_TABLE + " (uuid, nickname, msg_toggle, social_spy, updated_at_ms) "
+                + "VALUES (?,?,?,?,?) ON DUPLICATE KEY UPDATE "
+                + "nickname=VALUES(nickname), msg_toggle=VALUES(msg_toggle), "
+                + "social_spy=VALUES(social_spy), updated_at_ms=VALUES(updated_at_ms)";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, profile.uuid().toString());
+            stmt.setString(2, truncateNullable(profile.nickname(), 128));
+            stmt.setInt(3, profile.msgToggle() ? 1 : 0);
+            stmt.setInt(4, profile.socialSpy() ? 1 : 0);
+            stmt.setLong(5, profile.updatedAtMs());
+            stmt.executeUpdate();
+            return true;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to save social profile for {}: {}", profile.uuid(), ex.getMessage());
+            return false;
+        }
+    }
+
+    public static CompletableFuture<Set<UUID>> loadIgnoresAsync(UUID uuid) {
+        return DatabaseManager.supplyAsyncDbTask(() -> loadIgnoresSync(uuid), new LinkedHashSet<>());
+    }
+
+    public static Set<UUID> loadIgnoresSync(UUID uuid) {
+        Set<UUID> result = new LinkedHashSet<>();
+        if (uuid == null || !DatabaseManager.isAvailable()) {
+            return result;
+        }
+        String sql = "SELECT ignored_uuid FROM " + IGNORES_TABLE + " WHERE uuid = ?";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, uuid.toString());
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    try {
+                        result.add(UUID.fromString(rs.getString("ignored_uuid")));
+                    } catch (IllegalArgumentException ex) {
+                        LOGGER.warn("[RareCandyEssentials] Skipping malformed ignored UUID for {}: {}", uuid, ex.getMessage());
+                    }
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to load ignores for {}: {}", uuid, ex.getMessage());
+        }
+        return result;
+    }
+
+    public static CompletableFuture<Void> addIgnoreAsync(UUID uuid, UUID ignoredUuid, long createdAtMs) {
+        return DatabaseManager.runAsyncDbTask(() -> addIgnoreSync(uuid, ignoredUuid, createdAtMs));
+    }
+
+    public static boolean addIgnoreSync(UUID uuid, UUID ignoredUuid, long createdAtMs) {
+        if (uuid == null || ignoredUuid == null || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String sql = DatabaseManager.isSQLite()
+                ? "INSERT OR IGNORE INTO " + IGNORES_TABLE + " (uuid, ignored_uuid, created_at_ms) VALUES (?,?,?)"
+                : "INSERT IGNORE INTO " + IGNORES_TABLE + " (uuid, ignored_uuid, created_at_ms) VALUES (?,?,?)";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, uuid.toString());
+            stmt.setString(2, ignoredUuid.toString());
+            stmt.setLong(3, createdAtMs);
+            stmt.executeUpdate();
+            return true;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to add ignore ({} -> {}): {}", uuid, ignoredUuid, ex.getMessage());
+            return false;
+        }
+    }
+
+    public static CompletableFuture<Void> removeIgnoreAsync(UUID uuid, UUID ignoredUuid) {
+        return DatabaseManager.runAsyncDbTask(() -> removeIgnoreSync(uuid, ignoredUuid));
+    }
+
+    public static boolean removeIgnoreSync(UUID uuid, UUID ignoredUuid) {
+        if (uuid == null || ignoredUuid == null || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String sql = "DELETE FROM " + IGNORES_TABLE + " WHERE uuid = ? AND ignored_uuid = ?";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, uuid.toString());
+            stmt.setString(2, ignoredUuid.toString());
+            return stmt.executeUpdate() > 0;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to remove ignore ({} -> {}): {}", uuid, ignoredUuid, ex.getMessage());
+            return false;
+        }
+    }
+
+    public static int countMailSync(UUID recipientUuid) {
+        if (recipientUuid == null || !DatabaseManager.isAvailable()) {
+            return 0;
+        }
+        String sql = "SELECT COUNT(*) FROM " + MAIL_TABLE + " WHERE recipient_uuid = ?";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, recipientUuid.toString());
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to count mail for {}: {}", recipientUuid, ex.getMessage());
+            return 0;
+        }
+    }
+
+    public static CompletableFuture<Integer> countUnreadMailAsync(UUID recipientUuid) {
+        return DatabaseManager.supplyAsyncDbTask(() -> countUnreadMailSync(recipientUuid), 0);
+    }
+
+    public static int countUnreadMailSync(UUID recipientUuid) {
+        if (recipientUuid == null || !DatabaseManager.isAvailable()) {
+            return 0;
+        }
+        String sql = "SELECT COUNT(*) FROM " + MAIL_TABLE + " WHERE recipient_uuid = ? AND read_at_ms = 0";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, recipientUuid.toString());
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next() ? rs.getInt(1) : 0;
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to count unread mail for {}: {}", recipientUuid, ex.getMessage());
+            return 0;
+        }
+    }
+
+    public static boolean insertMailSync(UUID recipientUuid, UUID senderUuid, String senderName, String message, long createdAtMs) {
+        if (recipientUuid == null || message == null || message.isBlank() || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String sql = "INSERT INTO " + MAIL_TABLE
+                + " (recipient_uuid, sender_uuid, sender_name, message, created_at_ms, read_at_ms) VALUES (?,?,?,?,?,0)";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, recipientUuid.toString());
+            stmt.setString(2, senderUuid != null ? senderUuid.toString() : null);
+            stmt.setString(3, truncate(senderName != null ? senderName : "Console", 32));
+            stmt.setString(4, message);
+            stmt.setLong(5, createdAtMs);
+            stmt.executeUpdate();
+            return true;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to insert mail for {}: {}", recipientUuid, ex.getMessage());
+            return false;
+        }
+    }
+
+    public static List<MailRecord> loadMailSync(UUID recipientUuid) {
+        List<MailRecord> list = new ArrayList<>();
+        if (recipientUuid == null || !DatabaseManager.isAvailable()) {
+            return list;
+        }
+        String sql = "SELECT id, recipient_uuid, sender_uuid, sender_name, message, created_at_ms, read_at_ms FROM "
+                + MAIL_TABLE + " WHERE recipient_uuid = ? ORDER BY created_at_ms DESC";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, recipientUuid.toString());
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    String sUuid = rs.getString("sender_uuid");
+                    UUID parsedSender = null;
+                    if (sUuid != null && !sUuid.isBlank()) {
+                        try {
+                            parsedSender = UUID.fromString(sUuid);
+                        } catch (IllegalArgumentException ex) {
+                            LOGGER.warn("[RareCandyEssentials] Malformed sender_uuid in mail row {}: {}", rs.getLong("id"), ex.getMessage());
+                        }
+                    }
+                    list.add(new MailRecord(
+                            rs.getLong("id"),
+                            recipientUuid,
+                            parsedSender,
+                            rs.getString("sender_name"),
+                            rs.getString("message"),
+                            rs.getLong("created_at_ms"),
+                            rs.getLong("read_at_ms")
+                    ));
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to load mail for {}: {}", recipientUuid, ex.getMessage());
+        }
+        return list;
+    }
+
+    public static void markMailReadSync(UUID recipientUuid, long readAtMs) {
+        if (recipientUuid == null || !DatabaseManager.isAvailable()) {
+            return;
+        }
+        String sql = "UPDATE " + MAIL_TABLE + " SET read_at_ms = ? WHERE recipient_uuid = ? AND read_at_ms = 0";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setLong(1, readAtMs);
+            stmt.setString(2, recipientUuid.toString());
+            stmt.executeUpdate();
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to mark mail read for {}: {}", recipientUuid, ex.getMessage());
+        }
+    }
+
+    public static int clearMailSync(UUID recipientUuid) {
+        if (recipientUuid == null || !DatabaseManager.isAvailable()) {
+            return 0;
+        }
+        String sql = "DELETE FROM " + MAIL_TABLE + " WHERE recipient_uuid = ?";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, recipientUuid.toString());
+            return stmt.executeUpdate();
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to clear mail for {}: {}", recipientUuid, ex.getMessage());
+            return 0;
+        }
     }
 }

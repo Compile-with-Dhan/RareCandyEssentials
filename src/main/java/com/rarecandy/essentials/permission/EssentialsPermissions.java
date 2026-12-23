@@ -69,6 +69,42 @@ public final class EssentialsPermissions {
     public static final String BYPASS_COOLDOWN = "rarecandyessentials.teleport.cooldown.bypass";
     public static final String BYPASS_INBATTLE = "rarecandyessentials.teleport.inbattle.bypass";
 
+    public static final String CMD_MSG = "rarecandyessentials.command.msg";
+    public static final String CMD_REPLY = "rarecandyessentials.command.reply";
+    public static final String CMD_MSGTOGGLE = "rarecandyessentials.command.msgtoggle";
+    public static final String CMD_IGNORE = "rarecandyessentials.command.ignore";
+    public static final String CMD_AFK = "rarecandyessentials.command.afk";
+    public static final String CMD_MAIL = "rarecandyessentials.command.mail";
+    public static final String CMD_LIST = "rarecandyessentials.command.list";
+    public static final String CMD_PING = "rarecandyessentials.command.ping";
+    public static final String CMD_SUICIDE = "rarecandyessentials.command.suicide";
+    public static final String CMD_HELPOP = "rarecandyessentials.command.helpop";
+    public static final String CMD_ME = "rarecandyessentials.command.me";
+
+    public static final String CMD_SOCIALSPY = "rarecandyessentials.socialspy";
+    public static final String CMD_NICK = "rarecandyessentials.command.nick";
+    public static final String CMD_NICK_OTHERS = "rarecandyessentials.nick.others";
+    public static final String CMD_REALNAME = "rarecandyessentials.command.realname";
+    public static final String CMD_BROADCAST = "rarecandyessentials.command.broadcast";
+    public static final String CMD_BROADCASTWORLD = "rarecandyessentials.command.broadcastworld";
+    public static final String CMD_SEEN = "rarecandyessentials.command.seen";
+    public static final String SEEN_EXTRA = "rarecandyessentials.seen.extra";
+    public static final String CMD_WHOIS = "rarecandyessentials.command.whois";
+    public static final String CMD_NEAR = "rarecandyessentials.command.near";
+    public static final String CMD_PING_OTHERS = "rarecandyessentials.command.ping.others";
+    public static final String CMD_MAIL_SENDALL = "rarecandyessentials.mail.sendall";
+    public static final String HELPOP_RECEIVE = "rarecandyessentials.helpop.receive";
+
+    public static final String MSG_COLOR = "rarecandyessentials.msg.color";
+    public static final String MSGTOGGLE_BYPASS = "rarecandyessentials.msgtoggle.bypass";
+    public static final String IGNORE_EXEMPT = "rarecandyessentials.ignore.exempt";
+    public static final String NICK_COLOR = "rarecandyessentials.nick.color";
+    public static final String NICK_RGB = "rarecandyessentials.nick.rgb";
+    public static final String NICK_FORMAT = "rarecandyessentials.nick.format";
+    public static final String NICK_IMPERSONATE = "rarecandyessentials.nick.impersonate";
+    public static final String AFK_KICKEXEMPT = "rarecandyessentials.afk.kickexempt";
+    public static final String CHAT_COLOR = "rarecandyessentials.chat.color";
+
     private static final Map<String, Integer> FALLBACK_LEVELS = Map.ofEntries(
             Map.entry(CMD_SPAWN, OP_PLAYER),
             Map.entry(CMD_MOTD, OP_PLAYER),
@@ -89,6 +125,17 @@ public final class EssentialsPermissions {
             Map.entry(CMD_HOMES, OP_PLAYER),
             Map.entry(CMD_WARP, OP_PLAYER),
             Map.entry(CMD_WARPS, OP_PLAYER),
+            Map.entry(CMD_MSG, OP_PLAYER),
+            Map.entry(CMD_REPLY, OP_PLAYER),
+            Map.entry(CMD_MSGTOGGLE, OP_PLAYER),
+            Map.entry(CMD_IGNORE, OP_PLAYER),
+            Map.entry(CMD_AFK, OP_PLAYER),
+            Map.entry(CMD_MAIL, OP_PLAYER),
+            Map.entry(CMD_LIST, OP_PLAYER),
+            Map.entry(CMD_PING, OP_PLAYER),
+            Map.entry(CMD_SUICIDE, OP_PLAYER),
+            Map.entry(CMD_HELPOP, OP_PLAYER),
+            Map.entry(CMD_ME, OP_PLAYER),
             Map.entry(ADMIN, OP_ADMIN),
             Map.entry(CMD_SPAWN_OTHERS, OP_ADMIN),
             Map.entry(CMD_SETSPAWN, OP_ADMIN),
@@ -116,7 +163,29 @@ public final class EssentialsPermissions {
             Map.entry(CMD_DESCEND, OP_ADMIN),
             Map.entry(BYPASS_WARMUP, OP_ADMIN),
             Map.entry(BYPASS_COOLDOWN, OP_ADMIN),
-            Map.entry(BYPASS_INBATTLE, OP_ADMIN)
+            Map.entry(BYPASS_INBATTLE, OP_ADMIN),
+            Map.entry(CMD_SOCIALSPY, OP_ADMIN),
+            Map.entry(CMD_NICK, OP_ADMIN),
+            Map.entry(CMD_NICK_OTHERS, OP_ADMIN),
+            Map.entry(CMD_REALNAME, OP_ADMIN),
+            Map.entry(CMD_BROADCAST, OP_ADMIN),
+            Map.entry(CMD_BROADCASTWORLD, OP_ADMIN),
+            Map.entry(CMD_SEEN, OP_ADMIN),
+            Map.entry(SEEN_EXTRA, OP_ADMIN),
+            Map.entry(CMD_WHOIS, OP_ADMIN),
+            Map.entry(CMD_NEAR, OP_ADMIN),
+            Map.entry(CMD_PING_OTHERS, OP_ADMIN),
+            Map.entry(CMD_MAIL_SENDALL, OP_ADMIN),
+            Map.entry(HELPOP_RECEIVE, OP_ADMIN),
+            Map.entry(MSG_COLOR, OP_ADMIN),
+            Map.entry(MSGTOGGLE_BYPASS, OP_ADMIN),
+            Map.entry(IGNORE_EXEMPT, OP_ADMIN),
+            Map.entry(NICK_COLOR, OP_ADMIN),
+            Map.entry(NICK_RGB, OP_ADMIN),
+            Map.entry(NICK_FORMAT, OP_ADMIN),
+            Map.entry(NICK_IMPERSONATE, OP_ADMIN),
+            Map.entry(AFK_KICKEXEMPT, OP_ADMIN),
+            Map.entry(CHAT_COLOR, OP_ADMIN)
     );
 
     private EssentialsPermissions() {

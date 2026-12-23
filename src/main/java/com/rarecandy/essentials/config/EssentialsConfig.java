@@ -1,6 +1,7 @@
 package com.rarecandy.essentials.config;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -29,6 +30,15 @@ public final class EssentialsConfig {
             "world",
             "economy",
             "signs"
+    );
+
+    public static final List<String> DEFAULT_NICKNAME_BLACKLIST = List.of(
+            "admin",
+            "owner",
+            "staff",
+            "console",
+            "server",
+            "mod"
     );
 
     private static final AtomicReference<ConfigSnapshot> SNAPSHOT = new AtomicReference<>(ConfigSnapshot.defaults());
@@ -83,9 +93,9 @@ public final class EssentialsConfig {
         map.put("teleport", true);
         map.put("homes", true);
         map.put("warps", true);
-        map.put("chat", false);
-        map.put("mail", false);
-        map.put("afk", false);
+        map.put("chat", true);
+        map.put("mail", true);
+        map.put("afk", true);
         map.put("moderation", false);
         map.put("kits", false);
         map.put("utility", false);
@@ -122,39 +132,87 @@ public final class EssentialsConfig {
         public Boolean overrideVanillaTp;
         public Integer maxJumpDistance;
         public Integer maxThruDistance;
+        public Boolean overrideVanillaMessaging;
+        public Boolean overrideVanillaMe;
+        public Boolean enableChatFormatting;
+        public String chatFormat;
+        public String nicknamePrefix;
+        public Integer nicknameMinLength;
+        public Integer nicknameMaxLength;
+        public Boolean nicknameAllowFormatting;
+        public List<String> nicknameBlacklist;
+        public Integer afkAutoSeconds;
+        public Integer afkAutoKickSeconds;
+        public Boolean afkFreezeOnAfk;
+        public Boolean afkCancelOnMove;
+        public Boolean afkCancelOnChat;
+        public Boolean afkCancelOnCommand;
+        public Boolean afkBroadcast;
+        public Integer mailMaxLength;
+        public Integer mailMaxInboxPerPlayer;
+        public Boolean mailNotifyOnJoin;
+        public Integer nearDefaultRadius;
+        public Integer nearMaxRadius;
+        public String broadcastPrefix;
+        public String helpopPrefix;
+        public String socialSpyPrefix;
 
         public static RawConfig defaults() {
             return fromSnapshot(ConfigSnapshot.defaults());
         }
 
-        public static RawConfig fromSnapshot(ConfigSnapshot snapshot) {
+        public static RawConfig fromSnapshot(ConfigSnapshot s) {
             RawConfig raw = new RawConfig();
-            raw.modules = new LinkedHashMap<>(snapshot.modules());
-            raw.respectEcoBridge = snapshot.respectEcoBridge();
-            raw.enableRootEcoCommands = snapshot.enableRootEcoCommands();
-            raw.teleportToSpawnOnFirstJoin = snapshot.teleportToSpawnOnFirstJoin();
-            raw.respawnAtSpawn = snapshot.respawnAtSpawn();
-            raw.announceFirstJoin = snapshot.announceFirstJoin();
-            raw.firstJoinSpawnGroup = snapshot.firstJoinSpawnGroup();
-            raw.showMotdOnJoin = snapshot.showMotdOnJoin();
-            raw.helpLinesPerPage = snapshot.helpLinesPerPage();
-            raw.debug = snapshot.debug();
-            raw.teleportWarmupSeconds = snapshot.teleportWarmupSeconds();
-            raw.teleportCooldownSeconds = snapshot.teleportCooldownSeconds();
-            raw.cancelWarmupOnMove = snapshot.cancelWarmupOnMove();
-            raw.cancelWarmupOnDamage = snapshot.cancelWarmupOnDamage();
-            raw.warmupMoveThresholdBlocks = snapshot.warmupMoveThresholdBlocks();
-            raw.safeTeleportEnabled = snapshot.safeTeleportEnabled();
-            raw.safeTeleportSearchRadius = snapshot.safeTeleportSearchRadius();
-            raw.blockTeleportInBattle = snapshot.blockTeleportInBattle();
-            raw.tpaExpireSeconds = snapshot.tpaExpireSeconds();
-            raw.defaultMaxHomes = snapshot.defaultMaxHomes();
-            raw.perWarpPermission = snapshot.perWarpPermission();
-            raw.saveBackOnTeleport = snapshot.saveBackOnTeleport();
-            raw.saveBackOnDeath = snapshot.saveBackOnDeath();
-            raw.overrideVanillaTp = snapshot.overrideVanillaTp();
-            raw.maxJumpDistance = snapshot.maxJumpDistance();
-            raw.maxThruDistance = snapshot.maxThruDistance();
+            raw.modules = new LinkedHashMap<>(s.modules());
+            raw.respectEcoBridge = s.respectEcoBridge();
+            raw.enableRootEcoCommands = s.enableRootEcoCommands();
+            raw.teleportToSpawnOnFirstJoin = s.teleportToSpawnOnFirstJoin();
+            raw.respawnAtSpawn = s.respawnAtSpawn();
+            raw.announceFirstJoin = s.announceFirstJoin();
+            raw.firstJoinSpawnGroup = s.firstJoinSpawnGroup();
+            raw.showMotdOnJoin = s.showMotdOnJoin();
+            raw.helpLinesPerPage = s.helpLinesPerPage();
+            raw.debug = s.debug();
+            raw.teleportWarmupSeconds = s.teleportWarmupSeconds();
+            raw.teleportCooldownSeconds = s.teleportCooldownSeconds();
+            raw.cancelWarmupOnMove = s.cancelWarmupOnMove();
+            raw.cancelWarmupOnDamage = s.cancelWarmupOnDamage();
+            raw.warmupMoveThresholdBlocks = s.warmupMoveThresholdBlocks();
+            raw.safeTeleportEnabled = s.safeTeleportEnabled();
+            raw.safeTeleportSearchRadius = s.safeTeleportSearchRadius();
+            raw.blockTeleportInBattle = s.blockTeleportInBattle();
+            raw.tpaExpireSeconds = s.tpaExpireSeconds();
+            raw.defaultMaxHomes = s.defaultMaxHomes();
+            raw.perWarpPermission = s.perWarpPermission();
+            raw.saveBackOnTeleport = s.saveBackOnTeleport();
+            raw.saveBackOnDeath = s.saveBackOnDeath();
+            raw.overrideVanillaTp = s.overrideVanillaTp();
+            raw.maxJumpDistance = s.maxJumpDistance();
+            raw.maxThruDistance = s.maxThruDistance();
+            raw.overrideVanillaMessaging = s.overrideVanillaMessaging();
+            raw.overrideVanillaMe = s.overrideVanillaMe();
+            raw.enableChatFormatting = s.enableChatFormatting();
+            raw.chatFormat = s.chatFormat();
+            raw.nicknamePrefix = s.nicknamePrefix();
+            raw.nicknameMinLength = s.nicknameMinLength();
+            raw.nicknameMaxLength = s.nicknameMaxLength();
+            raw.nicknameAllowFormatting = s.nicknameAllowFormatting();
+            raw.nicknameBlacklist = new ArrayList<>(s.nicknameBlacklist());
+            raw.afkAutoSeconds = s.afkAutoSeconds();
+            raw.afkAutoKickSeconds = s.afkAutoKickSeconds();
+            raw.afkFreezeOnAfk = s.afkFreezeOnAfk();
+            raw.afkCancelOnMove = s.afkCancelOnMove();
+            raw.afkCancelOnChat = s.afkCancelOnChat();
+            raw.afkCancelOnCommand = s.afkCancelOnCommand();
+            raw.afkBroadcast = s.afkBroadcast();
+            raw.mailMaxLength = s.mailMaxLength();
+            raw.mailMaxInboxPerPlayer = s.mailMaxInboxPerPlayer();
+            raw.mailNotifyOnJoin = s.mailNotifyOnJoin();
+            raw.nearDefaultRadius = s.nearDefaultRadius();
+            raw.nearMaxRadius = s.nearMaxRadius();
+            raw.broadcastPrefix = s.broadcastPrefix();
+            raw.helpopPrefix = s.helpopPrefix();
+            raw.socialSpyPrefix = s.socialSpyPrefix();
             return raw;
         }
     }
@@ -185,7 +243,31 @@ public final class EssentialsConfig {
             boolean saveBackOnDeath,
             boolean overrideVanillaTp,
             int maxJumpDistance,
-            int maxThruDistance
+            int maxThruDistance,
+            boolean overrideVanillaMessaging,
+            boolean overrideVanillaMe,
+            boolean enableChatFormatting,
+            String chatFormat,
+            String nicknamePrefix,
+            int nicknameMinLength,
+            int nicknameMaxLength,
+            boolean nicknameAllowFormatting,
+            List<String> nicknameBlacklist,
+            int afkAutoSeconds,
+            int afkAutoKickSeconds,
+            boolean afkFreezeOnAfk,
+            boolean afkCancelOnMove,
+            boolean afkCancelOnChat,
+            boolean afkCancelOnCommand,
+            boolean afkBroadcast,
+            int mailMaxLength,
+            int mailMaxInboxPerPlayer,
+            boolean mailNotifyOnJoin,
+            int nearDefaultRadius,
+            int nearMaxRadius,
+            String broadcastPrefix,
+            String helpopPrefix,
+            String socialSpyPrefix
     ) {
         public ConfigSnapshot {
             Map<String, Boolean> normalized = defaultModules();
@@ -214,6 +296,30 @@ public final class EssentialsConfig {
             defaultMaxHomes = Math.max(0, Math.min(1000, defaultMaxHomes));
             maxJumpDistance = Math.max(8, Math.min(256, maxJumpDistance));
             maxThruDistance = Math.max(4, Math.min(128, maxThruDistance));
+            chatFormat = (chatFormat == null || chatFormat.isBlank()) ? "{displayname}&7: &f{message}" : chatFormat;
+            nicknamePrefix = nicknamePrefix == null ? "" : nicknamePrefix;
+            nicknameMinLength = Math.max(1, Math.min(16, nicknameMinLength));
+            nicknameMaxLength = Math.max(nicknameMinLength, Math.min(32, nicknameMaxLength));
+            List<String> bl = new ArrayList<>();
+            if (nicknameBlacklist != null) {
+                for (String entry : nicknameBlacklist) {
+                    if (entry != null && !entry.isBlank()) {
+                        bl.add(entry.trim().toLowerCase(Locale.ROOT));
+                    }
+                }
+            } else {
+                bl.addAll(DEFAULT_NICKNAME_BLACKLIST);
+            }
+            nicknameBlacklist = Collections.unmodifiableList(bl);
+            afkAutoSeconds = Math.max(0, Math.min(86400, afkAutoSeconds));
+            afkAutoKickSeconds = Math.max(0, Math.min(86400, afkAutoKickSeconds));
+            mailMaxLength = Math.max(16, Math.min(1024, mailMaxLength));
+            mailMaxInboxPerPlayer = Math.max(1, Math.min(500, mailMaxInboxPerPlayer));
+            nearDefaultRadius = Math.max(10, Math.min(2000, nearDefaultRadius));
+            nearMaxRadius = Math.max(nearDefaultRadius, Math.min(5000, nearMaxRadius));
+            broadcastPrefix = broadcastPrefix == null ? "&6[Broadcast] &r" : broadcastPrefix;
+            helpopPrefix = helpopPrefix == null ? "&4[HelpOp] &r" : helpopPrefix;
+            socialSpyPrefix = socialSpyPrefix == null ? "&8[Spy] &7" : socialSpyPrefix;
         }
 
         public static ConfigSnapshot defaults() {
@@ -243,7 +349,31 @@ public final class EssentialsConfig {
                     true,
                     false,
                     128,
-                    32
+                    32,
+                    false,
+                    false,
+                    false,
+                    "{displayname}&7: &f{message}",
+                    "~",
+                    2,
+                    20,
+                    true,
+                    DEFAULT_NICKNAME_BLACKLIST,
+                    300,
+                    0,
+                    false,
+                    true,
+                    true,
+                    true,
+                    true,
+                    256,
+                    50,
+                    true,
+                    200,
+                    500,
+                    "&6[Broadcast] &r",
+                    "&4[HelpOp] &r",
+                    "&8[Spy] &7"
             );
         }
 
@@ -278,7 +408,31 @@ public final class EssentialsConfig {
                     raw.saveBackOnDeath != null ? raw.saveBackOnDeath : d.saveBackOnDeath,
                     raw.overrideVanillaTp != null ? raw.overrideVanillaTp : d.overrideVanillaTp,
                     raw.maxJumpDistance != null ? raw.maxJumpDistance : d.maxJumpDistance,
-                    raw.maxThruDistance != null ? raw.maxThruDistance : d.maxThruDistance
+                    raw.maxThruDistance != null ? raw.maxThruDistance : d.maxThruDistance,
+                    raw.overrideVanillaMessaging != null ? raw.overrideVanillaMessaging : d.overrideVanillaMessaging,
+                    raw.overrideVanillaMe != null ? raw.overrideVanillaMe : d.overrideVanillaMe,
+                    raw.enableChatFormatting != null ? raw.enableChatFormatting : d.enableChatFormatting,
+                    raw.chatFormat != null ? raw.chatFormat : d.chatFormat,
+                    raw.nicknamePrefix != null ? raw.nicknamePrefix : d.nicknamePrefix,
+                    raw.nicknameMinLength != null ? raw.nicknameMinLength : d.nicknameMinLength,
+                    raw.nicknameMaxLength != null ? raw.nicknameMaxLength : d.nicknameMaxLength,
+                    raw.nicknameAllowFormatting != null ? raw.nicknameAllowFormatting : d.nicknameAllowFormatting,
+                    raw.nicknameBlacklist != null ? raw.nicknameBlacklist : d.nicknameBlacklist,
+                    raw.afkAutoSeconds != null ? raw.afkAutoSeconds : d.afkAutoSeconds,
+                    raw.afkAutoKickSeconds != null ? raw.afkAutoKickSeconds : d.afkAutoKickSeconds,
+                    raw.afkFreezeOnAfk != null ? raw.afkFreezeOnAfk : d.afkFreezeOnAfk,
+                    raw.afkCancelOnMove != null ? raw.afkCancelOnMove : d.afkCancelOnMove,
+                    raw.afkCancelOnChat != null ? raw.afkCancelOnChat : d.afkCancelOnChat,
+                    raw.afkCancelOnCommand != null ? raw.afkCancelOnCommand : d.afkCancelOnCommand,
+                    raw.afkBroadcast != null ? raw.afkBroadcast : d.afkBroadcast,
+                    raw.mailMaxLength != null ? raw.mailMaxLength : d.mailMaxLength,
+                    raw.mailMaxInboxPerPlayer != null ? raw.mailMaxInboxPerPlayer : d.mailMaxInboxPerPlayer,
+                    raw.mailNotifyOnJoin != null ? raw.mailNotifyOnJoin : d.mailNotifyOnJoin,
+                    raw.nearDefaultRadius != null ? raw.nearDefaultRadius : d.nearDefaultRadius,
+                    raw.nearMaxRadius != null ? raw.nearMaxRadius : d.nearMaxRadius,
+                    raw.broadcastPrefix != null ? raw.broadcastPrefix : d.broadcastPrefix,
+                    raw.helpopPrefix != null ? raw.helpopPrefix : d.helpopPrefix,
+                    raw.socialSpyPrefix != null ? raw.socialSpyPrefix : d.socialSpyPrefix
             );
         }
 
@@ -299,62 +453,34 @@ public final class EssentialsConfig {
             copy.put(key, "core".equals(key) || enabled);
             return new ConfigSnapshot(
                     copy,
-                    respectEcoBridge,
-                    enableRootEcoCommands,
-                    teleportToSpawnOnFirstJoin,
-                    respawnAtSpawn,
-                    announceFirstJoin,
-                    firstJoinSpawnGroup,
-                    showMotdOnJoin,
-                    helpLinesPerPage,
-                    debug,
-                    teleportWarmupSeconds,
-                    teleportCooldownSeconds,
-                    cancelWarmupOnMove,
-                    cancelWarmupOnDamage,
-                    warmupMoveThresholdBlocks,
-                    safeTeleportEnabled,
-                    safeTeleportSearchRadius,
-                    blockTeleportInBattle,
-                    tpaExpireSeconds,
-                    defaultMaxHomes,
-                    perWarpPermission,
-                    saveBackOnTeleport,
-                    saveBackOnDeath,
-                    overrideVanillaTp,
-                    maxJumpDistance,
-                    maxThruDistance
+                    respectEcoBridge, enableRootEcoCommands, teleportToSpawnOnFirstJoin, respawnAtSpawn,
+                    announceFirstJoin, firstJoinSpawnGroup, showMotdOnJoin, helpLinesPerPage, debug,
+                    teleportWarmupSeconds, teleportCooldownSeconds, cancelWarmupOnMove, cancelWarmupOnDamage,
+                    warmupMoveThresholdBlocks, safeTeleportEnabled, safeTeleportSearchRadius, blockTeleportInBattle,
+                    tpaExpireSeconds, defaultMaxHomes, perWarpPermission, saveBackOnTeleport, saveBackOnDeath,
+                    overrideVanillaTp, maxJumpDistance, maxThruDistance, overrideVanillaMessaging,
+                    overrideVanillaMe, enableChatFormatting, chatFormat, nicknamePrefix, nicknameMinLength,
+                    nicknameMaxLength, nicknameAllowFormatting, nicknameBlacklist, afkAutoSeconds,
+                    afkAutoKickSeconds, afkFreezeOnAfk, afkCancelOnMove, afkCancelOnChat, afkCancelOnCommand,
+                    afkBroadcast, mailMaxLength, mailMaxInboxPerPlayer, mailNotifyOnJoin, nearDefaultRadius,
+                    nearMaxRadius, broadcastPrefix, helpopPrefix, socialSpyPrefix
             );
         }
 
         public ConfigSnapshot withDebug(boolean newDebug) {
             return new ConfigSnapshot(
                     modules,
-                    respectEcoBridge,
-                    enableRootEcoCommands,
-                    teleportToSpawnOnFirstJoin,
-                    respawnAtSpawn,
-                    announceFirstJoin,
-                    firstJoinSpawnGroup,
-                    showMotdOnJoin,
-                    helpLinesPerPage,
-                    newDebug,
-                    teleportWarmupSeconds,
-                    teleportCooldownSeconds,
-                    cancelWarmupOnMove,
-                    cancelWarmupOnDamage,
-                    warmupMoveThresholdBlocks,
-                    safeTeleportEnabled,
-                    safeTeleportSearchRadius,
-                    blockTeleportInBattle,
-                    tpaExpireSeconds,
-                    defaultMaxHomes,
-                    perWarpPermission,
-                    saveBackOnTeleport,
-                    saveBackOnDeath,
-                    overrideVanillaTp,
-                    maxJumpDistance,
-                    maxThruDistance
+                    respectEcoBridge, enableRootEcoCommands, teleportToSpawnOnFirstJoin, respawnAtSpawn,
+                    announceFirstJoin, firstJoinSpawnGroup, showMotdOnJoin, helpLinesPerPage, newDebug,
+                    teleportWarmupSeconds, teleportCooldownSeconds, cancelWarmupOnMove, cancelWarmupOnDamage,
+                    warmupMoveThresholdBlocks, safeTeleportEnabled, safeTeleportSearchRadius, blockTeleportInBattle,
+                    tpaExpireSeconds, defaultMaxHomes, perWarpPermission, saveBackOnTeleport, saveBackOnDeath,
+                    overrideVanillaTp, maxJumpDistance, maxThruDistance, overrideVanillaMessaging,
+                    overrideVanillaMe, enableChatFormatting, chatFormat, nicknamePrefix, nicknameMinLength,
+                    nicknameMaxLength, nicknameAllowFormatting, nicknameBlacklist, afkAutoSeconds,
+                    afkAutoKickSeconds, afkFreezeOnAfk, afkCancelOnMove, afkCancelOnChat, afkCancelOnCommand,
+                    afkBroadcast, mailMaxLength, mailMaxInboxPerPlayer, mailNotifyOnJoin, nearDefaultRadius,
+                    nearMaxRadius, broadcastPrefix, helpopPrefix, socialSpyPrefix
             );
         }
 

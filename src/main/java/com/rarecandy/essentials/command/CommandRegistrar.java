@@ -48,7 +48,27 @@ public final class CommandRegistrar {
             new HelpEntry("teleport", EssentialsPermissions.CMD_JUMP, "/jump (/j)", "Teleport to the block you are looking at."),
             new HelpEntry("teleport", EssentialsPermissions.CMD_THRU, "/thru", "Teleport through the wall you are facing."),
             new HelpEntry("teleport", EssentialsPermissions.CMD_ASCEND, "/ascend (/asc) [levels]", "Move up to the next safe floor."),
-            new HelpEntry("teleport", EssentialsPermissions.CMD_DESCEND, "/descend (/desc) [levels]", "Move down to the next safe floor.")
+            new HelpEntry("teleport", EssentialsPermissions.CMD_DESCEND, "/descend (/desc) [levels]", "Move down to the next safe floor."),
+            new HelpEntry("chat", EssentialsPermissions.CMD_MSG, "/emsg <player> <message>", "Send a private message."),
+            new HelpEntry("chat", EssentialsPermissions.CMD_REPLY, "/r <message>", "Reply to your last private message."),
+            new HelpEntry("chat", EssentialsPermissions.CMD_MSGTOGGLE, "/msgtoggle", "Toggle incoming private messages."),
+            new HelpEntry("chat", EssentialsPermissions.CMD_IGNORE, "/ignore [player|list]", "Ignore or unignore a player."),
+            new HelpEntry("chat", EssentialsPermissions.CMD_SOCIALSPY, "/socialspy", "Monitor private messages."),
+            new HelpEntry("chat", EssentialsPermissions.CMD_NICK, "/nick <name|off> [player]", "Set or reset a nickname."),
+            new HelpEntry("chat", EssentialsPermissions.CMD_REALNAME, "/realname <query>", "Find real usernames matching a nickname."),
+            new HelpEntry("chat", EssentialsPermissions.CMD_BROADCAST, "/broadcast (/bc) <message>", "Broadcast a message server-wide."),
+            new HelpEntry("chat", EssentialsPermissions.CMD_BROADCASTWORLD, "/broadcastworld <world> <message>", "Broadcast a message to one world."),
+            new HelpEntry("chat", EssentialsPermissions.CMD_ME, "/eme <action>", "Send a roleplay action message."),
+            new HelpEntry("chat", EssentialsPermissions.CMD_HELPOP, "/helpop (/ac) <message>", "Send a message to online staff."),
+            new HelpEntry("chat", EssentialsPermissions.CMD_SEEN, "/seen <player>", "Check when a player was last online."),
+            new HelpEntry("chat", EssentialsPermissions.CMD_LIST, "/list", "List online players by group."),
+            new HelpEntry("chat", EssentialsPermissions.CMD_WHOIS, "/whois <player>", "Inspect a player's status and info."),
+            new HelpEntry("chat", EssentialsPermissions.CMD_PING, "/ping [player]", "Show network latency in ms."),
+            new HelpEntry("chat", EssentialsPermissions.CMD_NEAR, "/near [radius]", "List nearby players in your world."),
+            new HelpEntry("chat", EssentialsPermissions.CMD_SUICIDE, "/suicide", "Kill your character."),
+            new HelpEntry("afk", EssentialsPermissions.CMD_AFK, "/afk [reason]", "Toggle away-from-keyboard status."),
+            new HelpEntry("mail", EssentialsPermissions.CMD_MAIL, "/mail <send|read|clear>", "Send or read offline mail."),
+            new HelpEntry("mail", EssentialsPermissions.CMD_MAIL_SENDALL, "/mail sendall <message>", "Send mail to all known players.")
     );
 
     private CommandRegistrar() {
@@ -72,6 +92,17 @@ public final class CommandRegistrar {
         if (config.isModuleEnabled("teleport")) {
             TeleportCommands.register(dispatcher);
             NavigationCommands.register(dispatcher);
+        }
+        if (config.isModuleEnabled("chat")) {
+            MessagingCommands.register(dispatcher);
+            NicknameCommands.register(dispatcher);
+            SocialCommands.register(dispatcher);
+        }
+        if (config.isModuleEnabled("afk")) {
+            AfkCommands.register(dispatcher);
+        }
+        if (config.isModuleEnabled("mail")) {
+            MailCommands.register(dispatcher);
         }
     }
 

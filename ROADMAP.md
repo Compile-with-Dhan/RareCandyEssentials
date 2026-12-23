@@ -4,7 +4,7 @@ Server-side EssentialsX-parity utility mod for Minecraft 1.21.1, NeoForge 21.1.2
 
 Mod ID: `rarecandyessentials`
 Base package: `com.rarecandy.essentials`
-Current phase: Phase 0, Phase 1, and Phase 2 complete (`0.2.0-alpha.1`)
+Current phase: Phase 0, Phase 1, Phase 2, and Phase 3 complete (`0.3.0-alpha.1`)
 
 ## 1. Coexistence Boundaries
 
@@ -46,14 +46,13 @@ Current phase: Phase 0, Phase 1, and Phase 2 complete (`0.2.0-alpha.1`)
 - Commands: `/sethome`, `/home`, `/delhome`, `/homes`, `/setwarp`, `/warp`, `/delwarp`, `/warps`, `/back`, `/tpa`, `/tpahere`, `/tpaccept`, `/tpdeny`, `/tpcancel`, `/tptoggle`, `/tpauto`, `/etp` (optional `/tp` via `overrideVanillaTp`), `/tpo`, `/tphere`, `/tpohere`, `/tppos`, `/tpall`, `/top`, `/jump` (`/j`), `/thru`, `/ascend` (`/asc`), `/descend` (`/desc`).
 - Remaining `/rtp` deferred to a later world/navigation pass if requested.
 
-### Phase 4 - Chat, Messaging, Mail, and AFK (Planned)
+### Phase 3 - Chat, Messaging, Mail, AFK, and Social Utilities (Complete)
 
-- Tables: `rce_mail`, `rce_ignores`, `rce_nicknames` (or use `rce_users.nickname` + `rce_users.afk_flag`).
-- `/msg` (`/tell`, `/w`, `/pm`), `/r` (`/reply`), `/msgtoggle`, `/ignore`, `/unignore`, `/socialspy`.
-- `/nick`, `/realname`, `/broadcast` (`/bc`), `/me`, chat format channels with LuckPerms prefix/suffix via `PermissionHelper`.
-- `/mail send|read|clear|sendall` with join unread indicator.
-- `/afk` with idle timer, auto-AFK kick exemption, and AFK mention notice.
-- Proposed `RareCandyAPI` additions: Evaluate a shared `TimeUtil` duration parser/formatter (`1d2h30m`) for mail, AFK, and moderation commands.
+- Built on `RareCandyAPI 2.2.4` (no API bump required; reused `ColorUtils.stripColors`, `TextBuilder`, `TimeUtil`, `EconomyHelper.getBalanceDecimal`, `PermissionHelper`, `MessageUtil`).
+- ANSI SQL migrations v5 (`rce_user_social`), v6 (`rce_ignores`), and v7 (`rce_mail`, dialect-safe index).
+- Services: `MessagingService`, `IgnoreService` (integrated with messaging, TPA, and optional chat formatting), `NicknameService` (display/tab formatting + impersonation/blacklist/perm stripping), `AfkService` (20-tick sweep, vanish-checker hook for Phase 4), `MailService` (offline send, inbox cap, clickable join notice, `sendall`), and `SocialUtilityService`.
+- Commands: `/emsg` (`/etell`, `/ewhisper`, optional `/msg`/`/m`/`/w`/`/tell`), `/r` (`/reply`), `/msgtoggle`, `/ignore`, `/socialspy`, `/nick`, `/realname`, `/afk`, `/mail send|read|clear|sendall`, `/broadcast` (`/bc`), `/broadcastworld`, `/eme` (optional `/me`), `/helpop` (`/ac`), `/seen`, `/list`, `/whois`, `/ping`, `/near`, `/suicide`.
+- Safe defaults: `enableChatFormatting=false`, `overrideVanillaMessaging=false`, `overrideVanillaMe=false` for clean coexistence with `FlectonePulse` and vanilla selectors.
 
 ### Phase 5 - Moderation and Administration (Planned)
 
