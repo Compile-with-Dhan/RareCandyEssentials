@@ -80,9 +80,9 @@ public final class EssentialsConfig {
         map.put("core", true);
         map.put("spawn", true);
         map.put("info", true);
-        map.put("teleport", false);
-        map.put("homes", false);
-        map.put("warps", false);
+        map.put("teleport", true);
+        map.put("homes", true);
+        map.put("warps", true);
         map.put("chat", false);
         map.put("mail", false);
         map.put("afk", false);
@@ -106,6 +106,22 @@ public final class EssentialsConfig {
         public Boolean showMotdOnJoin;
         public Integer helpLinesPerPage;
         public Boolean debug;
+        public Integer teleportWarmupSeconds;
+        public Integer teleportCooldownSeconds;
+        public Boolean cancelWarmupOnMove;
+        public Boolean cancelWarmupOnDamage;
+        public Double warmupMoveThresholdBlocks;
+        public Boolean safeTeleportEnabled;
+        public Integer safeTeleportSearchRadius;
+        public Boolean blockTeleportInBattle;
+        public Integer tpaExpireSeconds;
+        public Integer defaultMaxHomes;
+        public Boolean perWarpPermission;
+        public Boolean saveBackOnTeleport;
+        public Boolean saveBackOnDeath;
+        public Boolean overrideVanillaTp;
+        public Integer maxJumpDistance;
+        public Integer maxThruDistance;
 
         public static RawConfig defaults() {
             return fromSnapshot(ConfigSnapshot.defaults());
@@ -123,6 +139,22 @@ public final class EssentialsConfig {
             raw.showMotdOnJoin = snapshot.showMotdOnJoin();
             raw.helpLinesPerPage = snapshot.helpLinesPerPage();
             raw.debug = snapshot.debug();
+            raw.teleportWarmupSeconds = snapshot.teleportWarmupSeconds();
+            raw.teleportCooldownSeconds = snapshot.teleportCooldownSeconds();
+            raw.cancelWarmupOnMove = snapshot.cancelWarmupOnMove();
+            raw.cancelWarmupOnDamage = snapshot.cancelWarmupOnDamage();
+            raw.warmupMoveThresholdBlocks = snapshot.warmupMoveThresholdBlocks();
+            raw.safeTeleportEnabled = snapshot.safeTeleportEnabled();
+            raw.safeTeleportSearchRadius = snapshot.safeTeleportSearchRadius();
+            raw.blockTeleportInBattle = snapshot.blockTeleportInBattle();
+            raw.tpaExpireSeconds = snapshot.tpaExpireSeconds();
+            raw.defaultMaxHomes = snapshot.defaultMaxHomes();
+            raw.perWarpPermission = snapshot.perWarpPermission();
+            raw.saveBackOnTeleport = snapshot.saveBackOnTeleport();
+            raw.saveBackOnDeath = snapshot.saveBackOnDeath();
+            raw.overrideVanillaTp = snapshot.overrideVanillaTp();
+            raw.maxJumpDistance = snapshot.maxJumpDistance();
+            raw.maxThruDistance = snapshot.maxThruDistance();
             return raw;
         }
     }
@@ -137,7 +169,23 @@ public final class EssentialsConfig {
             String firstJoinSpawnGroup,
             boolean showMotdOnJoin,
             int helpLinesPerPage,
-            boolean debug
+            boolean debug,
+            int teleportWarmupSeconds,
+            int teleportCooldownSeconds,
+            boolean cancelWarmupOnMove,
+            boolean cancelWarmupOnDamage,
+            double warmupMoveThresholdBlocks,
+            boolean safeTeleportEnabled,
+            int safeTeleportSearchRadius,
+            boolean blockTeleportInBattle,
+            int tpaExpireSeconds,
+            int defaultMaxHomes,
+            boolean perWarpPermission,
+            boolean saveBackOnTeleport,
+            boolean saveBackOnDeath,
+            boolean overrideVanillaTp,
+            int maxJumpDistance,
+            int maxThruDistance
     ) {
         public ConfigSnapshot {
             Map<String, Boolean> normalized = defaultModules();
@@ -156,6 +204,16 @@ public final class EssentialsConfig {
             modules = Collections.unmodifiableMap(normalized);
             firstJoinSpawnGroup = normalizeGroup(firstJoinSpawnGroup);
             helpLinesPerPage = Math.max(1, Math.min(30, helpLinesPerPage));
+            teleportWarmupSeconds = Math.max(0, Math.min(60, teleportWarmupSeconds));
+            teleportCooldownSeconds = Math.max(0, Math.min(3600, teleportCooldownSeconds));
+            warmupMoveThresholdBlocks = Double.isFinite(warmupMoveThresholdBlocks)
+                    ? Math.max(0.05, Math.min(5.0, warmupMoveThresholdBlocks))
+                    : 0.35;
+            safeTeleportSearchRadius = Math.max(0, Math.min(16, safeTeleportSearchRadius));
+            tpaExpireSeconds = Math.max(10, Math.min(600, tpaExpireSeconds));
+            defaultMaxHomes = Math.max(0, Math.min(1000, defaultMaxHomes));
+            maxJumpDistance = Math.max(8, Math.min(256, maxJumpDistance));
+            maxThruDistance = Math.max(4, Math.min(128, maxThruDistance));
         }
 
         public static ConfigSnapshot defaults() {
@@ -169,7 +227,23 @@ public final class EssentialsConfig {
                     "default",
                     true,
                     8,
-                    false
+                    false,
+                    3,
+                    5,
+                    true,
+                    true,
+                    0.35,
+                    true,
+                    5,
+                    true,
+                    60,
+                    3,
+                    false,
+                    true,
+                    true,
+                    false,
+                    128,
+                    32
             );
         }
 
@@ -188,7 +262,23 @@ public final class EssentialsConfig {
                     raw.firstJoinSpawnGroup != null ? raw.firstJoinSpawnGroup : d.firstJoinSpawnGroup,
                     raw.showMotdOnJoin != null ? raw.showMotdOnJoin : d.showMotdOnJoin,
                     raw.helpLinesPerPage != null ? raw.helpLinesPerPage : d.helpLinesPerPage,
-                    raw.debug != null ? raw.debug : d.debug
+                    raw.debug != null ? raw.debug : d.debug,
+                    raw.teleportWarmupSeconds != null ? raw.teleportWarmupSeconds : d.teleportWarmupSeconds,
+                    raw.teleportCooldownSeconds != null ? raw.teleportCooldownSeconds : d.teleportCooldownSeconds,
+                    raw.cancelWarmupOnMove != null ? raw.cancelWarmupOnMove : d.cancelWarmupOnMove,
+                    raw.cancelWarmupOnDamage != null ? raw.cancelWarmupOnDamage : d.cancelWarmupOnDamage,
+                    raw.warmupMoveThresholdBlocks != null ? raw.warmupMoveThresholdBlocks : d.warmupMoveThresholdBlocks,
+                    raw.safeTeleportEnabled != null ? raw.safeTeleportEnabled : d.safeTeleportEnabled,
+                    raw.safeTeleportSearchRadius != null ? raw.safeTeleportSearchRadius : d.safeTeleportSearchRadius,
+                    raw.blockTeleportInBattle != null ? raw.blockTeleportInBattle : d.blockTeleportInBattle,
+                    raw.tpaExpireSeconds != null ? raw.tpaExpireSeconds : d.tpaExpireSeconds,
+                    raw.defaultMaxHomes != null ? raw.defaultMaxHomes : d.defaultMaxHomes,
+                    raw.perWarpPermission != null ? raw.perWarpPermission : d.perWarpPermission,
+                    raw.saveBackOnTeleport != null ? raw.saveBackOnTeleport : d.saveBackOnTeleport,
+                    raw.saveBackOnDeath != null ? raw.saveBackOnDeath : d.saveBackOnDeath,
+                    raw.overrideVanillaTp != null ? raw.overrideVanillaTp : d.overrideVanillaTp,
+                    raw.maxJumpDistance != null ? raw.maxJumpDistance : d.maxJumpDistance,
+                    raw.maxThruDistance != null ? raw.maxThruDistance : d.maxThruDistance
             );
         }
 
@@ -217,7 +307,23 @@ public final class EssentialsConfig {
                     firstJoinSpawnGroup,
                     showMotdOnJoin,
                     helpLinesPerPage,
-                    debug
+                    debug,
+                    teleportWarmupSeconds,
+                    teleportCooldownSeconds,
+                    cancelWarmupOnMove,
+                    cancelWarmupOnDamage,
+                    warmupMoveThresholdBlocks,
+                    safeTeleportEnabled,
+                    safeTeleportSearchRadius,
+                    blockTeleportInBattle,
+                    tpaExpireSeconds,
+                    defaultMaxHomes,
+                    perWarpPermission,
+                    saveBackOnTeleport,
+                    saveBackOnDeath,
+                    overrideVanillaTp,
+                    maxJumpDistance,
+                    maxThruDistance
             );
         }
 
@@ -232,7 +338,23 @@ public final class EssentialsConfig {
                     firstJoinSpawnGroup,
                     showMotdOnJoin,
                     helpLinesPerPage,
-                    newDebug
+                    newDebug,
+                    teleportWarmupSeconds,
+                    teleportCooldownSeconds,
+                    cancelWarmupOnMove,
+                    cancelWarmupOnDamage,
+                    warmupMoveThresholdBlocks,
+                    safeTeleportEnabled,
+                    safeTeleportSearchRadius,
+                    blockTeleportInBattle,
+                    tpaExpireSeconds,
+                    defaultMaxHomes,
+                    perWarpPermission,
+                    saveBackOnTeleport,
+                    saveBackOnDeath,
+                    overrideVanillaTp,
+                    maxJumpDistance,
+                    maxThruDistance
             );
         }
 

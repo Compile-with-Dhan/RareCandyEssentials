@@ -25,18 +25,98 @@ public final class EssentialsPermissions {
     public static final String CMD_MODULE = "rarecandyessentials.command.module";
     public static final String CMD_DEBUG = "rarecandyessentials.command.debug";
 
+    public static final String CMD_BACK = "rarecandyessentials.command.back";
+    public static final String CMD_TPA = "rarecandyessentials.command.tpa";
+    public static final String CMD_TPAHERE = "rarecandyessentials.command.tpahere";
+    public static final String CMD_TPACCEPT = "rarecandyessentials.command.tpaccept";
+    public static final String CMD_TPDENY = "rarecandyessentials.command.tpdeny";
+    public static final String CMD_TPCANCEL = "rarecandyessentials.command.tpcancel";
+    public static final String CMD_TPTOGGLE = "rarecandyessentials.command.tptoggle";
+    public static final String CMD_TPAUTO = "rarecandyessentials.command.tpauto";
+
+    public static final String CMD_TP = "rarecandyessentials.command.tp";
+    public static final String CMD_TPO = "rarecandyessentials.command.tpo";
+    public static final String CMD_TPHERE = "rarecandyessentials.command.tphere";
+    public static final String CMD_TPOHERE = "rarecandyessentials.command.tpohere";
+    public static final String CMD_TPPOS = "rarecandyessentials.command.tppos";
+    public static final String CMD_TPALL = "rarecandyessentials.command.tpall";
+
+    public static final String CMD_SETHOME = "rarecandyessentials.command.sethome";
+    public static final String CMD_HOME = "rarecandyessentials.command.home";
+    public static final String CMD_DELHOME = "rarecandyessentials.command.delhome";
+    public static final String CMD_HOMES = "rarecandyessentials.command.homes";
+    public static final String HOME_OTHERS = "rarecandyessentials.home.others";
+    public static final String DELHOME_OTHERS = "rarecandyessentials.delhome.others";
+    public static final String HOMES_OTHERS = "rarecandyessentials.homes.others";
+    public static final String HOME_UNLIMITED = "rarecandyessentials.sethome.multiple.unlimited";
+    public static final String HOME_MULTIPLE_PREFIX = "rarecandyessentials.sethome.multiple.";
+
+    public static final String CMD_WARP = "rarecandyessentials.command.warp";
+    public static final String CMD_WARPS = "rarecandyessentials.command.warps";
+    public static final String CMD_SETWARP = "rarecandyessentials.command.setwarp";
+    public static final String CMD_DELWARP = "rarecandyessentials.command.delwarp";
+    public static final String CMD_WARP_OTHERS = "rarecandyessentials.command.warp.others";
+    public static final String WARP_WILDCARD = "rarecandyessentials.warps.*";
+    public static final String WARP_NODE_PREFIX = "rarecandyessentials.warps.";
+
+    public static final String CMD_TOP = "rarecandyessentials.command.top";
+    public static final String CMD_JUMP = "rarecandyessentials.command.jump";
+    public static final String CMD_THRU = "rarecandyessentials.command.thru";
+    public static final String CMD_ASCEND = "rarecandyessentials.command.ascend";
+    public static final String CMD_DESCEND = "rarecandyessentials.command.descend";
+
+    public static final String BYPASS_WARMUP = "rarecandyessentials.teleport.warmup.bypass";
+    public static final String BYPASS_COOLDOWN = "rarecandyessentials.teleport.cooldown.bypass";
+    public static final String BYPASS_INBATTLE = "rarecandyessentials.teleport.inbattle.bypass";
+
     private static final Map<String, Integer> FALLBACK_LEVELS = Map.ofEntries(
             Map.entry(CMD_SPAWN, OP_PLAYER),
             Map.entry(CMD_MOTD, OP_PLAYER),
             Map.entry(CMD_RULES, OP_PLAYER),
             Map.entry(CMD_INFO, OP_PLAYER),
             Map.entry(CMD_HELP, OP_PLAYER),
+            Map.entry(CMD_BACK, OP_PLAYER),
+            Map.entry(CMD_TPA, OP_PLAYER),
+            Map.entry(CMD_TPAHERE, OP_PLAYER),
+            Map.entry(CMD_TPACCEPT, OP_PLAYER),
+            Map.entry(CMD_TPDENY, OP_PLAYER),
+            Map.entry(CMD_TPCANCEL, OP_PLAYER),
+            Map.entry(CMD_TPTOGGLE, OP_PLAYER),
+            Map.entry(CMD_TPAUTO, OP_PLAYER),
+            Map.entry(CMD_SETHOME, OP_PLAYER),
+            Map.entry(CMD_HOME, OP_PLAYER),
+            Map.entry(CMD_DELHOME, OP_PLAYER),
+            Map.entry(CMD_HOMES, OP_PLAYER),
+            Map.entry(CMD_WARP, OP_PLAYER),
+            Map.entry(CMD_WARPS, OP_PLAYER),
             Map.entry(ADMIN, OP_ADMIN),
             Map.entry(CMD_SPAWN_OTHERS, OP_ADMIN),
             Map.entry(CMD_SETSPAWN, OP_ADMIN),
             Map.entry(CMD_RELOAD, OP_ADMIN),
             Map.entry(CMD_MODULE, OP_ADMIN),
-            Map.entry(CMD_DEBUG, OP_ADMIN)
+            Map.entry(CMD_DEBUG, OP_ADMIN),
+            Map.entry(CMD_TP, OP_ADMIN),
+            Map.entry(CMD_TPO, OP_ADMIN),
+            Map.entry(CMD_TPHERE, OP_ADMIN),
+            Map.entry(CMD_TPOHERE, OP_ADMIN),
+            Map.entry(CMD_TPPOS, OP_ADMIN),
+            Map.entry(CMD_TPALL, OP_ADMIN),
+            Map.entry(HOME_OTHERS, OP_ADMIN),
+            Map.entry(DELHOME_OTHERS, OP_ADMIN),
+            Map.entry(HOMES_OTHERS, OP_ADMIN),
+            Map.entry(HOME_UNLIMITED, OP_ADMIN),
+            Map.entry(CMD_SETWARP, OP_ADMIN),
+            Map.entry(CMD_DELWARP, OP_ADMIN),
+            Map.entry(CMD_WARP_OTHERS, OP_ADMIN),
+            Map.entry(WARP_WILDCARD, OP_ADMIN),
+            Map.entry(CMD_TOP, OP_ADMIN),
+            Map.entry(CMD_JUMP, OP_ADMIN),
+            Map.entry(CMD_THRU, OP_ADMIN),
+            Map.entry(CMD_ASCEND, OP_ADMIN),
+            Map.entry(CMD_DESCEND, OP_ADMIN),
+            Map.entry(BYPASS_WARMUP, OP_ADMIN),
+            Map.entry(BYPASS_COOLDOWN, OP_ADMIN),
+            Map.entry(BYPASS_INBATTLE, OP_ADMIN)
     );
 
     private EssentialsPermissions() {
@@ -50,7 +130,34 @@ public final class EssentialsPermissions {
     }
 
     public static boolean has(ServerPlayer player, String node) {
-        return PermissionHelper.hasPermission(player, node, fallbackOpLevel(node));
+        if (player == null) {
+            return false;
+        }
+        if (ADMIN.equals(node)) {
+            return PermissionHelper.hasPermission(player, ADMIN, OP_ADMIN);
+        }
+        int level = fallbackOpLevel(node);
+        if (PermissionHelper.hasPermission(player, node, level)) {
+            return true;
+        }
+        return level >= OP_ADMIN && PermissionHelper.hasPermission(player, ADMIN, OP_ADMIN);
+    }
+
+    public static boolean hasBypass(ServerPlayer player, String node) {
+        return player != null && PermissionHelper.hasPermission(player, node, OP_ADMIN);
+    }
+
+    public static boolean hasWarpAccess(ServerPlayer player, String warpName, boolean perWarpPermission) {
+        if (!perWarpPermission) {
+            return true;
+        }
+        if (player == null) {
+            return false;
+        }
+        if (has(player, WARP_WILDCARD) || has(player, ADMIN)) {
+            return true;
+        }
+        return PermissionHelper.hasPermission(player, WARP_NODE_PREFIX + warpName, OP_ADMIN);
     }
 
     public static boolean has(CommandSourceStack source, String node) {

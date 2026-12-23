@@ -6,6 +6,10 @@ import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.config.TextFileStore;
 import com.rarecandy.essentials.listener.PlayerLifecycleListener;
+import com.rarecandy.essentials.service.HomeService;
+import com.rarecandy.essentials.service.TeleportService;
+import com.rarecandy.essentials.service.TpaService;
+import com.rarecandy.essentials.service.WarpService;
 import com.rarecandy.essentials.storage.EssentialsDatabase;
 import com.rarecandy.essentials.storage.SpawnService;
 import com.rarecandy.essentials.storage.UserRepository;
@@ -29,7 +33,7 @@ import java.nio.file.Path;
 public class RareCandyEssentialsMod {
 
     public static final String MOD_ID = "rarecandyessentials";
-    public static final String VERSION = "0.1.0-alpha.1";
+    public static final String VERSION = "0.2.0-alpha.1";
     private static final Logger LOGGER = LogUtils.getLogger();
 
     public RareCandyEssentialsMod(IEventBus modEventBus) {
@@ -66,8 +70,9 @@ public class RareCandyEssentialsMod {
         boolean dbReady = EssentialsDatabase.init();
         if (dbReady) {
             int spawnCount = SpawnService.reloadFromDatabase();
-            LOGGER.info("[RareCandyEssentials] Database ready ({}), loaded {} spawn(s).",
-                    EssentialsDatabase.getBackendName(), spawnCount);
+            int warpCount = WarpService.reloadFromDatabase();
+            LOGGER.info("[RareCandyEssentials] Database ready ({}), loaded {} spawn(s) and {} warp(s).",
+                    EssentialsDatabase.getBackendName(), spawnCount, warpCount);
         } else {
             LOGGER.warn("[RareCandyEssentials] Running without active database persistence.");
         }
@@ -87,11 +92,19 @@ public class RareCandyEssentialsMod {
         LOGGER.info("[RareCandyEssentials] Flushed {} user record(s) before shutdown.", flushed);
         UserRepository.clearCache();
         SpawnService.clear();
+        WarpService.clearAll();
+        HomeService.clearAll();
+        TpaService.clearAll();
+        TeleportService.clearAll();
     }
 
     private void onServerStopped(ServerStoppedEvent event) {
         EssentialsDatabase.resetState();
         UserRepository.clearCache();
         SpawnService.clear();
+        WarpService.clearAll();
+        HomeService.clearAll();
+        TpaService.clearAll();
+        TeleportService.clearAll();
     }
 }

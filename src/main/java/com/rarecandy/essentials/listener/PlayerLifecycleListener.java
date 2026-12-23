@@ -5,13 +5,18 @@ import com.rarecandy.essentials.command.InfoCommands;
 import com.rarecandy.essentials.command.SpawnCommand;
 import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
+import com.rarecandy.essentials.service.HomeService;
+import com.rarecandy.essentials.service.TeleportService;
+import com.rarecandy.essentials.service.TpaService;
 import com.rarecandy.essentials.storage.SpawnService;
 import com.rarecandy.essentials.storage.StoredLocation;
 import com.rarecandy.essentials.storage.UserRepository;
+import com.rarecandy.rarecandyapi.command.CommandHelper;
 import com.rarecandy.rarecandyapi.scheduler.Scheduler;
 import com.rarecandy.rarecandyapi.text.MessageUtil;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import org.slf4j.Logger;
 
@@ -30,8 +35,12 @@ public final class PlayerLifecycleListener {
         }
         UUID uuid = player.getUUID();
         String name = player.getGameProfile().getName();
-        StoredLocation joinLocation = captureLocation(player);
+        StoredLocation joinLocation = TeleportService.captureLocation(player);
         long nowMs = System.currentTimeMillis();
+
+        if (EssentialsConfig.get().isModuleEnabled("homes")) {
+            HomeService.loadUserHomesAsync(uuid);
+        }
 
         UserRepository.loadOnLoginAsync(uuid, name, joinLocation, nowMs).whenComplete((userData, error) -> {
             if (error != null) {
@@ -71,7 +80,26 @@ public final class PlayerLifecycleListener {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
-        UserRepository.recordQuit(player.getUUID(), captureLocation(player), System.currentTimeMillis());
+        UUID uuid = player.getUUID();
+        UserRepository.recordQuit(uuid, TeleportService.captureLocation(player), System.currentTimeMillis());
+        HomeService.unloadPlayer(uuid);
+        TpaService.cleanupPlayer(uuid);
+        TeleportService.cleanupPlayer(uuid);
+    }
+
+    @SubscribeEvent
+    public void onPlayerDeath(LivingDeathEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        EssentialsConfig.ConfigSnapshot config = EssentialsConfig.get();
+        if (!config.isModuleEnabled("teleport") || !config.saveBackOnDeath()) {
+            return;
+        }
+        StoredLocation deathLoc = TeleportService.captureLocation(player);
+        TeleportService.recordBackLocation(player.getUUID(), deathLoc);
+        LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
+        CommandHelper.sendSuccess(player.createCommandSourceStack(), LocaleConfig.withPrefix(locale, locale.backDeathSaved()));
     }
 
     @SubscribeEvent
@@ -96,16 +124,5 @@ public final class PlayerLifecycleListener {
                 SpawnCommand.teleportToResolvedSpawn(player, resolved);
             }
         });
-    }
-
-    private static StoredLocation captureLocation(ServerPlayer player) {
-        return new StoredLocation(
-                player.serverLevel().dimension().location().toString(),
-                player.getX(),
-                player.getY(),
-                player.getZ(),
-                player.getYRot(),
-                player.getXRot()
-        );
     }
 }

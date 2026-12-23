@@ -5,9 +5,9 @@
 | Field | Value |
 | --- | --- |
 | Mod Name | `RareCandyEssentials` (`rarecandyessentials`) |
-| Mod Version | `0.1.0-alpha.1` (Phase 0 and Phase 1) |
+| Mod Version | `0.2.0-alpha.1` (Phase 0, Phase 1, and Phase 2) |
 | Platform | Pure NeoForge `21.1.248` (Minecraft `1.21.1`) |
-| Required Dependencies | `RareCandyAPI >= 2.2.3`, `Pixelmon 9.4.4` |
+| Required Dependencies | `RareCandyAPI >= 2.2.4`, `Pixelmon 9.4.4` |
 | Java Runtime | Java 21 |
 | Database Modes | SQLite (default via `RareCandyAPI`) and MySQL |
 | Test Accounts | 1 OP account (level 4), 1 non-OP account (level 0), 1 dedicated server console |
@@ -125,25 +125,75 @@
   - Expected Pass: `last_quit_ms`, `logout_*` coordinates, and accumulated `playtime_ms` persist cleanly with zero SQLite lock or closed-pool errors during shutdown.
   - Fail Trigger: `Pool is closed` / `SQLITE_BUSY` errors or lost playtime/logout coordinates.
 
-## 4. Upcoming Test Sections (Pending Implementation)
+## 4. Phase 2 - Teleportation Core, Homes, Warps, and Navigation
 
-### Phase 2 - Teleportation Core (Pending)
-- Placeholder for `/tpa`, `/tpahere`, `/tpaccept`, `/tpdeny`, `/back`, `/top`, `/jump`, `/tppos`, `/rtp`, and warmup/cooldown tests.
+- [ ] **P2-01 Warmup movement tolerance, move cancel, and damage cancel**
+  - Setup: Non-OP player, `teleportWarmupSeconds: 3`, `cancelWarmupOnMove: true`, `cancelWarmupOnDamage: true`, `warmupMoveThresholdBlocks: 0.35`.
+  - How to Test: Run `/spawn`, rotate camera/yaw/pitch without walking (test A); run `/spawn` and walk 1 block (test B); run `/spawn` and take melee/fall damage (test C).
+  - Expected Pass: Camera rotation completes the teleport; walking cancels with move notice; real damage cancels with damage notice.
+  - Fail Trigger: Turning camera cancels teleport, or player teleports after moving/taking damage.
 
-### Phase 3 - Homes and Warps (Pending)
-- Placeholder for `/sethome`, `/home`, `/delhome`, `/homes`, home limit scaling, `/setwarp`, `/warp`, `/delwarp`, `/warps`, and GUI browser tests.
+- [ ] **P2-02 Cooldown and bypass permissions**
+  - Setup: Non-OP player (`teleportCooldownSeconds: 5`) and OP/bypass player with `rarecandyessentials.teleport.cooldown.bypass` and `rarecandyessentials.teleport.warmup.bypass`.
+  - How to Test: Non-OP runs `/home` twice back-to-back; OP runs `/home` twice back-to-back.
+  - Expected Pass: Non-OP sees formatted remaining cooldown; OP teleports immediately with zero warmup or cooldown.
+  - Fail Trigger: Non-OP ignores cooldown or OP is blocked.
 
-### Phase 4 - Chat, Messaging, Mail, and AFK (Pending)
+- [ ] **P2-03 Pixelmon battle-block protection**
+  - Setup: Pixelmon loaded, `blockTeleportInBattle: true`, non-OP player inside a wild/trainer battle.
+  - How to Test: Attempt `/spawn`, `/home`, or `/warp`; repeat with `rarecandyessentials.teleport.inbattle.bypass`.
+  - Expected Pass: Non-OP teleport is blocked with battle notice; bypass player succeeds.
+  - Fail Trigger: Player escapes an active battle without bypass permission.
+
+- [ ] **P2-04 Homes CRUD, multi-home limits, and admin player:home**
+  - Setup: Non-OP with `defaultMaxHomes: 3`; second account with `rarecandyessentials.sethome.multiple.5`; OP with `rarecandyessentials.home.others` / `delhome.others` / `homes.others`.
+  - How to Test: Create 3 homes (`home`, `farm`, `mine`), attempt a 4th (blocked), test `/homes`, `/home farm`, `/delhome mine`, and as OP test `/homes <nonOp>`, `/home <nonOp>:farm`, `/delhome <nonOp>:farm` (including after `<nonOp>` logs out).
+  - Expected Pass: Rows persist in `rce_homes`, limit enforces per tier, admin cross-player lookup works online and offline.
+  - Fail Trigger: Limit bypassed, invalid names accepted, or offline `player:home` fails.
+
+- [ ] **P2-05 Warps CRUD and per-warp permissions**
+  - Setup: OP and non-OP accounts. Set `perWarpPermission: true` and run `/ess reload`.
+  - How to Test: OP runs `/setwarp market` and `/setwarp staff`; non-OP runs `/warps` and tries `/warp staff`; grant `rarecandyessentials.warps.staff` and retry; test `/warp market <nonOp>` from console.
+  - Expected Pass: `rce_warps` persists across restarts; non-OP only sees and accesses permitted warps; console `/warp <name> <player>` succeeds instantly.
+  - Fail Trigger: Non-OP accesses restricted warp or console warp throws exception.
+
+- [ ] **P2-06 /back on teleport and death**
+  - Setup: `saveBackOnTeleport: true`, `saveBackOnDeath: true`.
+  - How to Test: Teleport from location A to `/spawn`, run `/back`; then die at location B, respawn, and run `/back`.
+  - Expected Pass: First `/back` returns to A; death prompt appears and second `/back` returns to B.
+  - Fail Trigger: `/back` is empty after teleport or death, or lands in lava/void.
+
+- [ ] **P2-07 TPA clickable buttons, /tpahere, /tptoggle, /tpauto, and expiry**
+  - Setup: Two non-OP accounts (A and B) and `tpaExpireSeconds: 15`.
+  - How to Test: A runs `/tpa B` -> B clicks `[Accept]`; test `/tpahere` + `[Deny]`; test `/tpcancel`; test waiting 16s for expiry; B runs `/tptoggle` (A blocked); B toggles off and runs `/tpauto` (instant request).
+  - Expected Pass: Clickable `[Accept]`/`[Deny]` execute `/tpaccept <sender>` and `/tpdeny <sender>`; toggles and expiry behave accurately; logout cleans pending requests.
+  - Fail Trigger: Self-request succeeds, expired request accepted, or clickable buttons broken.
+
+- [ ] **P2-08 Admin TP suite and vanilla /tp safety**
+  - Setup: `overrideVanillaTp: false` by default.
+  - How to Test: Verify vanilla `/tp` still accepts selectors (`@p`), then run `/etp`, `/tpo`, `/tphere`, `/tpohere`, `/tppos <x> <y> <z> [yaw] [pitch] [world]`, and `/tpall`.
+  - Expected Pass: Instant teleports succeed across dimensions with zero warmup; vanilla `/tp` unaffected while `overrideVanillaTp: false`.
+  - Fail Trigger: Vanilla `/tp` overridden unexpectedly or `/tppos` fails on dimension ID.
+
+- [ ] **P2-09 Navigation commands and Nether ceiling safety**
+  - Setup: OP player in overworld cave, facing a 2-block wall, and inside the Nether.
+  - How to Test: Run `/top`, `/jump` (`/j`), `/thru`, `/ascend 1` (`/asc`), `/descend 1` (`/desc`). Repeat `/top` and `/ascend` inside the Nether.
+  - Expected Pass: Player lands safely on solid floors with 2-high passable clearance and NEVER lands above the Nether bedrock ceiling (`Y <= 126`).
+  - Fail Trigger: Player suffocates in wall/bedrock or lands on Nether roof at `Y >= 127`.
+
+## 5. Upcoming Test Sections (Pending Implementation)
+
+### Phase 3 - Chat, Messaging, Mail, and AFK (Pending)
 - Placeholder for `/msg`, `/r`, `/ignore`, `/socialspy`, `/nick`, `/broadcast`, `/mail`, and `/afk` tests.
 
-### Phase 5 - Moderation and Administration (Pending)
+### Phase 4 - Moderation and Administration (Pending)
 - Placeholder for `/kick`, `/ban`, `/tempban`, `/mute`, `/warn`, `/vanish`, `/invsee`, `/enderchest`, `/freeze`, `/whois`, `/seen`, and `/sudo` tests.
 
-### Phase 6 - Kits and Player Utilities (Pending)
+### Phase 5 - Kits and Player Utilities (Pending)
 - Placeholder for `/kit`, `/createkit`, `/heal`, `/feed`, `/fly`, `/speed`, `/god`, `/repair`, `/trash`, workstation commands, and info utilities tests.
 
-### Phase 7 - World Management and Economy Parity (Pending)
+### Phase 6 - World Management and Economy Parity (Pending)
 - Placeholder for `/time`, `/weather`, `/ptime`, `/pweather`, `/butcher`, `/gc`, `/bal`, `/pay`, `/baltop`, `/worth`, and `/sell` tests.
 
-### Phase 8 - Signs, Powertools, Jails, and Final Polish (Pending)
+### Phase 7 - Signs, Powertools, Jails, and Final Polish (Pending)
 - Placeholder for sign actions, `/jail`, `/powertool`, EssentialsX importer, and full MySQL/LuckPerms regression tests.

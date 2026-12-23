@@ -9,6 +9,7 @@ import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.config.TextFileStore;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
+import com.rarecandy.essentials.service.WarpService;
 import com.rarecandy.essentials.storage.EssentialsDatabase;
 import com.rarecandy.essentials.storage.SpawnService;
 import com.rarecandy.essentials.storage.UserRepository;
@@ -97,6 +98,7 @@ public final class EssentialsAdminCommand {
         CommandHelper.sendSuccess(source, "&7Database: &f" + dbState);
         CommandHelper.sendSuccess(source, "&7Loaded Users: &f" + UserRepository.getLoadedCount());
         CommandHelper.sendSuccess(source, "&7Loaded Spawns: &f" + SpawnService.size());
+        CommandHelper.sendSuccess(source, "&7Loaded Warps: &f" + WarpService.size());
         CommandHelper.sendSuccess(source, "&7Active Modules: &f" + String.join(", ", enabledModules));
         CommandHelper.sendSuccess(source, "&7Integrations: &f" + integrations);
         CommandHelper.sendSuccess(source, "&7EcoBridge Coexistence: &frespectEcoBridge=" + config.respectEcoBridge()
@@ -109,6 +111,7 @@ public final class EssentialsAdminCommand {
         Path configRoot = FMLPaths.CONFIGDIR.get();
         List<String> issues = new ArrayList<>();
         int spawns = 0;
+        int warps = 0;
 
         try {
             EssentialsConfig.load(configRoot);
@@ -134,21 +137,26 @@ public final class EssentialsAdminCommand {
         try {
             if (DatabaseManager.isAvailable()) {
                 spawns = SpawnService.reloadFromDatabase();
+                warps = WarpService.reloadFromDatabase();
             } else {
                 spawns = SpawnService.size();
+                warps = WarpService.size();
             }
         } catch (Exception ex) {
-            issues.add("spawns");
-            LOGGER.error("[RareCandyEssentials] Failed to reload spawns: {}", ex.getMessage(), ex);
+            issues.add("spawns/warps");
+            LOGGER.error("[RareCandyEssentials] Failed to reload spawns/warps: {}", ex.getMessage(), ex);
         }
 
         LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
         if (EssentialsConfig.get().debug()) {
-            LOGGER.info("[RareCandyEssentials] Debug reload completed (spawns={}, issues={}).", spawns, issues);
+            LOGGER.info("[RareCandyEssentials] Debug reload completed (spawns={}, warps={}, issues={}).", spawns, warps, issues);
         }
 
         if (issues.isEmpty()) {
-            String msg = LocaleConfig.render(locale.reloadSuccess(), Map.of("spawns", String.valueOf(spawns)));
+            String msg = LocaleConfig.render(locale.reloadSuccess(), Map.of(
+                    "spawns", String.valueOf(spawns),
+                    "warps", String.valueOf(warps)
+            ));
             CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale, msg));
         } else {
             String msg = LocaleConfig.render(locale.reloadPartialFailure(), Map.of("issues", String.join(", ", issues)));

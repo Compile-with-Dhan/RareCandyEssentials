@@ -11,6 +11,7 @@ import java.sql.SQLException;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -21,6 +22,8 @@ public final class EssentialsDatabase {
     public static final String MOD_ID = "rarecandyessentials";
     public static final String USERS_TABLE = "rce_users";
     public static final String SPAWNS_TABLE = "rce_spawns";
+    public static final String HOMES_TABLE = "rce_homes";
+    public static final String WARPS_TABLE = "rce_warps";
 
     private static final AtomicBoolean MIGRATIONS_REGISTERED = new AtomicBoolean(false);
     private static final AtomicBoolean INITIALIZED = new AtomicBoolean(false);
@@ -63,6 +66,32 @@ public final class EssentialsDatabase {
             + "updated_at_ms BIGINT NOT NULL"
             + ");";
 
+    private static final String DDL_HOMES = "CREATE TABLE IF NOT EXISTS " + HOMES_TABLE + " ("
+            + "uuid VARCHAR(36) NOT NULL, "
+            + "home_name VARCHAR(32) NOT NULL, "
+            + "world_id VARCHAR(128) NOT NULL, "
+            + "x DOUBLE NOT NULL, "
+            + "y DOUBLE NOT NULL, "
+            + "z DOUBLE NOT NULL, "
+            + "yaw FLOAT NOT NULL, "
+            + "pitch FLOAT NOT NULL, "
+            + "created_at_ms BIGINT NOT NULL, "
+            + "updated_at_ms BIGINT NOT NULL, "
+            + "PRIMARY KEY (uuid, home_name)"
+            + ");";
+
+    private static final String DDL_WARPS = "CREATE TABLE IF NOT EXISTS " + WARPS_TABLE + " ("
+            + "warp_name VARCHAR(32) PRIMARY KEY, "
+            + "world_id VARCHAR(128) NOT NULL, "
+            + "x DOUBLE NOT NULL, "
+            + "y DOUBLE NOT NULL, "
+            + "z DOUBLE NOT NULL, "
+            + "yaw FLOAT NOT NULL, "
+            + "pitch FLOAT NOT NULL, "
+            + "created_by VARCHAR(64) NOT NULL, "
+            + "updated_at_ms BIGINT NOT NULL"
+            + ");";
+
     private EssentialsDatabase() {
     }
 
@@ -83,6 +112,8 @@ public final class EssentialsDatabase {
         if (MIGRATIONS_REGISTERED.compareAndSet(false, true)) {
             DatabaseManager.registerMigration(MOD_ID, 1, "create_rce_users", DDL_USERS);
             DatabaseManager.registerMigration(MOD_ID, 2, "create_rce_spawns", DDL_SPAWNS);
+            DatabaseManager.registerMigration(MOD_ID, 3, "create_rce_homes", DDL_HOMES);
+            DatabaseManager.registerMigration(MOD_ID, 4, "create_rce_warps", DDL_WARPS);
         }
         try {
             boolean applied = DatabaseManager.applyMigrations(MOD_ID);
@@ -121,10 +152,7 @@ public final class EssentialsDatabase {
     }
 
     public static UserLoadResult loadUserSync(UUID uuid) {
-        if (uuid == null) {
-            return new UserLoadResult(LoadStatus.DB_ERROR, null);
-        }
-        if (!DatabaseManager.isAvailable()) {
+        if (uuid == null || !DatabaseManager.isAvailable()) {
             return new UserLoadResult(LoadStatus.DB_ERROR, null);
         }
         String sql = "SELECT username, first_join_ms, last_join_ms, last_quit_ms, playtime_ms, "
@@ -184,6 +212,25 @@ public final class EssentialsDatabase {
         }
     }
 
+    public static Optional<UUID> findUserUuidByNameSync(String username) {
+        if (username == null || username.isBlank() || !DatabaseManager.isAvailable()) {
+            return Optional.empty();
+        }
+        String sql = "SELECT uuid FROM " + USERS_TABLE + " WHERE LOWER(username) = ? ORDER BY last_join_ms DESC LIMIT 1";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, username.trim().toLowerCase(Locale.ROOT));
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (rs.next()) {
+                    return Optional.of(UUID.fromString(rs.getString("uuid")));
+                }
+            }
+        } catch (SQLException | IllegalArgumentException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to resolve UUID for username '{}': {}", username, ex.getMessage());
+        }
+        return Optional.empty();
+    }
+
     public static CompletableFuture<Void> saveUserAsync(UserData data) {
         if (data == null) {
             return CompletableFuture.completedFuture(null);
@@ -228,10 +275,7 @@ public final class EssentialsDatabase {
     }
 
     public static boolean saveSpawnSync(String group, StoredLocation location, String updatedBy, long updatedAtMs) {
-        if (group == null || group.isBlank() || location == null || !location.isValid()) {
-            return false;
-        }
-        if (!DatabaseManager.isAvailable()) {
+        if (group == null || group.isBlank() || location == null || !location.isValid() || !DatabaseManager.isAvailable()) {
             return false;
         }
         String normalizedGroup = group.trim().toLowerCase(Locale.ROOT);
@@ -266,15 +310,7 @@ public final class EssentialsDatabase {
              ResultSet rs = stmt.executeQuery()) {
             while (rs.next()) {
                 String group = rs.getString("spawn_group");
-                String worldId = rs.getString("world_id");
-                StoredLocation location = new StoredLocation(
-                        worldId,
-                        rs.getDouble("x"),
-                        rs.getDouble("y"),
-                        rs.getDouble("z"),
-                        rs.getFloat("yaw"),
-                        rs.getFloat("pitch")
-                );
+                StoredLocation location = readLocation(rs);
                 if (group != null && !group.isBlank() && location.isValid()) {
                     result.put(group.trim().toLowerCase(Locale.ROOT), location);
                 }
@@ -285,6 +321,169 @@ public final class EssentialsDatabase {
         return result;
     }
 
+    public static CompletableFuture<Map<String, StoredLocation>> loadHomesForUserAsync(UUID uuid) {
+        return DatabaseManager.supplyAsyncDbTask(() -> loadHomesForUserSync(uuid), new LinkedHashMap<>());
+    }
+
+    public static Map<String, StoredLocation> loadHomesForUserSync(UUID uuid) {
+        Map<String, StoredLocation> homes = new LinkedHashMap<>();
+        if (uuid == null || !DatabaseManager.isAvailable()) {
+            return homes;
+        }
+        String sql = "SELECT home_name, world_id, x, y, z, yaw, pitch FROM " + HOMES_TABLE
+                + " WHERE uuid = ? ORDER BY home_name ASC";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, uuid.toString());
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    String name = rs.getString("home_name");
+                    StoredLocation location = readLocation(rs);
+                    if (name != null && !name.isBlank() && location.isValid()) {
+                        homes.put(name.trim().toLowerCase(Locale.ROOT), location);
+                    }
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to load homes for {}: {}", uuid, ex.getMessage());
+        }
+        return homes;
+    }
+
+    public static CompletableFuture<Void> saveHomeAsync(UUID uuid, String homeName, StoredLocation location, long nowMs) {
+        return DatabaseManager.runAsyncDbTask(() -> saveHomeSync(uuid, homeName, location, nowMs));
+    }
+
+    public static boolean saveHomeSync(UUID uuid, String homeName, StoredLocation location, long nowMs) {
+        if (uuid == null || homeName == null || homeName.isBlank()
+                || location == null || !location.isValid() || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String normalized = homeName.trim().toLowerCase(Locale.ROOT);
+        String sql = DatabaseManager.isSQLite() ? buildSqliteHomeUpsert() : buildMysqlHomeUpsert();
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, uuid.toString());
+            stmt.setString(2, truncate(normalized, 32));
+            stmt.setString(3, truncate(location.worldId(), 128));
+            stmt.setDouble(4, location.x());
+            stmt.setDouble(5, location.y());
+            stmt.setDouble(6, location.z());
+            stmt.setFloat(7, location.yaw());
+            stmt.setFloat(8, location.pitch());
+            stmt.setLong(9, nowMs);
+            stmt.setLong(10, nowMs);
+            stmt.executeUpdate();
+            return true;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to save home '{}' for {}: {}", normalized, uuid, ex.getMessage());
+            return false;
+        }
+    }
+
+    public static CompletableFuture<Void> deleteHomeAsync(UUID uuid, String homeName) {
+        return DatabaseManager.runAsyncDbTask(() -> deleteHomeSync(uuid, homeName));
+    }
+
+    public static boolean deleteHomeSync(UUID uuid, String homeName) {
+        if (uuid == null || homeName == null || homeName.isBlank() || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String normalized = homeName.trim().toLowerCase(Locale.ROOT);
+        String sql = "DELETE FROM " + HOMES_TABLE + " WHERE uuid = ? AND home_name = ?";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, uuid.toString());
+            stmt.setString(2, normalized);
+            return stmt.executeUpdate() > 0;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to delete home '{}' for {}: {}", normalized, uuid, ex.getMessage());
+            return false;
+        }
+    }
+
+    public static Map<String, StoredLocation> loadAllWarpsSync() {
+        Map<String, StoredLocation> warps = new LinkedHashMap<>();
+        if (!DatabaseManager.isAvailable()) {
+            return warps;
+        }
+        String sql = "SELECT warp_name, world_id, x, y, z, yaw, pitch FROM " + WARPS_TABLE + " ORDER BY warp_name ASC";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+            while (rs.next()) {
+                String name = rs.getString("warp_name");
+                StoredLocation location = readLocation(rs);
+                if (name != null && !name.isBlank() && location.isValid()) {
+                    warps.put(name.trim().toLowerCase(Locale.ROOT), location);
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to load warps from database: {}", ex.getMessage());
+        }
+        return warps;
+    }
+
+    public static CompletableFuture<Void> saveWarpAsync(String warpName, StoredLocation location, String createdBy, long updatedAtMs) {
+        return DatabaseManager.runAsyncDbTask(() -> saveWarpSync(warpName, location, createdBy, updatedAtMs));
+    }
+
+    public static boolean saveWarpSync(String warpName, StoredLocation location, String createdBy, long updatedAtMs) {
+        if (warpName == null || warpName.isBlank() || location == null || !location.isValid() || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String normalized = warpName.trim().toLowerCase(Locale.ROOT);
+        String sql = DatabaseManager.isSQLite() ? buildSqliteWarpUpsert() : buildMysqlWarpUpsert();
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, truncate(normalized, 32));
+            stmt.setString(2, truncate(location.worldId(), 128));
+            stmt.setDouble(3, location.x());
+            stmt.setDouble(4, location.y());
+            stmt.setDouble(5, location.z());
+            stmt.setFloat(6, location.yaw());
+            stmt.setFloat(7, location.pitch());
+            stmt.setString(8, truncate(createdBy != null ? createdBy : "Console", 64));
+            stmt.setLong(9, updatedAtMs);
+            stmt.executeUpdate();
+            return true;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to save warp '{}': {}", normalized, ex.getMessage());
+            return false;
+        }
+    }
+
+    public static CompletableFuture<Void> deleteWarpAsync(String warpName) {
+        return DatabaseManager.runAsyncDbTask(() -> deleteWarpSync(warpName));
+    }
+
+    public static boolean deleteWarpSync(String warpName) {
+        if (warpName == null || warpName.isBlank() || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String normalized = warpName.trim().toLowerCase(Locale.ROOT);
+        String sql = "DELETE FROM " + WARPS_TABLE + " WHERE warp_name = ?";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, normalized);
+            return stmt.executeUpdate() > 0;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to delete warp '{}': {}", normalized, ex.getMessage());
+            return false;
+        }
+    }
+
+    private static StoredLocation readLocation(ResultSet rs) throws SQLException {
+        return new StoredLocation(
+                rs.getString("world_id"),
+                rs.getDouble("x"),
+                rs.getDouble("y"),
+                rs.getDouble("z"),
+                rs.getFloat("yaw"),
+                rs.getFloat("pitch")
+        );
+    }
+
     private static String buildSqliteUserUpsert() {
         return "INSERT INTO " + USERS_TABLE + " ("
                 + "uuid, username, first_join_ms, last_join_ms, last_quit_ms, playtime_ms, "
@@ -293,10 +492,8 @@ public final class EssentialsDatabase {
                 + "nickname, afk_flag, vanished_flag, muted_until_ms, metadata_json"
                 + ") VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) "
                 + "ON CONFLICT(uuid) DO UPDATE SET "
-                + "username=excluded.username, "
-                + "first_join_ms=excluded.first_join_ms, "
-                + "last_join_ms=excluded.last_join_ms, "
-                + "last_quit_ms=excluded.last_quit_ms, "
+                + "username=excluded.username, first_join_ms=excluded.first_join_ms, "
+                + "last_join_ms=excluded.last_join_ms, last_quit_ms=excluded.last_quit_ms, "
                 + "playtime_ms=excluded.playtime_ms, "
                 + "last_world=excluded.last_world, last_x=excluded.last_x, last_y=excluded.last_y, "
                 + "last_z=excluded.last_z, last_yaw=excluded.last_yaw, last_pitch=excluded.last_pitch, "
@@ -315,10 +512,8 @@ public final class EssentialsDatabase {
                 + "nickname, afk_flag, vanished_flag, muted_until_ms, metadata_json"
                 + ") VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) "
                 + "ON DUPLICATE KEY UPDATE "
-                + "username=VALUES(username), "
-                + "first_join_ms=VALUES(first_join_ms), "
-                + "last_join_ms=VALUES(last_join_ms), "
-                + "last_quit_ms=VALUES(last_quit_ms), "
+                + "username=VALUES(username), first_join_ms=VALUES(first_join_ms), "
+                + "last_join_ms=VALUES(last_join_ms), last_quit_ms=VALUES(last_quit_ms), "
                 + "playtime_ms=VALUES(playtime_ms), "
                 + "last_world=VALUES(last_world), last_x=VALUES(last_x), last_y=VALUES(last_y), "
                 + "last_z=VALUES(last_z), last_yaw=VALUES(last_yaw), last_pitch=VALUES(last_pitch), "
@@ -346,6 +541,44 @@ public final class EssentialsDatabase {
                 + "ON DUPLICATE KEY UPDATE "
                 + "world_id=VALUES(world_id), x=VALUES(x), y=VALUES(y), z=VALUES(z), "
                 + "yaw=VALUES(yaw), pitch=VALUES(pitch), updated_by=VALUES(updated_by), "
+                + "updated_at_ms=VALUES(updated_at_ms)";
+    }
+
+    private static String buildSqliteHomeUpsert() {
+        return "INSERT INTO " + HOMES_TABLE + " ("
+                + "uuid, home_name, world_id, x, y, z, yaw, pitch, created_at_ms, updated_at_ms"
+                + ") VALUES (?,?,?,?,?,?,?,?,?,?) "
+                + "ON CONFLICT(uuid, home_name) DO UPDATE SET "
+                + "world_id=excluded.world_id, x=excluded.x, y=excluded.y, z=excluded.z, "
+                + "yaw=excluded.yaw, pitch=excluded.pitch, updated_at_ms=excluded.updated_at_ms";
+    }
+
+    private static String buildMysqlHomeUpsert() {
+        return "INSERT INTO " + HOMES_TABLE + " ("
+                + "uuid, home_name, world_id, x, y, z, yaw, pitch, created_at_ms, updated_at_ms"
+                + ") VALUES (?,?,?,?,?,?,?,?,?,?) "
+                + "ON DUPLICATE KEY UPDATE "
+                + "world_id=VALUES(world_id), x=VALUES(x), y=VALUES(y), z=VALUES(z), "
+                + "yaw=VALUES(yaw), pitch=VALUES(pitch), updated_at_ms=VALUES(updated_at_ms)";
+    }
+
+    private static String buildSqliteWarpUpsert() {
+        return "INSERT INTO " + WARPS_TABLE + " ("
+                + "warp_name, world_id, x, y, z, yaw, pitch, created_by, updated_at_ms"
+                + ") VALUES (?,?,?,?,?,?,?,?,?) "
+                + "ON CONFLICT(warp_name) DO UPDATE SET "
+                + "world_id=excluded.world_id, x=excluded.x, y=excluded.y, z=excluded.z, "
+                + "yaw=excluded.yaw, pitch=excluded.pitch, created_by=excluded.created_by, "
+                + "updated_at_ms=excluded.updated_at_ms";
+    }
+
+    private static String buildMysqlWarpUpsert() {
+        return "INSERT INTO " + WARPS_TABLE + " ("
+                + "warp_name, world_id, x, y, z, yaw, pitch, created_by, updated_at_ms"
+                + ") VALUES (?,?,?,?,?,?,?,?,?) "
+                + "ON DUPLICATE KEY UPDATE "
+                + "world_id=VALUES(world_id), x=VALUES(x), y=VALUES(y), z=VALUES(z), "
+                + "yaw=VALUES(yaw), pitch=VALUES(pitch), created_by=VALUES(created_by), "
                 + "updated_at_ms=VALUES(updated_at_ms)";
     }
 

@@ -29,27 +29,46 @@ class EssentialsConfigAndLocaleTest {
         assertTrue(config.isModuleEnabled("core"));
         assertTrue(config.isModuleEnabled("spawn"));
         assertTrue(config.isModuleEnabled("info"));
-        assertFalse(config.isModuleEnabled("teleport"));
+        assertTrue(config.isModuleEnabled("teleport"));
+        assertTrue(config.isModuleEnabled("homes"));
+        assertTrue(config.isModuleEnabled("warps"));
+        assertFalse(config.isModuleEnabled("chat"));
         assertFalse(config.isModuleEnabled("economy"));
         assertTrue(config.respectEcoBridge());
         assertFalse(config.enableRootEcoCommands());
+        assertEquals(3, config.teleportWarmupSeconds());
+        assertEquals(5, config.teleportCooldownSeconds());
+        assertEquals(3, config.defaultMaxHomes());
+        assertFalse(config.overrideVanillaTp());
+        assertFalse(config.perWarpPermission());
+        assertTrue(config.blockTeleportInBattle());
         assertEquals("default", config.firstJoinSpawnGroup());
         assertEquals(8, config.helpLinesPerPage());
-        assertFalse(locale.prefix().indexOf('\u00A7') >= 0);
+        assertFalse(locale.prefix().indexOf((char) 167) >= 0);
     }
 
     @Test
-    void missingKeysFallBackToDefaultsAndCoreStaysEnabled(@TempDir Path tempDir) throws Exception {
+    void phaseOneJsonStaysBackwardCompatible(@TempDir Path tempDir) throws Exception {
         Path configFile = EssentialsConfig.resolveConfigFile(tempDir);
         Files.createDirectories(configFile.getParent());
-        Files.writeString(configFile, "{\"modules\":{\"core\":false,\"info\":false}}", StandardCharsets.UTF_8);
+        Files.writeString(
+                configFile,
+                "{\"modules\":{\"core\":false,\"info\":false},\"helpLinesPerPage\":10}",
+                StandardCharsets.UTF_8
+        );
 
         EssentialsConfig.ConfigSnapshot config = EssentialsConfig.load(tempDir);
         assertTrue(config.isModuleEnabled("core"));
         assertFalse(config.isModuleEnabled("info"));
         assertTrue(config.isModuleEnabled("spawn"));
-        assertTrue(config.respectEcoBridge());
-        assertEquals(8, config.helpLinesPerPage());
+        assertTrue(config.isModuleEnabled("teleport"));
+        assertTrue(config.isModuleEnabled("homes"));
+        assertTrue(config.isModuleEnabled("warps"));
+        assertEquals(10, config.helpLinesPerPage());
+        assertEquals(3, config.teleportWarmupSeconds());
+        assertEquals(60, config.tpaExpireSeconds());
+        assertEquals(128, config.maxJumpDistance());
+        assertEquals(32, config.maxThruDistance());
     }
 
     @Test

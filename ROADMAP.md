@@ -4,7 +4,7 @@ Server-side EssentialsX-parity utility mod for Minecraft 1.21.1, NeoForge 21.1.2
 
 Mod ID: `rarecandyessentials`
 Base package: `com.rarecandy.essentials`
-Current phase: Phase 0 and Phase 1 complete (`0.1.0-alpha.1`)
+Current phase: Phase 0, Phase 1, and Phase 2 complete (`0.2.0-alpha.1`)
 
 ## 1. Coexistence Boundaries
 
@@ -38,22 +38,13 @@ Current phase: Phase 0 and Phase 1 complete (`0.1.0-alpha.1`)
 - Commands: `/essentials` (`/ess`) `info`, `reload`, `module list|enable|disable`, `debug on|off`; `/setspawn [group]`, `/spawn [player] [group]`; `/motd`, `/rules`, `/info`, `/ehelp [page]`.
 - Proposed `RareCandyAPI` additions: None required (reused `DatabaseManager`, `JsonConfigHelper`, `PermissionHelper`, `CommandHelper`, `ColorUtils`, `MessageUtil`, `TextBuilder`, `Scheduler`, `OptionalMods`, `WorldUtil`, `PlayerUtil`).
 
-### Phase 2 - Teleportation Core (Planned)
+### Phase 2 - Teleportation Core, Homes, Warps, and Navigation (Complete)
 
-- Safe teleport engine with warmup countdown, movement/damage cancel, cooldowns, cost hooks, and particle/sound cues.
-- `/tpa`, `/tpahere`, `/tpaccept`, `/tpdeny`, `/tpcancel`, `/tptoggle`, `/tpauto`.
-- `/tp`, `/tphere`, `/tpo`, `/tpohere`, `/tppos`, `/tpall`.
-- `/back` (last death and last teleport location persisted in `rce_users`), `/top`, `/jump`, `/thru`, `/ascend`, `/descend`.
-- `/rtp` with async chunk safety, biome/dimension whitelist, and configurable bounds.
-- Proposed `RareCandyAPI` additions: Evaluate a shared `LocationRecord` or safe-teleport helper if another sibling mod needs it.
-
-### Phase 3 - Homes and Warps (Planned)
-
-- Tables: `rce_homes` (`uuid`, `name`, location, timestamps) and `rce_warps` (`name`, location, permission, hidden flag, creator).
-- `/sethome [name]`, `/home [name]`, `/delhome <name>`, `/homes [player]`, permission-scaled home limits via `PermissionHelper.getHighestNumericPermission`.
-- `/setwarp <name>`, `/warp <name> [player]`, `/delwarp <name>`, `/warps`, per-warp permission checks (`rarecandyessentials.warp.<name>`).
-- Optional chest-GUI browser for homes/warps using `RareCandyAPI` `PageableGui`.
-- Proposed `RareCandyAPI` additions: None expected.
+- Built on `RareCandyAPI 2.2.4` (`TimeUtil`, `WarmupManager`, `WorldUtil` safe teleport & Nether ceiling helpers, `OptionalMods.isPixelmonPresent()`).
+- ANSI SQL tables `rce_homes` and `rce_warps` (migrations v3 and v4), plus `rce_users` last-location `/back` persistence.
+- Services: `TeleportService` (battle guard, cooldowns, warmups, safe landing, `/back` on teleport & death), `HomeService` (regex validation, permission-scaled limits, online/offline `player:home`), `WarpService` (optional per-warp permissions), `TpaService` (clickable `TextBuilder` buttons, expiry, `tptoggle`, `tpauto`), and `NavigationService` (`/top`, `/jump`, `/thru`, `/ascend`, `/descend` respecting Nether ceiling).
+- Commands: `/sethome`, `/home`, `/delhome`, `/homes`, `/setwarp`, `/warp`, `/delwarp`, `/warps`, `/back`, `/tpa`, `/tpahere`, `/tpaccept`, `/tpdeny`, `/tpcancel`, `/tptoggle`, `/tpauto`, `/etp` (optional `/tp` via `overrideVanillaTp`), `/tpo`, `/tphere`, `/tpohere`, `/tppos`, `/tpall`, `/top`, `/jump` (`/j`), `/thru`, `/ascend` (`/asc`), `/descend` (`/desc`).
+- Remaining `/rtp` deferred to a later world/navigation pass if requested.
 
 ### Phase 4 - Chat, Messaging, Mail, and AFK (Planned)
 
