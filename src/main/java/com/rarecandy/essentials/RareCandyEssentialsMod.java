@@ -12,6 +12,7 @@ import com.rarecandy.essentials.listener.ModerationListener;
 import com.rarecandy.essentials.listener.PlayerLifecycleListener;
 import com.rarecandy.essentials.listener.UtilityListener;
 import com.rarecandy.essentials.listener.WorldAndDeathListener;
+import com.rarecandy.essentials.placeholder.EssentialsPlaceholders;
 import com.rarecandy.essentials.service.AfkService;
 import com.rarecandy.essentials.service.DeathAndRespawnService;
 import com.rarecandy.essentials.service.EconomyService;
@@ -20,6 +21,7 @@ import com.rarecandy.essentials.service.HomeService;
 import com.rarecandy.essentials.service.IgnoreService;
 import com.rarecandy.essentials.service.JailService;
 import com.rarecandy.essentials.service.KitService;
+import com.rarecandy.essentials.service.MailService;
 import com.rarecandy.essentials.service.MessagingService;
 import com.rarecandy.essentials.service.NicknameService;
 import com.rarecandy.essentials.service.PlayerUtilityService;
@@ -53,7 +55,7 @@ import java.nio.file.Path;
 public class RareCandyEssentialsMod {
 
     public static final String MOD_ID = "rarecandyessentials";
-    public static final String VERSION = "0.7.0-alpha.1";
+    public static final String VERSION = "1.0.0-rc.1";
     private static final Logger LOGGER = LogUtils.getLogger();
 
     public RareCandyEssentialsMod(IEventBus modEventBus) {
@@ -70,6 +72,7 @@ public class RareCandyEssentialsMod {
         NeoForge.EVENT_BUS.register(new WorldAndDeathListener());
         NeoForge.EVENT_BUS.register(new EconomyAndSignListener());
         AfkService.setVanishChecker(VanishService::isVanished);
+        EssentialsPlaceholders.register();
     }
 
     private void onCommonSetup(FMLCommonSetupEvent event) {
@@ -152,5 +155,6 @@ public class RareCandyEssentialsMod {
         DeathAndRespawnService.clearAll();
         EconomyService.clearAll();
         EssentialsSignService.clearAll();
+        MailService.clearAll();
     }
 }

@@ -14,8 +14,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 
 public final class MailService {
+
+    private static final ConcurrentHashMap<UUID, Integer> UNREAD_COUNTS = new ConcurrentHashMap<>();
 
     public enum SendStatus {
         SENT,
@@ -56,6 +59,9 @@ public final class MailService {
                 message.trim(),
                 System.currentTimeMillis()
         );
+        if (inserted) {
+            UNREAD_COUNTS.merge(recipientUuid, 1, Integer::sum);
+        }
         return inserted ? SendStatus.SENT : SendStatus.DB_UNAVAILABLE;
     }
 
@@ -66,6 +72,7 @@ public final class MailService {
             int sent = 0;
             for (UUID target : users) {
                 if (EssentialsDatabase.insertMailSync(target, senderUuid, senderName, message.trim(), now)) {
+                    UNREAD_COUNTS.merge(target, 1, Integer::sum);
                     sent++;
                 }
             }
@@ -79,7 +86,9 @@ public final class MailService {
         }
         UUID uuid = player.getUUID();
         EssentialsDatabase.countUnreadMailAsync(uuid).thenAccept(count -> {
-            if (count == null || count <= 0) {
+            int safeCount = count != null ? Math.max(0, count) : 0;
+            UNREAD_COUNTS.put(uuid, safeCount);
+            if (safeCount <= 0) {
                 return;
             }
             Scheduler.sync(() -> {
@@ -87,7 +96,7 @@ public final class MailService {
                     return;
                 }
                 LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
-                String body = LocaleConfig.render(locale.mailLoginNotice(), Map.of("count", String.valueOf(count)));
+                String body = LocaleConfig.render(locale.mailLoginNotice(), Map.of("count", String.valueOf(safeCount)));
                 Component notice = TextBuilder.create()
                         .text(LocaleConfig.withPrefix(locale, body))
                         .text(locale.mailLoginButton())
@@ -97,5 +106,25 @@ public final class MailService {
                 MessageUtil.send(player, notice);
             });
         });
+    }
+
+    public static int getCachedUnreadCount(UUID uuid) {
+        return uuid == null ? 0 : UNREAD_COUNTS.getOrDefault(uuid, 0);
+    }
+
+    public static void setCachedUnreadCount(UUID uuid, int count) {
+        if (uuid != null) {
+            UNREAD_COUNTS.put(uuid, Math.max(0, count));
+        }
+    }
+
+    public static void unloadPlayer(UUID uuid) {
+        if (uuid != null) {
+            UNREAD_COUNTS.remove(uuid);
+        }
+    }
+
+    public static void clearAll() {
+        UNREAD_COUNTS.clear();
     }
 }

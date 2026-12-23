@@ -27,6 +27,7 @@ import net.neoforged.neoforge.event.level.ExplosionEvent;
 
 import java.math.BigDecimal;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -109,28 +110,55 @@ public final class EconomyAndSignListener {
             return;
         }
         BlockPos pos = event.getPos();
-        String worldId = player.serverLevel().dimension().location().toString();
-        Optional<EssentialsDatabase.SignRow> signOpt = EssentialsSignService.getSign(worldId, pos);
-        if (signOpt.isEmpty()) {
-            return;
-        }
-        EssentialsDatabase.SignRow row = signOpt.get();
+        ServerLevel level = player.serverLevel();
+        String worldId = level.dimension().location().toString();
         LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
-        if (!EssentialsPermissions.canBreakSign(player, row.signType())) {
-            event.setCanceled(true);
-            CommandHelper.sendError(player.createCommandSourceStack(),
-                    LocaleConfig.withPrefix(locale, locale.signNoPermission()));
+        Optional<EssentialsDatabase.SignRow> signOpt = EssentialsSignService.getSign(worldId, pos);
+        if (signOpt.isPresent()) {
+            EssentialsDatabase.SignRow row = signOpt.get();
+            if (!EssentialsPermissions.canBreakSign(player, row.signType())) {
+                event.setCanceled(true);
+                CommandHelper.sendError(player.createCommandSourceStack(),
+                        LocaleConfig.withPrefix(locale, locale.signNoPermission()));
+                return;
+            }
+            if (config.signRequireSneakToBreak() && !player.isShiftKeyDown()) {
+                event.setCanceled(true);
+                CommandHelper.sendError(player.createCommandSourceStack(),
+                        LocaleConfig.withPrefix(locale, locale.signProtected()));
+                return;
+            }
+            EssentialsSignService.removeSign(worldId, pos);
+            CommandHelper.sendSuccess(player.createCommandSourceStack(), LocaleConfig.withPrefix(locale,
+                    LocaleConfig.render(locale.signRemoved(), Map.of("type", row.signType()))));
             return;
         }
-        if (config.signRequireSneakToBreak() && !player.isShiftKeyDown()) {
-            event.setCanceled(true);
-            CommandHelper.sendError(player.createCommandSourceStack(),
-                    LocaleConfig.withPrefix(locale, locale.signProtected()));
+
+        List<Map.Entry<BlockPos, EssentialsDatabase.SignRow>> attached =
+                EssentialsSignService.findAttachedRegisteredSigns(worldId, pos, level);
+        if (attached.isEmpty()) {
             return;
         }
-        EssentialsSignService.removeSign(worldId, pos);
-        CommandHelper.sendSuccess(player.createCommandSourceStack(), LocaleConfig.withPrefix(locale,
-                LocaleConfig.render(locale.signRemoved(), Map.of("type", row.signType()))));
+        for (Map.Entry<BlockPos, EssentialsDatabase.SignRow> entry : attached) {
+            EssentialsDatabase.SignRow row = entry.getValue();
+            if (!EssentialsPermissions.canBreakSign(player, row.signType())) {
+                event.setCanceled(true);
+                CommandHelper.sendError(player.createCommandSourceStack(),
+                        LocaleConfig.withPrefix(locale, locale.signNoPermission()));
+                return;
+            }
+            if (config.signRequireSneakToBreak() && !player.isShiftKeyDown()) {
+                event.setCanceled(true);
+                CommandHelper.sendError(player.createCommandSourceStack(),
+                        LocaleConfig.withPrefix(locale, locale.signProtected()));
+                return;
+            }
+        }
+        for (Map.Entry<BlockPos, EssentialsDatabase.SignRow> entry : attached) {
+            EssentialsSignService.removeSign(worldId, entry.getKey());
+            CommandHelper.sendSuccess(player.createCommandSourceStack(), LocaleConfig.withPrefix(locale,
+                    LocaleConfig.render(locale.signRemoved(), Map.of("type", entry.getValue().signType()))));
+        }
     }
 
     @SubscribeEvent

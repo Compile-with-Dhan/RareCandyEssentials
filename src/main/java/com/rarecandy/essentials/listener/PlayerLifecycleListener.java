@@ -159,6 +159,7 @@ public final class PlayerLifecycleListener {
         DeathAndRespawnService.unloadPlayer(uuid);
         EconomyService.unloadPlayer(uuid);
         EssentialsSignService.unloadPlayer(uuid);
+        MailService.unloadPlayer(uuid);
     }
 
     @SubscribeEvent

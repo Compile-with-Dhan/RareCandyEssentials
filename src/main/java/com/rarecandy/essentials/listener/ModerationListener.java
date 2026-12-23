@@ -15,10 +15,12 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.CommandEvent;
 import net.neoforged.neoforge.event.ServerChatEvent;
+import net.minecraft.world.InteractionResult;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
@@ -137,6 +139,24 @@ public final class ModerationListener {
         if (event.getPlayer() instanceof ServerPlayer player
                 && VanishService.isVanished(player.getUUID())) {
             event.setCanPickup(TriState.FALSE);
+        }
+    }
+
+    @SubscribeEvent
+    public void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
+        EssentialsConfig.ConfigSnapshot config = EssentialsConfig.get();
+        if (!config.isModuleEnabled("moderation") || !config.vanishSilentContainerPeek()) {
+            return;
+        }
+        if (event.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND) {
+            return;
+        }
+        if (!(event.getEntity() instanceof ServerPlayer player) || !VanishService.isVanished(player.getUUID())) {
+            return;
+        }
+        if (VanishService.trySilentContainerPeek(player, player.serverLevel(), event.getPos())) {
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.SUCCESS);
         }
     }
 

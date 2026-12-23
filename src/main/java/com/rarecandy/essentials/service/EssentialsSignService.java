@@ -10,6 +10,7 @@ import com.rarecandy.rarecandyapi.item.ItemUtil;
 import com.rarecandy.rarecandyapi.util.ColorUtils;
 import com.rarecandy.rarecandyapi.util.TimeUtil;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,6 +24,9 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.CeilingHangingSignBlock;
+import net.minecraft.world.level.block.StandingSignBlock;
+import net.minecraft.world.level.block.WallSignBlock;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignText;
 import net.minecraft.world.level.block.state.BlockState;
@@ -482,6 +486,53 @@ public final class EssentialsSignService {
             return;
         }
         EntityControlService.spawnMobs(player.serverLevel(), typeOpt.get(), player.position(), amount);
+    }
+
+    public static boolean isSignAttachedToSupport(BlockState signState, BlockPos signPos, BlockPos supportPos) {
+        if (signState == null || signPos == null || supportPos == null) {
+            return false;
+        }
+        if (signState.getBlock() instanceof StandingSignBlock) {
+            return signPos.below().equals(supportPos);
+        }
+        if (signState.getBlock() instanceof CeilingHangingSignBlock) {
+            return signPos.above().equals(supportPos);
+        }
+        if (signState.getBlock() instanceof WallSignBlock && signState.hasProperty(WallSignBlock.FACING)) {
+            Direction facing = signState.getValue(WallSignBlock.FACING);
+            return signPos.relative(facing.getOpposite()).equals(supportPos);
+        }
+        return false;
+    }
+
+    public static List<Map.Entry<BlockPos, EssentialsDatabase.SignRow>> findAttachedRegisteredSigns(
+            String worldId,
+            BlockPos brokenSupportPos,
+            ServerLevel level
+    ) {
+        List<Map.Entry<BlockPos, EssentialsDatabase.SignRow>> attached = new ArrayList<>();
+        if (worldId == null || brokenSupportPos == null || level == null) {
+            return attached;
+        }
+        List<BlockPos> candidates = List.of(
+                brokenSupportPos.above(),
+                brokenSupportPos.below(),
+                brokenSupportPos.north(),
+                brokenSupportPos.south(),
+                brokenSupportPos.east(),
+                brokenSupportPos.west()
+        );
+        for (BlockPos candidate : candidates) {
+            Optional<EssentialsDatabase.SignRow> rowOpt = getSign(worldId, candidate);
+            if (rowOpt.isEmpty()) {
+                continue;
+            }
+            BlockState state = level.getBlockState(candidate);
+            if (isSignAttachedToSupport(state, candidate, brokenSupportPos)) {
+                attached.add(Map.entry(candidate, rowOpt.get()));
+            }
+        }
+        return attached;
     }
 
     public static void unloadPlayer(UUID uuid) {

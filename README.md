@@ -1,0 +1,79 @@
+# RareCandyEssentials
+
+Server-side EssentialsX-parity core utility mod for the RareCandy Mod Suite.
+
+## Stack Requirements
+
+- Minecraft: `1.21.1`
+- NeoForge: `21.1.248`
+- Java: `21`
+- RareCandyAPI: `>= 2.2.6` (required)
+- Pixelmon: `9.4.4` (required by `RareCandyAPI` runtime classpath)
+
+## Installation & Zero-JarJar Architecture
+
+1. Install `RareCandy API-Neoforge-1.21.1-2.2.6.jar` (owns shared `HikariCP`, `sqlite-jdbc`, and `mysql-connector-j`; zero `org.slf4j` embeds).
+2. Drop `RareCandyEssentials-NeoForge-1.21.1-1.0.0-rc.1.jar` into `mods/`.
+3. `RareCandyEssentials` contains zero embedded `META-INF/jarjar/` dependencies.
+4. Configure database backend (SQLite default or MySQL) via `RareCandyAPI`.
+5. All mod configs generate under `config/rarecandyessentials/`: `config.json`, `messages.json`, `worth.json`, `motd.txt`, `rules.txt`, `info.txt`, and `customtext/`.
+
+## Coexistence & Migration
+
+| Mod | Overlap | Strategy |
+| --- | --- | --- |
+| `RareCandyEcoBridge` (`1.2.0`) | `/eco`, `/ecobridge` | `respectEcoBridge: true`, `enableRootEcoCommands: false` keep `/eco` owned by `RareCandyEcoBridge`. All economy commands delegate to `RareCandyAPI` `EconomyHelper`. |
+| `FlectonePulse` | Chat formatting, AFK | `enableChatFormatting: false` by default; `overrideVanillaMessaging: false`, `overrideVanillaMe: false`. |
+| `FTB Essentials` | Homes, warps, nicknames | Run `/ess import ftb dryrun [path]` to preview, then `/ess import ftb apply [overwrite] [path]` to import SNBT data safely. |
+| Vanilla commands | `/tp`, `/msg`, `/ban`, `/give`, `/time`, `/weather`, `/kill` | All `overrideVanilla*` toggles default to `false` so command blocks and selectors remain safe. |
+
+## Toggleable Modules (`config.json`)
+
+| Module | Default | Highlights |
+| --- | --- | --- |
+| `core` | `true` (locked) | `/ess info`, `/ess reload`, `/ess module`, `/ess debug`, `/ess import ftb` |
+| `spawn` | `true` | `/setspawn [group]`, `/spawn [player] [group]`, first-join spawn, `respawnPriority` |
+| `info` | `true` | `/motd`, `/rules`, `/info [page]`, `/ehelp [page]` |
+| `teleport` | `true` | Warmups, cooldowns, battle guard, `/back`, TPA suite, admin TP, `/top`, `/jump`, `/thru`, `/ascend`, `/descend` |
+| `homes` | `true` | `/sethome`, `/home`, `/delhome`, `/homes`, permission-scaled limits, `player:home` |
+| `warps` | `true` | `/setwarp`, `/warp`, `/delwarp`, `/warps`, optional per-warp permissions |
+| `chat` | `true` | `/emsg`, `/r`, `/msgtoggle`, `/ignore`, `/socialspy`, `/nick`, `/realname`, `/broadcast`, `/helpop`, `/seen`, `/list`, `/whois`, `/ping`, `/near`, `/suicide` |
+| `mail` | `true` | `/mail send|read|clear|sendall`, offline delivery, clickable join notice, O(1) unread cache |
+| `afk` | `true` | `/afk [reason]`, 20-tick sweep, head-turn tolerance, optional auto-kick, vanish-aware broadcasts |
+| `moderation` | `true` | `/eban`, `/tempban`, `/eunban`, `/ebanip`, `/eunbanip`, `/ekick`, `/kickall`, `/mute`, `/unmute`, `/history`, jails (battle-safe), vanish (silent container peek), `/invsee`, `/ec`, `/ci`, `/sudo`, Discord audit webhook |
+| `kits` | `true` | `/kit [name|preview <name>]`, `/kits`, `/createkit`, `/delkit`, SNBT DataComponent preservation, first-join kit |
+| `utility` | `true` | `/heal`, `/feed`, `/fly` (`CREATIVE_FLIGHT`), `/god`, `/speed`, `/egamemode`, `/ext`, `/burn`, `/eexp`, `/rest`, `/repair`, `/hat`, `/rename`, `/lore`, `/eenchant`, `/egive`, `/item`, `/more`, `/skull`, `/condense`, `/book`, 7 portable workstations, `/disposal`, `/break`, `/compass`, `/depth`, `/getpos`, `/recipe`, `/powertool`, `/unlimited` |
+| `world` | `true` | `/etime`, `/day`, `/night`, `/eweather`, `/sun`, `/rain`, `/thunder`, `/ptime`, `/pweather`, Pixelmon-safe `/killall`/`/butcher`/`/remove`, `/spawnmob`, `/lightning`, zero-grief fun commands, `/spawner`, `/tree`, `/bigtree`, `/ice`, `/snow`, `/gc`, `/itemdb`, `/worlds`, `/world`, `keepinv`/`keepxp` |
+| `economy` | `true` | `/balance`, `/baltop` (async cached), `/pay` (transactional + confirm), `/paytoggle`, `/payconfirmtoggle`, `/worth`, `/setworth`, `/sell`, `/sellgui`, command costs |
+| `signs` | `true` | All 15 EssentialsX sign types with waxing, anti-forgery, break/support-block protection, and explosion protection |
+
+## Pure Server-Side Vanish Notes
+
+- Non-seers (`!rarecandyessentials.vanish.see`) receive per-viewer `ClientboundPlayerInfoRemovePacket` and `ClientboundRemoveEntitiesPacket`, hiding vanished staff from tablist and world without client mods or mixins.
+- Authorized staff (`rarecandyessentials.vanish.see`) are NOT sent remove packets so they remain able to see vanished staff in tablist and world (subject to vanilla entity invisibility flag rendering without client-side packet rewriting).
+- Vanished staff can right-click chests, double chests, barrels, and shulker boxes to inspect read-only snapshots with zero lid animation, zero sound, and zero item theft when `vanishSilentContainerPeek: true`.
+
+## Placeholders (`PlaceholderRegistry` prefix: `ess`)
+
+- Player: `%ess_nick%`, `%ess_nick_stripped%`, `%ess_realname%`, `%ess_homes_used%`, `%ess_homes_max%`, `%ess_afk%`, `%ess_afk_tag%`, `%ess_vanished%`, `%ess_playtime%`, `%ess_playtime_hours%`, `%ess_mail_unread%`, `%ess_bal%`, `%ess_bal_formatted%`, `%ess_world%`, `%ess_jail%`, `%ess_muted%`, `%ess_god%`, `%ess_fly%`
+- Server: `%ess_online_visible%`, `%ess_warps_count%`
+
+## Essentials Signs Quick Reference
+
+| Header | Line 2 | Line 3 | Line 4 |
+| --- | --- | --- | --- |
+| `[Buy]` | `<amount>` | `<item_id>` | `<price> [currency]` |
+| `[Sell]` | `<amount|all>` | `<item_id>` | `[price] [currency]` |
+| `[Balance]` | (blank) | (blank) | `[cost]` |
+| `[Free]` | `<item_id>` | (blank) | (blank) |
+| `[Disposal]` | (blank) | (blank) | (blank) |
+| `[Kit]` | `<kit_name>` | (blank) | `[cost]` |
+| `[Warp]` | `<warp_name>` | (blank) | `[cost]` |
+| `[Heal]` | (blank) | (blank) | `[cost]` |
+| `[Repair]` | `[hand|all]` | (blank) | `[cost]` |
+| `[Time]` | `<day|night|ticks>` | (blank) | `[cost]` |
+| `[Weather]` | `<sun|rain|storm>` | (blank) | `[cost]` |
+| `[Gamemode]` | `<mode>` | (blank) | `[cost]` |
+| `[Enchant]` | `<item|any>` | `<enchant>:<level>` | `[cost]` |
+| `[Mail]` | (blank) | (blank) | (blank) |
+| `[Spawnmob]` | `<amount>` | `<entity_id>` | `[cost]` |

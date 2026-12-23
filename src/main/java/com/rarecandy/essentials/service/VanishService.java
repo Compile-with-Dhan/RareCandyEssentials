@@ -5,11 +5,28 @@ import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.storage.EssentialsDatabase;
 import com.rarecandy.rarecandyapi.database.DatabaseManager;
 import com.rarecandy.rarecandyapi.scheduler.Scheduler;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.List;
 import java.util.Set;
@@ -161,10 +178,65 @@ public final class VanishService {
         return VANISHED.size();
     }
 
+    public static boolean trySilentContainerPeek(ServerPlayer viewer, ServerLevel level, BlockPos pos) {
+        if (viewer == null || level == null || pos == null) {
+            return false;
+        }
+        BlockState state = level.getBlockState(pos);
+        Container source = null;
+        String title = "Container Peek (Read-Only)";
+        if (state.getBlock() instanceof ChestBlock chestBlock) {
+            source = ChestBlock.getContainer(chestBlock, state, level, pos, true);
+            title = "Chest Peek (Read-Only)";
+        } else {
+            BlockEntity be = level.getBlockEntity(pos);
+            if (be instanceof BarrelBlockEntity barrel) {
+                source = barrel;
+                title = "Barrel Peek (Read-Only)";
+            } else if (be instanceof ShulkerBoxBlockEntity shulker) {
+                source = shulker;
+                title = "Shulker Peek (Read-Only)";
+            }
+        }
+        if (source == null) {
+            return false;
+        }
+        int rows = source.getContainerSize() > 27 ? 6 : 3;
+        int slots = rows * 9;
+        SimpleContainer snapshot = new SimpleContainer(slots);
+        int limit = Math.min(slots, source.getContainerSize());
+        for (int i = 0; i < limit; i++) {
+            snapshot.setItem(i, source.getItem(i).copy());
+        }
+        MenuType<ChestMenu> type = rows == 6 ? MenuType.GENERIC_9x6 : MenuType.GENERIC_9x3;
+        viewer.openMenu(new SimpleMenuProvider(
+                (id, inv, p) -> new ChestMenu(type, id, inv, snapshot, rows) {
+                    @Override
+                    public ItemStack quickMoveStack(Player pViewer, int index) {
+                        return ItemStack.EMPTY;
+                    }
+
+                    @Override
+                    public void clicked(int slotId, int button, ClickType clickType, Player pViewer) {
+                    }
+
+                    @Override
+                    public boolean canTakeItemForPickAll(ItemStack stack, Slot slot) {
+                        return false;
+                    }
+
+                    @Override
+                    public boolean canDragTo(Slot slot) {
+                        return false;
+                    }
+                },
+                Component.literal(title)
+        ));
+        return true;
+    }
+
     public static void unloadPlayer(UUID uuid) {
-        if (uuid != null && !EssentialsConfig.get().vanishPersistAcrossRelog()) {
-            VANISHED.remove(uuid);
-        } else if (uuid != null) {
+        if (uuid != null) {
             VANISHED.remove(uuid);
         }
     }

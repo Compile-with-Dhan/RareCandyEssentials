@@ -106,6 +106,7 @@ public final class MailCommands {
             List<EssentialsDatabase.MailRecord> items = EssentialsDatabase.loadMailSync(uuid);
             if (!items.isEmpty()) {
                 EssentialsDatabase.markMailReadSync(uuid, now);
+                MailService.setCachedUnreadCount(uuid, 0);
             }
             return items;
         }, List.<EssentialsDatabase.MailRecord>of()).thenAccept(items -> Scheduler.sync(() -> {
@@ -141,7 +142,11 @@ public final class MailCommands {
             return 0;
         }
         UUID uuid = playerOpt.get().getUUID();
-        DatabaseManager.supplyAsyncDbTask(() -> EssentialsDatabase.clearMailSync(uuid), 0)
+        DatabaseManager.supplyAsyncDbTask(() -> {
+                    int cleared = EssentialsDatabase.clearMailSync(uuid);
+                    MailService.setCachedUnreadCount(uuid, 0);
+                    return cleared;
+                }, 0)
                 .thenAccept(count -> Scheduler.sync(() -> {
                     LocaleConfig.LocaleSnapshot l = LocaleConfig.get();
                     CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(l,

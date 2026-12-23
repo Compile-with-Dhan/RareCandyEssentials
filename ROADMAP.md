@@ -4,7 +4,7 @@ Server-side EssentialsX-parity utility mod for Minecraft 1.21.1, NeoForge 21.1.2
 
 Mod ID: `rarecandyessentials`
 Base package: `com.rarecandy.essentials`
-Current phase: Phase 0, Phase 1, Phase 2, Phase 3, Phase 4, Phase 5, Phase 6, and Phase 7 complete (`0.7.0-alpha.1`)
+Current phase: Full EssentialsX Parity Achieved - Phases 0-8 Complete (`1.0.0-rc.1`)
 
 ## 1. Coexistence Boundaries
 
@@ -83,14 +83,21 @@ Current phase: Phase 0, Phase 1, Phase 2, Phase 3, Phase 4, Phase 5, Phase 6, an
 - Services & UI: `EconomyService` (strictly delegates to `EconomyHelper`, async cached `/baltop`, transactional `/pay` with refund & two-step confirm, command costs), `WorthAndSellService` (custom-component protection), `SellChestGui` (4-row sell-on-close returning unsellable items cleanly), `SignLineParser` (15 types), and `EssentialsSignService` (pure server-side waxing, anti-forgery, break/explosion protection).
 - Commands: `/balance` (`/bal`, `/money`), `/balancetop` (`/baltop`), `/pay`, `/paytoggle`, `/payconfirmtoggle`, `/worth`, `/setworth`, `/sell`, `/sellgui` (`respectEcoBridge=true`, `/eco` remains owned by `RareCandyEcoBridge`).
 
-### Phase 8 - Signs, Powertools, Jails, and Final Polish (Planned)
+### Phase 8 - Placeholders, FTB Importer, Hardening, and 1.0.0-rc.1 (Complete)
 
-- Sign actions (`[Warp]`, `[Kit]`, `[Spawn]`, `[Heal]`, `[Free]`, `[Disposal]`, `[Buy]`, `[Sell]`, `[Balance]`, `[Repair]`, `[Time]`, `[Weather]`) with permission validation and anti-dupe guards.
-- Tables: `rce_jails`, `rce_jailed_players`.
-- `/setjail`, `/deljail`, `/jails`, `/jail`, `/unjail`.
-- `/powertool` (`/pt`), `/bind`, `/seen` enrichment, EssentialsX data importer tool (optional offline CLI/command).
-- Full LuckPerms permission matrix audit, MySQL stress verification, and performance profiling.
-- Proposed `RareCandyAPI` additions: None expected.
+- `EssentialsPlaceholders` registered under prefix `ess` in `RareCandyAPI` `PlaceholderRegistry` (20 non-blocking placeholders, O(1) cached `%ess_mail_unread%`).
+- `FtbEssentialsImporter` (`/ess import ftb dryrun|apply [overwrite] [path]`) using built-in `TagParser` SNBT parser for warps, homes, and nicknames with per-file error isolation.
+- Silent read-only container peek while vanished (`ChestBlock.getContainer`, Barrel, Shulker Box).
+- Registered Essentials Sign supporting-block break protection (standing, wall, ceiling-hanging).
+- Pixelmon 9.4.4 battle-safe jailing (`BattleRegistry.getBattle(Entity)` -> `endBattleWithoutXP()`).
+- Complete `README.md`, `CHANGELOG.md`, `Testing.md` (`P8-01`..`P8-06` + Final Go/No-Go Scorecard).
+
+### Post-EssentialsX Future Phases (Phase 9+ - Planned)
+
+- `/rtp` (safe biome-aware random teleport with chunk pre-check and cooldowns).
+- Optional GUI browsers for homes, warps, and online player moderation.
+- Pixelmon-specific extensions (battle-safe reminders, PokeCenter quick-heal hooks, raid/gym integration presets).
+- Full v1.0.0 promotion after live QA scorecard sign-off.
 
 ## 3. Non-Negotiable Engineering Rules
 

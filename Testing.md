@@ -281,8 +281,6 @@
   - Expected Pass: Exact removed count reported, sudo respects `sudo.exempt`, history paginates cleanly, optional webhook posts valid HTTPS embed off-thread with zero server hitch.
   - Fail Trigger: `http://` webhook accepted, sudo hits exempt staff, or server freezes on webhook failure.
 
-## 7. Upcoming Test Sections (Pending Implementation)
-
 ### Phase 5 - Kits, Player Utility, Items, and Portable Workstations (`0.5.0-alpha.1`)
 
 - [ ] **P5-01 Kit Creation, SNBT Persistence, Cooldown, and One-Time Lock**
@@ -432,3 +430,54 @@
   - How to Test: Have A try breaking the sign; have OP try breaking without sneaking; ignite TNT next to the sign and its supporting wall block; have OP sneak-break the sign.
   - Expected Pass: Non-OP break, standing OP break (when `signRequireSneakToBreak: true`), and TNT explosions preserve the sign and wall block; sneak-break by OP removes sign from `rce_signs`.
   - Fail Trigger: TNT destroys protected sign or stale record stays in `rce_signs`.
+
+### Phase 8 - Placeholders, FTB Importer, Hardening, and 1.0.0-rc.1 (`1.0.0-rc.1`)
+
+- [ ] **P8-01 PlaceholderRegistry (`ess`) Integration**
+  - Setup: Player A with nickname, 1 home, unread mail, balance, AFK off, vanish off.
+  - How to Test: Evaluate `%ess_nick%`, `%ess_nick_stripped%`, `%ess_homes_used%`, `%ess_homes_max%`, `%ess_afk%`, `%ess_afk_tag%`, `%ess_mail_unread%`, `%ess_bal_formatted%`, `%ess_online_visible%`, and `%ess_warps_count%` via scoreboard/chat placeholder consumers.
+  - Expected Pass: All placeholders resolve accurately from cached state with zero main-thread DB stalls; `%ess_online_visible%` drops when staff vanish.
+  - Fail Trigger: Unresolved literal `%ess_*%`, synchronous DB query warning, or NPE on null player.
+
+- [ ] **P8-02 FTB Essentials SNBT Importer (`dryrun` and `apply`)**
+  - Setup: Backup world/DB first; place sample `ftbessentials/warps.snbt` and `ftbessentials/playerdata/<uuid>.snbt` plus one intentionally malformed `.snbt` file.
+  - How to Test: Run `/ess import ftb dryrun [path]`, verify DB unchanged; run `/ess import ftb apply [path]` (skip conflicts); run `/ess import ftb apply overwrite [path]`.
+  - Expected Pass: Dryrun reports exact counts without writing; malformed file logs warning and is skipped cleanly; `apply` skips conflicts unless `overwrite` is passed; warps appear live immediately.
+  - Fail Trigger: One bad SNBT file aborts entire import or dryrun mutates database.
+
+- [ ] **P8-03 Silent Read-Only Container Peek While Vanished**
+  - Setup: Vanished OP (V) and observing non-OP (N) standing beside a chest, double chest, barrel, and shulker box containing diamonds.
+  - How to Test: V right-clicks each container with `vanishSilentContainerPeek: true` and attempts taking, shift-clicking, and dragging items out.
+  - Expected Pass: V sees snapshot contents; N sees zero lid animation and hears zero open sound; V cannot steal or duplicate items.
+  - Fail Trigger: Chest animates/plays sound to N, or items move/dupe inside peek menu.
+
+- [ ] **P8-04 Registered Sign Supporting-Block Break Protection**
+  - Setup: Activated wall `[Buy]` sign mounted on stone, standing `[Warp]` sign on dirt, and ceiling-hanging `[Heal]` sign beneath oak planks; non-OP A and OP.
+  - How to Test: Have A try breaking each supporting block; have OP try breaking without sneaking; have OP sneak-break supporting block.
+  - Expected Pass: Unauthorized breaks and standing breaks (when `signRequireSneakToBreak: true`) are cancelled; OP sneak-break cleanly removes the sign record from `rce_signs`.
+  - Fail Trigger: Supporting block broken leaving orphaned row in `rce_signs`.
+
+- [ ] **P8-05 Pixelmon Battle-Safe `/jail`**
+  - Setup: Player A engaged in an active wild Pixelmon 9.4.4 battle; OP and configured jail `cell1`.
+  - How to Test: Run `/jail A cell1 1m timeout` mid-battle.
+  - Expected Pass: Pixelmon battle terminates cleanly (`endBattleWithoutXP`) before teleporting A to `cell1`; no stuck client battle GUI.
+  - Fail Trigger: Client stuck on battle overlay or server exception on teleport.
+
+- [ ] **P8-06 Multi-Mod Stack Boot & 5-Minute Spark MSPT Profiling**
+  - Setup: Full stack (`RareCandyAPI 2.2.6`, `RareCandyEcoBridge 1.2.0`, `UltimatePokeBuilder 1.4.0`, `RareCandyRaidBoss 3.4.0-alpha.1`, `RareCandyEssentials 1.0.0-rc.1`).
+  - How to Test: Boot server cleanly, run `/spark profiler start --timeout 300`, perform normal commands/teleports/signs/AFK sweeps, review profile report and `logs/latest.log`.
+  - Expected Pass: Zero duplicate driver/SLF4J warnings, zero command collisions (`/eco` owned by `RareCandyEcoBridge`), clean `EventPriority.HIGH` shutdown flush, stable MSPT under 50ms.
+  - Fail Trigger: Classloading conflicts, unhandled errors, or measurable tick spikes from Essentials sweeps.
+
+## 8. Final Pre-Deployment Go / No-Go Scorecard (`1.0.0-rc.1` -> `1.0.0`)
+
+| Gate | Requirement | Status |
+| --- | --- | --- |
+| Build & Tests | `clean build test --rerun-tasks` exit `0`, zero warnings, all JUnit 5 suites passing | [ ] |
+| JarJar Cleanliness | `:jarJar NO-SOURCE`, `0` embedded Hikari/SQLite/MySQL/SLF4J jars | [ ] |
+| Static Hygiene | `0` non-ASCII, `0` client-only imports, `0` empty catches, `0` inline comments | [ ] |
+| Suite Coexistence | `/eco` stays owned by `RareCandyEcoBridge`; `FlectonePulse` chat/AFK safe | [ ] |
+| Database Safety | SQLite + MySQL migrations v1..v15 clean; clean shutdown flush | [ ] |
+| Vanish & Security | Tablist/entity hiding verified; silent peek read-only; sign anti-forgery & support protection verified | [ ] |
+| Pixelmon Safety | Battle guard on TP, battle-safe `/jail`, Pixelmon entities protected on `/killall` | [ ] |
+| Spark Profiling | 5-minute live profile shows stable MSPT and zero Essentials hot paths | [ ] |

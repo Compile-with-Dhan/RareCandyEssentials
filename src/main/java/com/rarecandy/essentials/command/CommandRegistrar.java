@@ -18,6 +18,7 @@ public final class CommandRegistrar {
             new HelpEntry("core", EssentialsPermissions.CMD_RELOAD, "/ess reload", "Reload config, locale, text files, spawns, and warps."),
             new HelpEntry("core", EssentialsPermissions.CMD_MODULE, "/ess module <list|enable|disable>", "Inspect or toggle modules in config.json."),
             new HelpEntry("core", EssentialsPermissions.CMD_DEBUG, "/ess debug <on|off>", "Toggle verbose debug logging."),
+            new HelpEntry("core", EssentialsPermissions.ADMIN, "/ess import ftb <dryrun|apply> [overwrite] [path]", "Import homes, warps, and nicks from FTB Essentials."),
             new HelpEntry("spawn", EssentialsPermissions.CMD_SPAWN, "/spawn [player] [group]", "Teleport to default or group spawn."),
             new HelpEntry("spawn", EssentialsPermissions.CMD_SETSPAWN, "/setspawn [group]", "Set default or group spawn at your location."),
             new HelpEntry("info", EssentialsPermissions.CMD_MOTD, "/motd", "Display the server message of the day."),

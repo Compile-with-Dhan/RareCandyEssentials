@@ -1,14 +1,21 @@
 package com.rarecandy.essentials.service;
 
+import com.mojang.logging.LogUtils;
 import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.storage.EssentialsDatabase;
 import com.rarecandy.essentials.storage.StoredLocation;
+import com.rarecandy.rarecandyapi.bridge.OptionalMods;
 import com.rarecandy.rarecandyapi.command.CommandHelper;
 import com.rarecandy.rarecandyapi.database.DatabaseManager;
+import com.rarecandy.rarecandyapi.pokemon.PokemonHelper;
 import com.rarecandy.rarecandyapi.scheduler.Scheduler;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import org.slf4j.Logger;
+
+import java.lang.reflect.Method;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -22,6 +29,7 @@ import java.util.regex.Pattern;
 
 public final class JailService {
 
+    private static final Logger LOGGER = LogUtils.getLogger();
     private static final Pattern VALID_NAME = Pattern.compile("^[a-zA-Z0-9_-]{1,32}$");
     private static final ConcurrentHashMap<String, StoredLocation> JAILS = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<UUID, ActiveJail> ACTIVE_JAILS = new ConcurrentHashMap<>();
@@ -153,6 +161,7 @@ public final class JailService {
         ACTIVE_JAILS.put(targetUuid, new ActiveJail(targetUuid, normalizedJail, expiresAtMs, returnLoc, safeReason));
 
         if (online != null && jailLoc != null) {
+            endPixelmonBattleIfActive(online);
             TeleportService.executeTeleportNow(online, jailLoc, true, false, null);
         }
         PunishmentService.sendWebhookAudit("JAIL", targetName + " [" + normalizedJail + "]", actorName, safeReason, expiresAtMs, now, 0xFF8800);
@@ -236,6 +245,27 @@ public final class JailService {
 
     public static void unloadPlayer(UUID uuid) {
         ACTIVE_JAILS.remove(uuid);
+    }
+
+    public static void endPixelmonBattleIfActive(ServerPlayer target) {
+        if (target == null || !OptionalMods.isPixelmonPresent()) {
+            return;
+        }
+        try {
+            if (!PokemonHelper.isInBattle(target)) {
+                return;
+            }
+            Class<?> registryClass = Class.forName("com.pixelmonmod.pixelmon.battles.BattleRegistry");
+            Method getBattle = registryClass.getMethod("getBattle", Entity.class);
+            Object controller = getBattle.invoke(null, target);
+            if (controller != null) {
+                Method endNoXp = controller.getClass().getMethod("endBattleWithoutXP");
+                endNoXp.invoke(controller);
+            }
+        } catch (Throwable ex) {
+            LOGGER.warn("[RareCandyEssentials] Failed to end Pixelmon battle before jailing {}: {}",
+                    target.getGameProfile().getName(), ex.getMessage());
+        }
     }
 
     public static void clearAll() {

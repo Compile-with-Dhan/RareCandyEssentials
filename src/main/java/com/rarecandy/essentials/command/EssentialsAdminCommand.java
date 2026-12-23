@@ -9,6 +9,7 @@ import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.config.TextFileStore;
 import com.rarecandy.essentials.config.WorthConfig;
+import com.rarecandy.essentials.migration.FtbEssentialsImporter;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.service.EssentialsSignService;
 import com.rarecandy.essentials.service.JailService;
@@ -23,8 +24,10 @@ import com.rarecandy.essentials.storage.UserRepository;
 import com.rarecandy.rarecandyapi.bridge.OptionalMods;
 import com.rarecandy.rarecandyapi.command.CommandHelper;
 import com.rarecandy.rarecandyapi.database.DatabaseManager;
+import com.rarecandy.rarecandyapi.scheduler.Scheduler;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.loading.FMLPaths;
 import org.slf4j.Logger;
@@ -77,7 +80,22 @@ public final class EssentialsAdminCommand {
                         .then(Commands.literal("on")
                                 .executes(ctx -> setDebug(ctx.getSource(), true)))
                         .then(Commands.literal("off")
-                                .executes(ctx -> setDebug(ctx.getSource(), false))));
+                                .executes(ctx -> setDebug(ctx.getSource(), false))))
+                .then(Commands.literal("import")
+                        .requires(EssentialsPermissions.require(EssentialsPermissions.ADMIN))
+                        .then(Commands.literal("ftb")
+                                .then(Commands.literal("dryrun")
+                                        .executes(ctx -> runFtbImport(ctx.getSource(), false, false, null))
+                                        .then(Commands.argument("path", StringArgumentType.greedyString())
+                                                .executes(ctx -> runFtbImport(ctx.getSource(), false, false, StringArgumentType.getString(ctx, "path")))))
+                                .then(Commands.literal("apply")
+                                        .executes(ctx -> runFtbImport(ctx.getSource(), true, false, null))
+                                        .then(Commands.literal("overwrite")
+                                                .executes(ctx -> runFtbImport(ctx.getSource(), true, true, null))
+                                                .then(Commands.argument("path", StringArgumentType.greedyString())
+                                                        .executes(ctx -> runFtbImport(ctx.getSource(), true, true, StringArgumentType.getString(ctx, "path")))))
+                                        .then(Commands.argument("path", StringArgumentType.greedyString())
+                                                .executes(ctx -> runFtbImport(ctx.getSource(), true, false, StringArgumentType.getString(ctx, "path")))))));
     }
 
     private static int showInfo(CommandSourceStack source) {
@@ -241,6 +259,35 @@ public final class EssentialsAdminCommand {
         String msg = LocaleConfig.render(locale.debugUpdated(), Map.of("state", state));
         CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale, msg));
         LOGGER.info("[RareCandyEssentials] Debug logging set to {}.", state);
+        return 1;
+    }
+
+    private static int runFtbImport(CommandSourceStack source, boolean apply, boolean overwrite, String customPath) {
+        LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
+        Path targetDir = (customPath != null && !customPath.isBlank())
+                ? Path.of(customPath.trim())
+                : source.getServer().getWorldPath(LevelResource.ROOT);
+        String mode = apply ? (overwrite ? "apply (overwrite)" : "apply (skip conflicts)") : "dryrun";
+        CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale,
+                "&7Starting FTB Essentials import [" + mode + "] from &f" + targetDir + "&7..."));
+        Scheduler.async(() -> {
+            FtbEssentialsImporter.ImportReport report = FtbEssentialsImporter.runImport(targetDir, apply, overwrite);
+            Scheduler.sync(() -> {
+                if (apply && report.warpsImported() > 0 && DatabaseManager.isAvailable()) {
+                    WarpService.reloadFromDatabase();
+                }
+                CommandHelper.sendSuccess(source, "<#33CCFF>--- FTB Import Summary (" + mode + ") ---");
+                CommandHelper.sendSuccess(source, "&7Files scanned: &f" + report.filesScanned()
+                        + " &7| Malformed: &f" + report.malformedFiles());
+                CommandHelper.sendSuccess(source, "&7Players: &f" + report.playersFound()
+                        + " &7| Homes: &f" + report.homesFound() + " (imported=" + report.homesImported() + ")");
+                CommandHelper.sendSuccess(source, "&7Warps: &f" + report.warpsFound()
+                        + " (imported=" + report.warpsImported() + ") &7| Nicks: &f"
+                        + report.nicknamesFound() + " (imported=" + report.nicknamesImported() + ")");
+                CommandHelper.sendSuccess(source, "&7Conflicts: &f" + report.conflicts()
+                        + " &7| Skipped invalid: &f" + report.skippedInvalid());
+            });
+        });
         return 1;
     }
 
