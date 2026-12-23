@@ -7,3 +7,5 @@ runs/
 *.iml
 .vscode/
 bin/
+ROADMAP.md
+Testing.md
