@@ -36,8 +36,15 @@ class EssentialsConfigAndLocaleTest {
         assertTrue(config.isModuleEnabled("mail"));
         assertTrue(config.isModuleEnabled("afk"));
         assertTrue(config.isModuleEnabled("moderation"));
-        assertFalse(config.isModuleEnabled("kits"));
+        assertTrue(config.isModuleEnabled("kits"));
+        assertTrue(config.isModuleEnabled("utility"));
         assertFalse(config.isModuleEnabled("economy"));
+        assertFalse(config.overrideVanillaUtility());
+        assertTrue(config.kitGuiPreviewEnabled());
+        assertEquals(10.0, config.maxSpeedMultiplier());
+        assertEquals(48, config.renameMaxLength());
+        assertEquals(10, config.loreMaxLines());
+        assertEquals(64, config.defaultGiveAmount());
         assertTrue(config.respectEcoBridge());
         assertFalse(config.enableRootEcoCommands());
         assertFalse(config.overrideVanillaMessaging());
@@ -86,7 +93,10 @@ class EssentialsConfigAndLocaleTest {
         assertTrue(config.isModuleEnabled("mail"));
         assertTrue(config.isModuleEnabled("afk"));
         assertTrue(config.isModuleEnabled("moderation"));
+        assertTrue(config.isModuleEnabled("kits"));
+        assertTrue(config.isModuleEnabled("utility"));
         assertFalse(config.overrideVanillaModeration());
+        assertFalse(config.overrideVanillaUtility());
         assertEquals(10, config.helpLinesPerPage());
         assertEquals(3, config.teleportWarmupSeconds());
         assertEquals(60, config.tpaExpireSeconds());

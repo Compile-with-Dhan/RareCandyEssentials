@@ -8,17 +8,21 @@ import com.rarecandy.essentials.config.TextFileStore;
 import com.rarecandy.essentials.listener.ChatAndActivityListener;
 import com.rarecandy.essentials.listener.ModerationListener;
 import com.rarecandy.essentials.listener.PlayerLifecycleListener;
+import com.rarecandy.essentials.listener.UtilityListener;
 import com.rarecandy.essentials.service.AfkService;
 import com.rarecandy.essentials.service.HomeService;
 import com.rarecandy.essentials.service.IgnoreService;
 import com.rarecandy.essentials.service.JailService;
+import com.rarecandy.essentials.service.KitService;
 import com.rarecandy.essentials.service.MessagingService;
 import com.rarecandy.essentials.service.NicknameService;
+import com.rarecandy.essentials.service.PlayerUtilityService;
 import com.rarecandy.essentials.service.PunishmentService;
 import com.rarecandy.essentials.service.TeleportService;
 import com.rarecandy.essentials.service.TpaService;
 import com.rarecandy.essentials.service.VanishService;
 import com.rarecandy.essentials.service.WarpService;
+import com.rarecandy.essentials.service.WorkstationAndMiscService;
 import com.rarecandy.essentials.storage.EssentialsDatabase;
 import com.rarecandy.essentials.storage.SpawnService;
 import com.rarecandy.essentials.storage.UserRepository;
@@ -42,7 +46,7 @@ import java.nio.file.Path;
 public class RareCandyEssentialsMod {
 
     public static final String MOD_ID = "rarecandyessentials";
-    public static final String VERSION = "0.4.0-alpha.1";
+    public static final String VERSION = "0.5.0-alpha.1";
     private static final Logger LOGGER = LogUtils.getLogger();
 
     public RareCandyEssentialsMod(IEventBus modEventBus) {
@@ -55,6 +59,7 @@ public class RareCandyEssentialsMod {
         NeoForge.EVENT_BUS.register(new PlayerLifecycleListener());
         NeoForge.EVENT_BUS.register(new ChatAndActivityListener());
         NeoForge.EVENT_BUS.register(new ModerationListener());
+        NeoForge.EVENT_BUS.register(new UtilityListener());
         AfkService.setVanishChecker(VanishService::isVanished);
     }
 
@@ -84,8 +89,9 @@ public class RareCandyEssentialsMod {
             int spawnCount = SpawnService.reloadFromDatabase();
             int warpCount = WarpService.reloadFromDatabase();
             int jailCount = JailService.reloadFromDatabase();
-            LOGGER.info("[RareCandyEssentials] Database ready ({}), loaded {} spawn(s), {} warp(s), and {} jail(s).",
-                    EssentialsDatabase.getBackendName(), spawnCount, warpCount, jailCount);
+            int kitCount = KitService.reloadFromDatabase();
+            LOGGER.info("[RareCandyEssentials] Database ready ({}), loaded {} spawn(s), {} warp(s), {} jail(s), and {} kit(s).",
+                    EssentialsDatabase.getBackendName(), spawnCount, warpCount, jailCount, kitCount);
         } else {
             LOGGER.warn("[RareCandyEssentials] Running without active database persistence.");
         }
@@ -103,6 +109,7 @@ public class RareCandyEssentialsMod {
     private void onServerStopping(ServerStoppingEvent event) {
         UserRepository.stopPeriodicFlush();
         int flushed = UserRepository.flushAllSync(System.currentTimeMillis());
+        PlayerUtilityService.flushAllSync();
         LOGGER.info("[RareCandyEssentials] Flushed {} user record(s) before shutdown.", flushed);
         clearRuntimeCaches();
     }
@@ -126,5 +133,8 @@ public class RareCandyEssentialsMod {
         PunishmentService.clearAll();
         JailService.clearAll();
         VanishService.clearAll();
+        KitService.clearAll();
+        PlayerUtilityService.clearAll();
+        WorkstationAndMiscService.clearAll();
     }
 }

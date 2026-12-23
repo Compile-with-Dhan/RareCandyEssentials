@@ -10,6 +10,7 @@ import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.config.TextFileStore;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.service.JailService;
+import com.rarecandy.essentials.service.KitService;
 import com.rarecandy.essentials.service.PunishmentService;
 import com.rarecandy.essentials.service.VanishService;
 import com.rarecandy.essentials.service.WarpService;
@@ -102,6 +103,7 @@ public final class EssentialsAdminCommand {
         CommandHelper.sendSuccess(source, "&7Loaded Users: &f" + UserRepository.getLoadedCount());
         CommandHelper.sendSuccess(source, "&7Loaded Spawns: &f" + SpawnService.size());
         CommandHelper.sendSuccess(source, "&7Loaded Warps: &f" + WarpService.size());
+        CommandHelper.sendSuccess(source, "&7Loaded Kits: &f" + KitService.snapshotKits().size());
         CommandHelper.sendSuccess(source, "&7Moderation: &fmutes=" + PunishmentService.getActiveMuteCount()
                 + ", jails=" + JailService.getActiveJailCount()
                 + ", vanished=" + VanishService.getVanishedCount());
@@ -145,6 +147,7 @@ public final class EssentialsAdminCommand {
                 spawns = SpawnService.reloadFromDatabase();
                 warps = WarpService.reloadFromDatabase();
                 JailService.reloadFromDatabase();
+                KitService.reloadFromDatabase();
             } else {
                 spawns = SpawnService.size();
                 warps = WarpService.size();

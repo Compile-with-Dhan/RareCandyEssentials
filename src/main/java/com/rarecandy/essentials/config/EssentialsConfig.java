@@ -105,8 +105,8 @@ public final class EssentialsConfig {
         map.put("mail", true);
         map.put("afk", true);
         map.put("moderation", true);
-        map.put("kits", false);
-        map.put("utility", false);
+        map.put("kits", true);
+        map.put("utility", true);
         map.put("world", false);
         map.put("economy", false);
         map.put("signs", false);
@@ -183,6 +183,28 @@ public final class EssentialsConfig {
         public String moderationWebhookUrl;
         public Boolean broadcastPunishments;
         public Integer historyEntriesPerPage;
+        public Boolean overrideVanillaUtility;
+        public String firstJoinKit;
+        public Boolean kitGuiPreviewEnabled;
+        public Double maxSpeedMultiplier;
+        public Double defaultWalkSpeed;
+        public Double defaultFlySpeed;
+        public Boolean godModeDisableOnWorldChange;
+        public Boolean godModePreventHungerLoss;
+        public Boolean healClearsNegativeEffects;
+        public Integer healCooldownSeconds;
+        public Integer feedCooldownSeconds;
+        public Integer repairCooldownSeconds;
+        public Boolean unsafeEnchantmentsAllowed;
+        public Integer maxUnsafeEnchantLevel;
+        public Integer renameMaxLength;
+        public Integer loreMaxLines;
+        public Integer loreMaxLineLength;
+        public Boolean powerToolEnabled;
+        public Long powerToolCooldownMillis;
+        public Integer maxBreakDistance;
+        public Boolean allowUnlimitedItems;
+        public Integer defaultGiveAmount;
 
         public static RawConfig defaults() {
             return fromSnapshot(ConfigSnapshot.defaults());
@@ -259,6 +281,28 @@ public final class EssentialsConfig {
             raw.moderationWebhookUrl = s.moderationWebhookUrl();
             raw.broadcastPunishments = s.broadcastPunishments();
             raw.historyEntriesPerPage = s.historyEntriesPerPage();
+            raw.overrideVanillaUtility = s.overrideVanillaUtility();
+            raw.firstJoinKit = s.firstJoinKit();
+            raw.kitGuiPreviewEnabled = s.kitGuiPreviewEnabled();
+            raw.maxSpeedMultiplier = s.maxSpeedMultiplier();
+            raw.defaultWalkSpeed = s.defaultWalkSpeed();
+            raw.defaultFlySpeed = s.defaultFlySpeed();
+            raw.godModeDisableOnWorldChange = s.godModeDisableOnWorldChange();
+            raw.godModePreventHungerLoss = s.godModePreventHungerLoss();
+            raw.healClearsNegativeEffects = s.healClearsNegativeEffects();
+            raw.healCooldownSeconds = s.healCooldownSeconds();
+            raw.feedCooldownSeconds = s.feedCooldownSeconds();
+            raw.repairCooldownSeconds = s.repairCooldownSeconds();
+            raw.unsafeEnchantmentsAllowed = s.unsafeEnchantmentsAllowed();
+            raw.maxUnsafeEnchantLevel = s.maxUnsafeEnchantLevel();
+            raw.renameMaxLength = s.renameMaxLength();
+            raw.loreMaxLines = s.loreMaxLines();
+            raw.loreMaxLineLength = s.loreMaxLineLength();
+            raw.powerToolEnabled = s.powerToolEnabled();
+            raw.powerToolCooldownMillis = s.powerToolCooldownMillis();
+            raw.maxBreakDistance = s.maxBreakDistance();
+            raw.allowUnlimitedItems = s.allowUnlimitedItems();
+            raw.defaultGiveAmount = s.defaultGiveAmount();
             return raw;
         }
     }
@@ -332,7 +376,29 @@ public final class EssentialsConfig {
             boolean moderationWebhookEnabled,
             String moderationWebhookUrl,
             boolean broadcastPunishments,
-            int historyEntriesPerPage
+            int historyEntriesPerPage,
+            boolean overrideVanillaUtility,
+            String firstJoinKit,
+            boolean kitGuiPreviewEnabled,
+            double maxSpeedMultiplier,
+            double defaultWalkSpeed,
+            double defaultFlySpeed,
+            boolean godModeDisableOnWorldChange,
+            boolean godModePreventHungerLoss,
+            boolean healClearsNegativeEffects,
+            int healCooldownSeconds,
+            int feedCooldownSeconds,
+            int repairCooldownSeconds,
+            boolean unsafeEnchantmentsAllowed,
+            int maxUnsafeEnchantLevel,
+            int renameMaxLength,
+            int loreMaxLines,
+            int loreMaxLineLength,
+            boolean powerToolEnabled,
+            long powerToolCooldownMillis,
+            int maxBreakDistance,
+            boolean allowUnlimitedItems,
+            int defaultGiveAmount
     ) {
         public ConfigSnapshot {
             Map<String, Boolean> normalized = defaultModules();
@@ -386,6 +452,20 @@ public final class EssentialsConfig {
                     : 8.0;
             moderationWebhookUrl = moderationWebhookUrl == null ? "" : moderationWebhookUrl.trim();
             historyEntriesPerPage = Math.max(1, Math.min(25, historyEntriesPerPage));
+            firstJoinKit = firstJoinKit == null ? "" : firstJoinKit.trim().toLowerCase(Locale.ROOT);
+            maxSpeedMultiplier = Double.isFinite(maxSpeedMultiplier) ? Math.max(1.0, Math.min(10.0, maxSpeedMultiplier)) : 10.0;
+            defaultWalkSpeed = Double.isFinite(defaultWalkSpeed) ? Math.max(0.01, Math.min(1.0, defaultWalkSpeed)) : 0.1;
+            defaultFlySpeed = Double.isFinite(defaultFlySpeed) ? Math.max(0.01, Math.min(1.0, defaultFlySpeed)) : 0.05;
+            healCooldownSeconds = Math.max(0, Math.min(86400, healCooldownSeconds));
+            feedCooldownSeconds = Math.max(0, Math.min(86400, feedCooldownSeconds));
+            repairCooldownSeconds = Math.max(0, Math.min(86400, repairCooldownSeconds));
+            maxUnsafeEnchantLevel = Math.max(1, Math.min(255, maxUnsafeEnchantLevel));
+            renameMaxLength = Math.max(8, Math.min(128, renameMaxLength));
+            loreMaxLines = Math.max(1, Math.min(32, loreMaxLines));
+            loreMaxLineLength = Math.max(8, Math.min(128, loreMaxLineLength));
+            powerToolCooldownMillis = Math.max(0L, Math.min(10_000L, powerToolCooldownMillis));
+            maxBreakDistance = Math.max(4, Math.min(256, maxBreakDistance));
+            defaultGiveAmount = Math.max(1, Math.min(2304, defaultGiveAmount));
         }
 
         public static ConfigSnapshot defaults() {
@@ -414,7 +494,29 @@ public final class EssentialsConfig {
                     false,
                     "",
                     true,
-                    8
+                    8,
+                    false,
+                    "",
+                    true,
+                    10.0,
+                    0.1,
+                    0.05,
+                    false,
+                    true,
+                    true,
+                    0,
+                    0,
+                    0,
+                    false,
+                    10,
+                    48,
+                    10,
+                    64,
+                    true,
+                    250L,
+                    64,
+                    true,
+                    64
             );
         }
 
@@ -492,7 +594,29 @@ public final class EssentialsConfig {
                     raw.moderationWebhookEnabled != null ? raw.moderationWebhookEnabled : d.moderationWebhookEnabled,
                     raw.moderationWebhookUrl != null ? raw.moderationWebhookUrl : d.moderationWebhookUrl,
                     raw.broadcastPunishments != null ? raw.broadcastPunishments : d.broadcastPunishments,
-                    raw.historyEntriesPerPage != null ? raw.historyEntriesPerPage : d.historyEntriesPerPage
+                    raw.historyEntriesPerPage != null ? raw.historyEntriesPerPage : d.historyEntriesPerPage,
+                    raw.overrideVanillaUtility != null ? raw.overrideVanillaUtility : d.overrideVanillaUtility,
+                    raw.firstJoinKit != null ? raw.firstJoinKit : d.firstJoinKit,
+                    raw.kitGuiPreviewEnabled != null ? raw.kitGuiPreviewEnabled : d.kitGuiPreviewEnabled,
+                    raw.maxSpeedMultiplier != null ? raw.maxSpeedMultiplier : d.maxSpeedMultiplier,
+                    raw.defaultWalkSpeed != null ? raw.defaultWalkSpeed : d.defaultWalkSpeed,
+                    raw.defaultFlySpeed != null ? raw.defaultFlySpeed : d.defaultFlySpeed,
+                    raw.godModeDisableOnWorldChange != null ? raw.godModeDisableOnWorldChange : d.godModeDisableOnWorldChange,
+                    raw.godModePreventHungerLoss != null ? raw.godModePreventHungerLoss : d.godModePreventHungerLoss,
+                    raw.healClearsNegativeEffects != null ? raw.healClearsNegativeEffects : d.healClearsNegativeEffects,
+                    raw.healCooldownSeconds != null ? raw.healCooldownSeconds : d.healCooldownSeconds,
+                    raw.feedCooldownSeconds != null ? raw.feedCooldownSeconds : d.feedCooldownSeconds,
+                    raw.repairCooldownSeconds != null ? raw.repairCooldownSeconds : d.repairCooldownSeconds,
+                    raw.unsafeEnchantmentsAllowed != null ? raw.unsafeEnchantmentsAllowed : d.unsafeEnchantmentsAllowed,
+                    raw.maxUnsafeEnchantLevel != null ? raw.maxUnsafeEnchantLevel : d.maxUnsafeEnchantLevel,
+                    raw.renameMaxLength != null ? raw.renameMaxLength : d.renameMaxLength,
+                    raw.loreMaxLines != null ? raw.loreMaxLines : d.loreMaxLines,
+                    raw.loreMaxLineLength != null ? raw.loreMaxLineLength : d.loreMaxLineLength,
+                    raw.powerToolEnabled != null ? raw.powerToolEnabled : d.powerToolEnabled,
+                    raw.powerToolCooldownMillis != null ? raw.powerToolCooldownMillis : d.powerToolCooldownMillis,
+                    raw.maxBreakDistance != null ? raw.maxBreakDistance : d.maxBreakDistance,
+                    raw.allowUnlimitedItems != null ? raw.allowUnlimitedItems : d.allowUnlimitedItems,
+                    raw.defaultGiveAmount != null ? raw.defaultGiveAmount : d.defaultGiveAmount
             );
         }
 
@@ -528,7 +652,13 @@ public final class EssentialsConfig {
                     defaultJailReason, muteBlockedCommands, jailAllowedCommands, jailMaxEscapeRadius,
                     jailInvulnerable, vanishHideFromTabList, vanishSuppressJoinQuit, vanishPreventPickup,
                     vanishPreventMobAggro, vanishSilentContainerPeek, vanishPersistAcrossRelog,
-                    moderationWebhookEnabled, moderationWebhookUrl, broadcastPunishments, historyEntriesPerPage
+                    moderationWebhookEnabled, moderationWebhookUrl, broadcastPunishments, historyEntriesPerPage,
+                    overrideVanillaUtility, firstJoinKit, kitGuiPreviewEnabled, maxSpeedMultiplier,
+                    defaultWalkSpeed, defaultFlySpeed, godModeDisableOnWorldChange, godModePreventHungerLoss,
+                    healClearsNegativeEffects, healCooldownSeconds, feedCooldownSeconds, repairCooldownSeconds,
+                    unsafeEnchantmentsAllowed, maxUnsafeEnchantLevel, renameMaxLength, loreMaxLines,
+                    loreMaxLineLength, powerToolEnabled, powerToolCooldownMillis, maxBreakDistance,
+                    allowUnlimitedItems, defaultGiveAmount
             );
         }
 
@@ -550,7 +680,13 @@ public final class EssentialsConfig {
                     defaultJailReason, muteBlockedCommands, jailAllowedCommands, jailMaxEscapeRadius,
                     jailInvulnerable, vanishHideFromTabList, vanishSuppressJoinQuit, vanishPreventPickup,
                     vanishPreventMobAggro, vanishSilentContainerPeek, vanishPersistAcrossRelog,
-                    moderationWebhookEnabled, moderationWebhookUrl, broadcastPunishments, historyEntriesPerPage
+                    moderationWebhookEnabled, moderationWebhookUrl, broadcastPunishments, historyEntriesPerPage,
+                    overrideVanillaUtility, firstJoinKit, kitGuiPreviewEnabled, maxSpeedMultiplier,
+                    defaultWalkSpeed, defaultFlySpeed, godModeDisableOnWorldChange, godModePreventHungerLoss,
+                    healClearsNegativeEffects, healCooldownSeconds, feedCooldownSeconds, repairCooldownSeconds,
+                    unsafeEnchantmentsAllowed, maxUnsafeEnchantLevel, renameMaxLength, loreMaxLines,
+                    loreMaxLineLength, powerToolEnabled, powerToolCooldownMillis, maxBreakDistance,
+                    allowUnlimitedItems, defaultGiveAmount
             );
         }
 

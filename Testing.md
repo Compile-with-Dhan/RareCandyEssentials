@@ -283,8 +283,55 @@
 
 ## 7. Upcoming Test Sections (Pending Implementation)
 
-### Phase 5 - Kits and Player Utilities (Pending)
-- Placeholder for `/kit`, `/createkit`, `/heal`, `/feed`, `/fly`, `/speed`, `/god`, `/repair`, `/trash`, workstation commands, and info utilities tests.
+### Phase 5 - Kits, Player Utility, Items, and Portable Workstations (`0.5.0-alpha.1`)
+
+- [ ] **P5-01 Kit Creation, SNBT Persistence, Cooldown, and One-Time Lock**
+  - Setup: OP and non-OP A; hold enchanted, renamed, lore, and Pixelmon items.
+  - How to Test: Run `/createkit starter 1h false`, `/createkit welcome 0 true`, restart server, run `/kit starter` twice as A, and claim `/kit welcome` twice as A.
+  - Expected Pass: Items restore with exact DataComponents/enchantments/lore; second `/kit starter` shows remaining cooldown; second `/kit welcome` is blocked; kits survive restart.
+  - Fail Trigger: Missing components, cooldown resets on restart, or one-time kit claimed twice.
+
+- [ ] **P5-02 Kit Preview GUI, Browser GUI, First-Join Kit, and Full-Inventory Drop**
+  - Setup: Set `firstJoinKit: "starter"` in `config.json`; fill A's inventory with cobblestone.
+  - How to Test: Open `/kits` (left-click claim, right-click preview), try dragging/shift-clicking inside `/kit preview starter`, claim `/kit starter` with full inventory, and join on a fresh account.
+  - Expected Pass: Read-only preview blocks theft/dupes; overflow items drop cleanly at feet; fresh account receives `firstJoinKit` once.
+  - Fail Trigger: Items stolen from preview GUI or lost when inventory is full.
+
+- [ ] **P5-03 Player Utility (`/heal`, `/feed`, `/fly`, `/god`, `/speed`, `/egamemode`, `/ext`, `/burn`, `/eexp`, `/rest`)**
+  - Setup: OP and non-OP A; damage A and drain hunger.
+  - How to Test: Run `/heal A`, `/feed A`, `/fly A on`, `/god A on`, `/speed walk 2`, `/speed fly 3`, `/gms`, `/gmc`, `/burn A 5`, `/ext A`, `/eexp give A 5L`, `/rest A`. Test falling/mob hits in god mode and relog to verify fly/speed persistence.
+  - Expected Pass: God cancels damage and preserves hunger; speed clamps safely to `maxSpeedMultiplier`; fly/speed persist across relog and respawn.
+  - Fail Trigger: Unclamped speed crashes server, god takes damage, or `/eexp` fails from console.
+
+- [ ] **P5-04 Item Utilities (`/repair`, `/hat`, `/rename`, `/lore`, `/eenchant`, `/egive`, `/item`, `/more`, `/skull`, `/condense`, `/book`)**
+  - Setup: OP holding damaged pickaxe, written book (authored by self and by another player), 20 plain iron ingots, and 9 renamed/enchanted diamonds.
+  - How to Test: Run `/repair hand`, `/repair all`, `/hat` (with existing helmet equipped), `/rename &aHero Blade`, `/lore add &7Line 1`, `/eenchant efficiency 5`, `/eenchant efficiency 10` (unsafe check), `/egive A minecraft:emerald 128`, `/more`, `/skull`, `/condense all`, and `/book`.
+  - Expected Pass: `/hat` swaps cleanly without losing helmet; unsafe enchant rejected when `unsafeEnchantmentsAllowed: false`; `/condense` turns 20 plain ingots into 2 blocks + 2 ingots and skips renamed/enchanted diamonds; `/book` refuses another player's book without `book.others`.
+  - Fail Trigger: Helmet deleted on `/hat`, custom items condensed/destroyed, or unsafe enchant bypassed.
+
+- [ ] **P5-05 Portable Workstations and Disposal**
+  - Setup: OP/player standing far away from any placed crafting table or anvil.
+  - How to Test: Open `/workbench`, `/anvil`, `/cartography`, `/grindstone`, `/loom`, `/smithingtable`, `/stonecutter`, and `/disposal`; place an item in input slot and close the menu without finishing.
+  - Expected Pass: All 7 stations stay open (no instant auto-close), return leftover input items cleanly on close, and `/disposal` discards items placed inside on close.
+  - Fail Trigger: Station closes immediately or deletes input items on close.
+
+- [ ] **P5-06 Misc Utilities (`/break`, `/compass`, `/depth`, `/getpos`, `/recipe`)**
+  - Setup: OP and jailed test player.
+  - How to Test: Look at stone and bedrock and run `/break`; run `/compass`, `/depth`, `/getpos`, and `/recipe minecraft:chest`.
+  - Expected Pass: Stone breaks, bedrock blocked without `break.bedrock`, jailed player blocked from `/break`, compass/depth/pos report accurate values, `/recipe` prints crafting ingredients.
+  - Fail Trigger: Bedrock broken without perm or `/break` works while jailed.
+
+- [ ] **P5-07 PowerTools and Unlimited Items**
+  - Setup: OP holding a stick and cobblestone in Survival mode.
+  - How to Test: Run `/pt compass` on stick, right-click air and block repeatedly, run `/pttoggle` and right-click again, run `/unlimited cobblestone` and place blocks.
+  - Expected Pass: PowerTool runs `/compass` once per main-hand click respecting `powerToolCooldownMillis` and stops when toggled off; unlimited cobblestone replenishes stack in Survival without affecting Creative.
+  - Fail Trigger: Double-firing on off-hand, permission escalation, or losing unlimited item binding.
+
+- [ ] **P5-08 Console Safety and Coexistence Check**
+  - Setup: Server console and `overrideVanillaUtility: false`.
+  - How to Test: Run `/kit starter A`, `/heal A`, `/egive A minecraft:apple 16`, `/eexp give A 100`, and `/kits list` from console; verify vanilla `/give` and `/gamemode` remain vanilla.
+  - Expected Pass: Console-safe commands succeed cleanly and vanilla root commands remain untouched.
+  - Fail Trigger: Console crash or unexpected override of vanilla command selectors.
 
 ### Phase 6 - World Management and Economy Parity (Pending)
 - Placeholder for `/time`, `/weather`, `/ptime`, `/pweather`, `/butcher`, `/gc`, `/bal`, `/pay`, `/baltop`, `/worth`, and `/sell` tests.

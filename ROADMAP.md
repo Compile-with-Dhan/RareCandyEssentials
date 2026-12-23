@@ -4,7 +4,7 @@ Server-side EssentialsX-parity utility mod for Minecraft 1.21.1, NeoForge 21.1.2
 
 Mod ID: `rarecandyessentials`
 Base package: `com.rarecandy.essentials`
-Current phase: Phase 0, Phase 1, Phase 2, Phase 3, and Phase 4 complete (`0.4.0-alpha.1`)
+Current phase: Phase 0, Phase 1, Phase 2, Phase 3, Phase 4, and Phase 5 complete (`0.5.0-alpha.1`)
 
 ## 1. Coexistence Boundaries
 
@@ -61,15 +61,14 @@ Current phase: Phase 0, Phase 1, Phase 2, Phase 3, and Phase 4 complete (`0.4.0-
 - Services: `PunishmentService` (bans/tempbans/IP-bans synced to vanilla ban lists + login check, O(1) mute cache with namespace stripping, `/history`, optional HTTPS Discord embed webhook), `JailService` (timed jails, pre-jail return location, escape pullback, protections), `VanishService` (pure server-side tablist/entity hiding wired into Phase 3 `/list`, `/near`, `/seen`, `/emsg`, `/tpa`, AFK broadcasts, mob aggro, pickup blocking, relog persistence), and `InventoryInspectionService` (read-only/live `/invsee`, `/enderchest`, `/clearinventory`, `/sudo`).
 - Commands: `/eban`, `/tempban`, `/etempban`, `/eunban`, `/ebanip`, `/eunbanip`, `/ekick`, `/kickall`, `/mute`, `/unmute`, `/history`, `/setjail`, `/deljail`, `/jails`, `/jail`, `/unjail`, `/vanish` (`/v`), `/invsee`, `/enderchest` (`/ec`), `/clearinventory` (`/ci`), `/sudo` (vanilla root commands preserved unless `overrideVanillaModeration=true`).
 
-### Phase 6 - Kits and Player Utilities (Planned)
+### Phase 5 - Kits, Player Utility, Items, and Portable Workstations (Complete)
 
-- Tables: `rce_kits`, `rce_kit_claims` (integrated with `PersistentCooldownManager` where applicable).
-- `/kit [name]`, `/kits`, `/createkit`, `/delkit`, `/editkit`, first-join kit hook.
-- `/heal`, `/feed`, `/fly`, `/speed`, `/god`, `/gm` (`/gamemode` shortcuts), `/repair` (`/fix`), `/hat`, `/rename`, `/lore`, `/itemdb`, `/more`, `/stack`, `/trash` (`/disposal`), `/workbench` (`/craft`), `/anvil`, `/smithingtable`, `/stonecutter`, `/loom`, `/cartographytable`, `/grindstone`.
-- `/extinguish`, `/suicide`, `/burn`, `/lightning` (`/smite`), `/skull` (`/head`), `/near`, `/compass`, `/depth`, `/getpos` (`/coords`), `/ping`, `/playtime`, `/list` (`/who`).
-- Proposed `RareCandyAPI` additions: Evaluate shared item NBT/Base64 serializer in `ItemUtil` if reused across mods.
+- Built on `RareCandyAPI 2.2.6` (1.21.1 `HolderLookup.Provider`-safe SNBT `ItemStack` helpers in `ItemUtil`).
+- ANSI SQL migrations v11 (`rce_kits`), v12 (`rce_kit_claims`), and v13 (`rce_user_utility`).
+- Services & UI: `KitService`, `KitListGui` (`PageableGui`), `KitPreviewGui` (read-only `RareCandyGui`), `PlayerUtilityService` (persistent god/fly/speed/powertools + cooldowns), `ItemUtilityService` (`repair`, `hat`, `rename`, `lore`, `enchant`, `give`/`item`, `more`, `skull`, `condense` with custom-component protection, `book`), and `WorkstationAndMiscService` (7 portable workstations + `disposal`, `break`, `compass`, `depth`, `getpos`, `recipe`, `powertool`, `unlimited`).
+- Commands: `/kit`, `/kits`, `/createkit`, `/delkit`, `/heal`, `/feed`, `/fly`, `/god`, `/speed`, `/egamemode` (`/gms`, `/gmc`, `/gma`, `/gmsp`), `/ext`, `/burn`, `/eexp`, `/rest`, `/repair`, `/hat`, `/rename`, `/lore`, `/eenchant`, `/egive`, `/item` (`/i`), `/more`, `/skull`, `/condense`, `/book`, `/workbench` (`/wb`, `/craft`), `/anvil`, `/cartography`, `/grindstone`, `/loom`, `/smithingtable`, `/stonecutter`, `/disposal` (`/trash`), `/break`, `/compass`, `/depth`, `/getpos`, `/recipe`, `/powertool` (`/pt`), `/powertooltoggle` (`/pttoggle`), `/unlimited` (vanilla roots preserved unless `overrideVanillaUtility=true`).
 
-### Phase 7 - World Management and Economy Parity (Planned)
+### Phase 6 - World Management and Economy Parity (Planned)
 
 - `/time`, `/day`, `/night`, `/weather`, `/sun`, `/rain`, `/thunder`, `/pweather`, `/ptime`.
 - `/give`, `/i`, `/enchant`, `/xp`, `/spawner`, `/killall`, `/butcher`, `/gc` (`/tps`, `/lag`, `/mem`), `/restart` countdown.

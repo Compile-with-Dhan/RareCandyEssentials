@@ -9,13 +9,16 @@ import com.rarecandy.essentials.service.AfkService;
 import com.rarecandy.essentials.service.HomeService;
 import com.rarecandy.essentials.service.IgnoreService;
 import com.rarecandy.essentials.service.JailService;
+import com.rarecandy.essentials.service.KitService;
 import com.rarecandy.essentials.service.MailService;
 import com.rarecandy.essentials.service.MessagingService;
 import com.rarecandy.essentials.service.NicknameService;
+import com.rarecandy.essentials.service.PlayerUtilityService;
 import com.rarecandy.essentials.service.PunishmentService;
 import com.rarecandy.essentials.service.TeleportService;
 import com.rarecandy.essentials.service.TpaService;
 import com.rarecandy.essentials.service.VanishService;
+import com.rarecandy.essentials.service.WorkstationAndMiscService;
 import com.rarecandy.essentials.storage.EssentialsDatabase;
 import com.rarecandy.essentials.storage.SpawnService;
 import com.rarecandy.essentials.storage.StoredLocation;
@@ -62,6 +65,12 @@ public final class PlayerLifecycleListener {
         if (config.isModuleEnabled("homes")) {
             HomeService.loadUserHomesAsync(uuid);
         }
+        if (config.isModuleEnabled("kits")) {
+            KitService.loadPlayerClaimsAsync(uuid);
+        }
+        if (config.isModuleEnabled("utility")) {
+            PlayerUtilityService.loadPlayerOnJoin(player);
+        }
         if (config.isModuleEnabled("afk")) {
             AfkService.initPlayer(uuid, joinLocation.worldId(), joinLocation.x(), joinLocation.y(), joinLocation.z(), nowMs);
         }
@@ -105,6 +114,9 @@ public final class PlayerLifecycleListener {
                     if (activeCfg.debug()) {
                         LOGGER.info("[RareCandyEssentials] Handled first join for {} ({}).", name, uuid);
                     }
+                    if (activeCfg.isModuleEnabled("kits")) {
+                        KitService.tryGiveFirstJoinKit(player);
+                    }
                 }
 
                 if (activeCfg.isModuleEnabled("info") && activeCfg.showMotdOnJoin()) {
@@ -133,6 +145,9 @@ public final class PlayerLifecycleListener {
         PunishmentService.unloadPlayer(uuid);
         JailService.unloadPlayer(uuid);
         VanishService.unloadPlayer(uuid);
+        KitService.unloadPlayer(uuid);
+        PlayerUtilityService.unloadPlayer(uuid);
+        WorkstationAndMiscService.unloadPlayer(uuid);
     }
 
     @SubscribeEvent

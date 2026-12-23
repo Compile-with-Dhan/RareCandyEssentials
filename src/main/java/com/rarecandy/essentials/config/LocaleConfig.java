@@ -212,6 +212,54 @@ public final class LocaleConfig {
         public String clearDone;
         public String sudoDone;
         public String sudoExempt;
+        public String kitCreated;
+        public String kitDeleted;
+        public String kitNotFound;
+        public String kitNoPermission;
+        public String kitAlreadyClaimed;
+        public String kitCooldown;
+        public String kitGivenSelf;
+        public String kitGivenOther;
+        public String kitListHeader;
+        public String kitListEmpty;
+        public String healSelf;
+        public String healOther;
+        public String feedSelf;
+        public String feedOther;
+        public String utilityCooldown;
+        public String flyToggle;
+        public String godToggle;
+        public String speedSet;
+        public String gamemodeSet;
+        public String extDone;
+        public String burnDone;
+        public String expUpdated;
+        public String restDone;
+        public String repairDone;
+        public String repairNone;
+        public String hatDone;
+        public String renameDone;
+        public String renameCleared;
+        public String loreUpdated;
+        public String enchantDone;
+        public String enchantRemoved;
+        public String enchantUnsafeDenied;
+        public String enchantIncompatible;
+        public String giveDone;
+        public String moreDone;
+        public String skullDone;
+        public String condenseDone;
+        public String condenseNone;
+        public String bookUnlocked;
+        public String breakDone;
+        public String breakUnbreakable;
+        public String compassInfo;
+        public String depthInfo;
+        public String posInfo;
+        public String powerToolBound;
+        public String powerToolCleared;
+        public String powerToolToggle;
+        public String unlimitedUpdated;
 
         public static RawLocale defaults() {
             LocaleSnapshot d = LocaleSnapshot.defaults();
@@ -382,6 +430,54 @@ public final class LocaleConfig {
             raw.clearDone = d.clearDone();
             raw.sudoDone = d.sudoDone();
             raw.sudoExempt = d.sudoExempt();
+            raw.kitCreated = d.kitCreated();
+            raw.kitDeleted = d.kitDeleted();
+            raw.kitNotFound = d.kitNotFound();
+            raw.kitNoPermission = d.kitNoPermission();
+            raw.kitAlreadyClaimed = d.kitAlreadyClaimed();
+            raw.kitCooldown = d.kitCooldown();
+            raw.kitGivenSelf = d.kitGivenSelf();
+            raw.kitGivenOther = d.kitGivenOther();
+            raw.kitListHeader = d.kitListHeader();
+            raw.kitListEmpty = d.kitListEmpty();
+            raw.healSelf = d.healSelf();
+            raw.healOther = d.healOther();
+            raw.feedSelf = d.feedSelf();
+            raw.feedOther = d.feedOther();
+            raw.utilityCooldown = d.utilityCooldown();
+            raw.flyToggle = d.flyToggle();
+            raw.godToggle = d.godToggle();
+            raw.speedSet = d.speedSet();
+            raw.gamemodeSet = d.gamemodeSet();
+            raw.extDone = d.extDone();
+            raw.burnDone = d.burnDone();
+            raw.expUpdated = d.expUpdated();
+            raw.restDone = d.restDone();
+            raw.repairDone = d.repairDone();
+            raw.repairNone = d.repairNone();
+            raw.hatDone = d.hatDone();
+            raw.renameDone = d.renameDone();
+            raw.renameCleared = d.renameCleared();
+            raw.loreUpdated = d.loreUpdated();
+            raw.enchantDone = d.enchantDone();
+            raw.enchantRemoved = d.enchantRemoved();
+            raw.enchantUnsafeDenied = d.enchantUnsafeDenied();
+            raw.enchantIncompatible = d.enchantIncompatible();
+            raw.giveDone = d.giveDone();
+            raw.moreDone = d.moreDone();
+            raw.skullDone = d.skullDone();
+            raw.condenseDone = d.condenseDone();
+            raw.condenseNone = d.condenseNone();
+            raw.bookUnlocked = d.bookUnlocked();
+            raw.breakDone = d.breakDone();
+            raw.breakUnbreakable = d.breakUnbreakable();
+            raw.compassInfo = d.compassInfo();
+            raw.depthInfo = d.depthInfo();
+            raw.posInfo = d.posInfo();
+            raw.powerToolBound = d.powerToolBound();
+            raw.powerToolCleared = d.powerToolCleared();
+            raw.powerToolToggle = d.powerToolToggle();
+            raw.unlimitedUpdated = d.unlimitedUpdated();
             return raw;
         }
     }
@@ -552,7 +648,55 @@ public final class LocaleConfig {
             String vanishDisabledOther,
             String clearDone,
             String sudoDone,
-            String sudoExempt
+            String sudoExempt,
+            String kitCreated,
+            String kitDeleted,
+            String kitNotFound,
+            String kitNoPermission,
+            String kitAlreadyClaimed,
+            String kitCooldown,
+            String kitGivenSelf,
+            String kitGivenOther,
+            String kitListHeader,
+            String kitListEmpty,
+            String healSelf,
+            String healOther,
+            String feedSelf,
+            String feedOther,
+            String utilityCooldown,
+            String flyToggle,
+            String godToggle,
+            String speedSet,
+            String gamemodeSet,
+            String extDone,
+            String burnDone,
+            String expUpdated,
+            String restDone,
+            String repairDone,
+            String repairNone,
+            String hatDone,
+            String renameDone,
+            String renameCleared,
+            String loreUpdated,
+            String enchantDone,
+            String enchantRemoved,
+            String enchantUnsafeDenied,
+            String enchantIncompatible,
+            String giveDone,
+            String moreDone,
+            String skullDone,
+            String condenseDone,
+            String condenseNone,
+            String bookUnlocked,
+            String breakDone,
+            String breakUnbreakable,
+            String compassInfo,
+            String depthInfo,
+            String posInfo,
+            String powerToolBound,
+            String powerToolCleared,
+            String powerToolToggle,
+            String unlimitedUpdated
     ) {
         public static LocaleSnapshot defaults() {
             return new LocaleSnapshot(
@@ -721,7 +865,55 @@ public final class LocaleConfig {
                     "&eDisabled vanish for &f{player}&e.",
                     "&aCleared &f{count} &aitem(s) from &f{player}&a.",
                     "&aExecuted sudo action as &f{player}&a.",
-                    "&c{player} is exempt from sudo."
+                    "&c{player} is exempt from sudo.",
+                    "&aCreated kit '&f{name}&a' ({items} item(s), cooldown={cooldown}, oneTime={oneTime}).",
+                    "&aDeleted kit '&f{name}&a'.",
+                    "&cKit '&f{name}&c' was not found.",
+                    "&cYou do not have permission to claim kit '&f{name}&c'.",
+                    "&cYou have already claimed one-time kit '&f{name}&c'.",
+                    "&cKit '&f{name}&c' is on cooldown for &f{remaining}&c.",
+                    "&aReceived kit '&f{name}&a'.",
+                    "&aGave kit '&f{name}&a' to &f{player}&a.",
+                    "<#33CCFF>--- Kits ({count}) ---",
+                    "&7No kits configured.",
+                    "&aYou have been healed.",
+                    "&aHealed &f{player}&a.",
+                    "&aYour appetite has been sated.",
+                    "&aFed &f{player}&a.",
+                    "&cWait &f{remaining} &cbefore using that again.",
+                    "&aFlight mode for &f{player}&a: &f{state}&a.",
+                    "&aGod mode for &f{player}&a: &f{state}&a.",
+                    "&aSet &f{type} &aspeed for &f{player}&a to &f{value}&a.",
+                    "&aSet gamemode for &f{player}&a to &f{mode}&a.",
+                    "&aExtinguished &f{player}&a.",
+                    "&aSet &f{player} &aon fire for &f{seconds}s&a.",
+                    "&aUpdated experience for &f{player}&a (level={level}, total={total}).",
+                    "&aReset insomnia timer for &f{player}&a.",
+                    "&aRepaired &f{count} &aitem(s).",
+                    "&cNo damaged repairable items found.",
+                    "&aEnjoy your new hat!",
+                    "&aRenamed item to &r{name}&a.",
+                    "&aCleared custom item name.",
+                    "&aUpdated item lore ({lines} line(s)).",
+                    "&aApplied &f{enchant} {level} &ato held item.",
+                    "&aRemoved &f{enchant} &afrom held item.",
+                    "&cUnsafe enchantment levels are not permitted.",
+                    "&cThat enchantment cannot be applied to the held item.",
+                    "&aGave &f{amount}x {item} &ato &f{player}&a.",
+                    "&aFilled held stack to &f{amount}&a.",
+                    "&aGave player head for &f{player}&a.",
+                    "&aCondensed &f{consumed} &aitem(s) into &f{created} &ablock(s).",
+                    "&7No plain condensable items found.",
+                    "&aConverted written book back to editable book.",
+                    "&aBroke block at &f{x}, {y}, {z}&a.",
+                    "&cYou cannot break that block.",
+                    "&7Facing: &e{dir} &7({yaw} deg)",
+                    "&7Depth: &fY={y} &7({diff} relative to sea level 63)",
+                    "&7Position of &f{player}&7: &f{world} ({x}, {y}, {z}) &8yaw={yaw} pitch={pitch} chunk=({cx},{cz})",
+                    "&aBound '&f{command}&a' to &f{item}&a.",
+                    "&aCleared powertool binding on &f{item}&a.",
+                    "&ePowerTools: &f{state}",
+                    "&aUnlimited mode for &f{item}&a: &f{state}&a."
             );
         }
 
@@ -896,7 +1088,55 @@ public final class LocaleConfig {
                     nonBlank(raw.vanishDisabledOther, d.vanishDisabledOther),
                     nonBlank(raw.clearDone, d.clearDone),
                     nonBlank(raw.sudoDone, d.sudoDone),
-                    nonBlank(raw.sudoExempt, d.sudoExempt)
+                    nonBlank(raw.sudoExempt, d.sudoExempt),
+                    nonBlank(raw.kitCreated, d.kitCreated),
+                    nonBlank(raw.kitDeleted, d.kitDeleted),
+                    nonBlank(raw.kitNotFound, d.kitNotFound),
+                    nonBlank(raw.kitNoPermission, d.kitNoPermission),
+                    nonBlank(raw.kitAlreadyClaimed, d.kitAlreadyClaimed),
+                    nonBlank(raw.kitCooldown, d.kitCooldown),
+                    nonBlank(raw.kitGivenSelf, d.kitGivenSelf),
+                    nonBlank(raw.kitGivenOther, d.kitGivenOther),
+                    nonBlank(raw.kitListHeader, d.kitListHeader),
+                    nonBlank(raw.kitListEmpty, d.kitListEmpty),
+                    nonBlank(raw.healSelf, d.healSelf),
+                    nonBlank(raw.healOther, d.healOther),
+                    nonBlank(raw.feedSelf, d.feedSelf),
+                    nonBlank(raw.feedOther, d.feedOther),
+                    nonBlank(raw.utilityCooldown, d.utilityCooldown),
+                    nonBlank(raw.flyToggle, d.flyToggle),
+                    nonBlank(raw.godToggle, d.godToggle),
+                    nonBlank(raw.speedSet, d.speedSet),
+                    nonBlank(raw.gamemodeSet, d.gamemodeSet),
+                    nonBlank(raw.extDone, d.extDone),
+                    nonBlank(raw.burnDone, d.burnDone),
+                    nonBlank(raw.expUpdated, d.expUpdated),
+                    nonBlank(raw.restDone, d.restDone),
+                    nonBlank(raw.repairDone, d.repairDone),
+                    nonBlank(raw.repairNone, d.repairNone),
+                    nonBlank(raw.hatDone, d.hatDone),
+                    nonBlank(raw.renameDone, d.renameDone),
+                    nonBlank(raw.renameCleared, d.renameCleared),
+                    nonBlank(raw.loreUpdated, d.loreUpdated),
+                    nonBlank(raw.enchantDone, d.enchantDone),
+                    nonBlank(raw.enchantRemoved, d.enchantRemoved),
+                    nonBlank(raw.enchantUnsafeDenied, d.enchantUnsafeDenied),
+                    nonBlank(raw.enchantIncompatible, d.enchantIncompatible),
+                    nonBlank(raw.giveDone, d.giveDone),
+                    nonBlank(raw.moreDone, d.moreDone),
+                    nonBlank(raw.skullDone, d.skullDone),
+                    nonBlank(raw.condenseDone, d.condenseDone),
+                    nonBlank(raw.condenseNone, d.condenseNone),
+                    nonBlank(raw.bookUnlocked, d.bookUnlocked),
+                    nonBlank(raw.breakDone, d.breakDone),
+                    nonBlank(raw.breakUnbreakable, d.breakUnbreakable),
+                    nonBlank(raw.compassInfo, d.compassInfo),
+                    nonBlank(raw.depthInfo, d.depthInfo),
+                    nonBlank(raw.posInfo, d.posInfo),
+                    nonBlank(raw.powerToolBound, d.powerToolBound),
+                    nonBlank(raw.powerToolCleared, d.powerToolCleared),
+                    nonBlank(raw.powerToolToggle, d.powerToolToggle),
+                    nonBlank(raw.unlimitedUpdated, d.unlimitedUpdated)
             );
         }
 

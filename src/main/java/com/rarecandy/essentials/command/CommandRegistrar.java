@@ -88,7 +88,47 @@ public final class CommandRegistrar {
             new HelpEntry("moderation", EssentialsPermissions.CMD_INVSEE, "/invsee <player>", "Inspect a player's inventory."),
             new HelpEntry("moderation", EssentialsPermissions.CMD_ENDERCHEST, "/enderchest (/ec) [player]", "Open an EnderChest."),
             new HelpEntry("moderation", EssentialsPermissions.CMD_CLEAR, "/clearinventory (/ci) [player] [item]", "Clear inventory items."),
-            new HelpEntry("moderation", EssentialsPermissions.CMD_SUDO, "/sudo <player> <cmd|c:msg>", "Run a command or chat as a player.")
+            new HelpEntry("moderation", EssentialsPermissions.CMD_SUDO, "/sudo <player> <cmd|c:msg>", "Run a command or chat as a player."),
+            new HelpEntry("kits", EssentialsPermissions.CMD_KIT, "/kit [name|preview <name>] [player]", "Claim or preview a kit."),
+            new HelpEntry("kits", EssentialsPermissions.CMD_KITS, "/kits [list]", "Browse available kits."),
+            new HelpEntry("kits", EssentialsPermissions.CMD_CREATEKIT, "/createkit <name> <cooldown> [oneTime]", "Create a kit from your inventory."),
+            new HelpEntry("kits", EssentialsPermissions.CMD_DELKIT, "/delkit <name>", "Delete a kit."),
+            new HelpEntry("utility", EssentialsPermissions.CMD_HEAL, "/heal [player]", "Restore health, hunger, and clear fire."),
+            new HelpEntry("utility", EssentialsPermissions.CMD_FEED, "/feed [player]", "Restore hunger and saturation."),
+            new HelpEntry("utility", EssentialsPermissions.CMD_FLY, "/fly [on|off|player]", "Toggle flight mode."),
+            new HelpEntry("utility", EssentialsPermissions.CMD_GOD, "/god [on|off|player]", "Toggle god mode."),
+            new HelpEntry("utility", EssentialsPermissions.CMD_SPEED, "/speed [walk|fly] <value>", "Set walk or fly speed."),
+            new HelpEntry("utility", EssentialsPermissions.CMD_GAMEMODE, "/egamemode (/gms|/gmc|/gma|/gmsp)", "Change gamemode."),
+            new HelpEntry("utility", EssentialsPermissions.CMD_EXT, "/ext [player]", "Extinguish a player."),
+            new HelpEntry("utility", EssentialsPermissions.CMD_BURN, "/burn <player> <seconds>", "Ignite a player."),
+            new HelpEntry("utility", EssentialsPermissions.CMD_EXP, "/eexp <show|set|give|take>", "Manage experience."),
+            new HelpEntry("utility", EssentialsPermissions.CMD_REST, "/rest [player]", "Reset phantom insomnia timer."),
+            new HelpEntry("utility", EssentialsPermissions.CMD_REPAIR, "/repair [hand|all]", "Repair damaged items."),
+            new HelpEntry("utility", EssentialsPermissions.CMD_HAT, "/hat", "Wear held item as helmet."),
+            new HelpEntry("utility", EssentialsPermissions.CMD_RENAME, "/rename <name|clear>", "Rename held item."),
+            new HelpEntry("utility", EssentialsPermissions.CMD_LORE, "/lore <add|set|remove|clear>", "Edit held item lore."),
+            new HelpEntry("utility", EssentialsPermissions.CMD_ENCHANT, "/eenchant <enchant> <level>", "Enchant held item."),
+            new HelpEntry("utility", EssentialsPermissions.CMD_GIVE, "/egive <player> <item> [amount]", "Give items to a player."),
+            new HelpEntry("utility", EssentialsPermissions.CMD_ITEM, "/item (/i) <item> [amount]", "Give items to yourself."),
+            new HelpEntry("utility", EssentialsPermissions.CMD_MORE, "/more", "Fill held stack to max size."),
+            new HelpEntry("utility", EssentialsPermissions.CMD_SKULL, "/skull [player]", "Spawn a player head."),
+            new HelpEntry("utility", EssentialsPermissions.CMD_CONDENSE, "/condense [hand|all]", "Condense plain items into blocks."),
+            new HelpEntry("utility", EssentialsPermissions.CMD_BOOK, "/book", "Unlock a written book."),
+            new HelpEntry("utility", EssentialsPermissions.CMD_WORKBENCH, "/workbench (/wb|/craft)", "Open portable crafting table."),
+            new HelpEntry("utility", EssentialsPermissions.CMD_ANVIL, "/anvil", "Open portable anvil."),
+            new HelpEntry("utility", EssentialsPermissions.CMD_CARTOGRAPHY, "/cartography", "Open portable cartography table."),
+            new HelpEntry("utility", EssentialsPermissions.CMD_GRINDSTONE, "/grindstone", "Open portable grindstone."),
+            new HelpEntry("utility", EssentialsPermissions.CMD_LOOM, "/loom", "Open portable loom."),
+            new HelpEntry("utility", EssentialsPermissions.CMD_SMITHING, "/smithingtable", "Open portable smithing table."),
+            new HelpEntry("utility", EssentialsPermissions.CMD_STONECUTTER, "/stonecutter", "Open portable stonecutter."),
+            new HelpEntry("utility", EssentialsPermissions.CMD_DISPOSAL, "/disposal (/trash)", "Open trash disposal menu."),
+            new HelpEntry("utility", EssentialsPermissions.CMD_BREAK, "/break", "Break the block you look at."),
+            new HelpEntry("utility", EssentialsPermissions.CMD_COMPASS, "/compass", "Show facing cardinal direction."),
+            new HelpEntry("utility", EssentialsPermissions.CMD_DEPTH, "/depth", "Show elevation relative to sea level."),
+            new HelpEntry("utility", EssentialsPermissions.CMD_GETPOS, "/getpos [player]", "Show exact coordinates and chunk."),
+            new HelpEntry("utility", EssentialsPermissions.CMD_RECIPE, "/recipe [item]", "Show crafting recipes for an item."),
+            new HelpEntry("utility", EssentialsPermissions.CMD_POWERTOOL, "/powertool (/pt) [cmd|clear|list]", "Bind command to held item."),
+            new HelpEntry("utility", EssentialsPermissions.CMD_UNLIMITED, "/unlimited [item|list|clear]", "Toggle unlimited item supply.")
     );
 
     private CommandRegistrar() {
@@ -129,6 +169,14 @@ public final class CommandRegistrar {
             JailCommands.register(dispatcher);
             VanishCommands.register(dispatcher);
             StaffUtilityCommands.register(dispatcher);
+        }
+        if (config.isModuleEnabled("kits")) {
+            KitCommands.register(dispatcher);
+        }
+        if (config.isModuleEnabled("utility")) {
+            PlayerUtilityCommands.register(dispatcher);
+            ItemUtilityCommands.register(dispatcher);
+            WorkstationAndMiscCommands.register(dispatcher);
         }
     }
 

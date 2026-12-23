@@ -34,6 +34,9 @@ public final class EssentialsDatabase {
     public static final String PUNISHMENTS_TABLE = "rce_punishments";
     public static final String JAILS_TABLE = "rce_jails";
     public static final String VANISH_TABLE = "rce_vanish_state";
+    public static final String KITS_TABLE = "rce_kits";
+    public static final String KIT_CLAIMS_TABLE = "rce_kit_claims";
+    public static final String USER_UTILITY_TABLE = "rce_user_utility";
 
     private static final AtomicBoolean MIGRATIONS_REGISTERED = new AtomicBoolean(false);
     private static final AtomicBoolean INITIALIZED = new AtomicBoolean(false);
@@ -167,6 +170,61 @@ public final class EssentialsDatabase {
             + "updated_at_ms BIGINT NOT NULL"
             + ");";
 
+    private static final String DDL_KITS = "CREATE TABLE IF NOT EXISTS " + KITS_TABLE + " ("
+            + "kit_name VARCHAR(64) PRIMARY KEY, "
+            + "cooldown_seconds BIGINT NOT NULL DEFAULT 0, "
+            + "one_time INT NOT NULL DEFAULT 0, "
+            + "first_join INT NOT NULL DEFAULT 0, "
+            + "items_snbt TEXT NOT NULL, "
+            + "created_by VARCHAR(64) NOT NULL, "
+            + "updated_at_ms BIGINT NOT NULL"
+            + ");";
+
+    private static final String DDL_KIT_CLAIMS = "CREATE TABLE IF NOT EXISTS " + KIT_CLAIMS_TABLE + " ("
+            + "uuid VARCHAR(36) NOT NULL, "
+            + "kit_name VARCHAR(64) NOT NULL, "
+            + "last_claim_ms BIGINT NOT NULL, "
+            + "claim_count INT NOT NULL DEFAULT 1, "
+            + "PRIMARY KEY (uuid, kit_name)"
+            + ");";
+
+    private static final String DDL_USER_UTILITY = "CREATE TABLE IF NOT EXISTS " + USER_UTILITY_TABLE + " ("
+            + "uuid VARCHAR(36) PRIMARY KEY, "
+            + "god_mode INT NOT NULL DEFAULT 0, "
+            + "fly_enabled INT NOT NULL DEFAULT 0, "
+            + "walk_speed DOUBLE NOT NULL DEFAULT 0.1, "
+            + "fly_speed DOUBLE NOT NULL DEFAULT 0.05, "
+            + "powertools_json TEXT, "
+            + "powertool_enabled INT NOT NULL DEFAULT 1, "
+            + "updated_at_ms BIGINT NOT NULL"
+            + ");";
+
+    public record KitRow(
+            String name,
+            long cooldownSeconds,
+            boolean oneTime,
+            boolean firstJoin,
+            String itemsSnbt,
+            String createdBy,
+            long updatedAtMs
+    ) {
+    }
+
+    public record KitClaimRow(UUID uuid, String kitName, long lastClaimMs, int claimCount) {
+    }
+
+    public record UserUtilityRow(
+            UUID uuid,
+            boolean godMode,
+            boolean flyEnabled,
+            double walkSpeed,
+            double flySpeed,
+            String powerToolsJson,
+            boolean powerToolEnabled,
+            long updatedAtMs
+    ) {
+    }
+
     private EssentialsDatabase() {
     }
 
@@ -195,6 +253,9 @@ public final class EssentialsDatabase {
             DatabaseManager.registerMigration(MOD_ID, 8, "create_rce_punishments", buildPunishmentsDdl());
             DatabaseManager.registerMigration(MOD_ID, 9, "create_rce_jails", DDL_JAILS);
             DatabaseManager.registerMigration(MOD_ID, 10, "create_rce_vanish_state", DDL_VANISH);
+            DatabaseManager.registerMigration(MOD_ID, 11, "create_rce_kits", DDL_KITS);
+            DatabaseManager.registerMigration(MOD_ID, 12, "create_rce_kit_claims", DDL_KIT_CLAIMS);
+            DatabaseManager.registerMigration(MOD_ID, 13, "create_rce_user_utility", DDL_USER_UTILITY);
         }
         try {
             boolean applied = DatabaseManager.applyMigrations(MOD_ID);
@@ -1392,6 +1453,217 @@ public final class EssentialsDatabase {
             return true;
         } catch (SQLException ex) {
             LOGGER.error("[RareCandyEssentials] Failed to save vanish state for {}: {}", uuid, ex.getMessage());
+            return false;
+        }
+    }
+
+    public static Map<String, KitRow> loadAllKitsSync() {
+        Map<String, KitRow> kits = new LinkedHashMap<>();
+        if (!DatabaseManager.isAvailable()) {
+            return kits;
+        }
+        String sql = "SELECT kit_name, cooldown_seconds, one_time, first_join, items_snbt, created_by, updated_at_ms FROM "
+                + KITS_TABLE + " ORDER BY kit_name ASC";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+            while (rs.next()) {
+                String name = rs.getString("kit_name");
+                if (name != null && !name.isBlank()) {
+                    kits.put(name.trim().toLowerCase(Locale.ROOT), new KitRow(
+                            name.trim().toLowerCase(Locale.ROOT),
+                            rs.getLong("cooldown_seconds"),
+                            rs.getInt("one_time") != 0,
+                            rs.getInt("first_join") != 0,
+                            rs.getString("items_snbt"),
+                            rs.getString("created_by"),
+                            rs.getLong("updated_at_ms")
+                    ));
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to load kits: {}", ex.getMessage());
+        }
+        return kits;
+    }
+
+    public static CompletableFuture<Void> saveKitAsync(KitRow kit) {
+        return DatabaseManager.runAsyncDbTask(() -> saveKitSync(kit));
+    }
+
+    public static boolean saveKitSync(KitRow kit) {
+        if (kit == null || kit.name() == null || kit.name().isBlank() || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String normalized = kit.name().trim().toLowerCase(Locale.ROOT);
+        String sql = DatabaseManager.isSQLite()
+                ? "INSERT INTO " + KITS_TABLE + " (kit_name, cooldown_seconds, one_time, first_join, items_snbt, created_by, updated_at_ms) "
+                + "VALUES (?,?,?,?,?,?,?) ON CONFLICT(kit_name) DO UPDATE SET "
+                + "cooldown_seconds=excluded.cooldown_seconds, one_time=excluded.one_time, first_join=excluded.first_join, "
+                + "items_snbt=excluded.items_snbt, created_by=excluded.created_by, updated_at_ms=excluded.updated_at_ms"
+                : "INSERT INTO " + KITS_TABLE + " (kit_name, cooldown_seconds, one_time, first_join, items_snbt, created_by, updated_at_ms) "
+                + "VALUES (?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE "
+                + "cooldown_seconds=VALUES(cooldown_seconds), one_time=VALUES(one_time), first_join=VALUES(first_join), "
+                + "items_snbt=VALUES(items_snbt), created_by=VALUES(created_by), updated_at_ms=VALUES(updated_at_ms)";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, truncate(normalized, 64));
+            stmt.setLong(2, Math.max(0L, kit.cooldownSeconds()));
+            stmt.setInt(3, kit.oneTime() ? 1 : 0);
+            stmt.setInt(4, kit.firstJoin() ? 1 : 0);
+            stmt.setString(5, kit.itemsSnbt() != null ? kit.itemsSnbt() : "[]");
+            stmt.setString(6, truncate(kit.createdBy() != null ? kit.createdBy() : "Console", 64));
+            stmt.setLong(7, kit.updatedAtMs());
+            stmt.executeUpdate();
+            return true;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to save kit '{}': {}", normalized, ex.getMessage());
+            return false;
+        }
+    }
+
+    public static CompletableFuture<Void> deleteKitAsync(String kitName) {
+        return DatabaseManager.runAsyncDbTask(() -> deleteKitSync(kitName));
+    }
+
+    public static boolean deleteKitSync(String kitName) {
+        if (kitName == null || kitName.isBlank() || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String normalized = kitName.trim().toLowerCase(Locale.ROOT);
+        String sql = "DELETE FROM " + KITS_TABLE + " WHERE kit_name = ?";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, normalized);
+            return stmt.executeUpdate() > 0;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to delete kit '{}': {}", normalized, ex.getMessage());
+            return false;
+        }
+    }
+
+    public static CompletableFuture<Map<String, KitClaimRow>> loadKitClaimsAsync(UUID uuid) {
+        return DatabaseManager.supplyAsyncDbTask(() -> loadKitClaimsSync(uuid), new LinkedHashMap<>());
+    }
+
+    public static Map<String, KitClaimRow> loadKitClaimsSync(UUID uuid) {
+        Map<String, KitClaimRow> claims = new LinkedHashMap<>();
+        if (uuid == null || !DatabaseManager.isAvailable()) {
+            return claims;
+        }
+        String sql = "SELECT kit_name, last_claim_ms, claim_count FROM " + KIT_CLAIMS_TABLE + " WHERE uuid = ?";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, uuid.toString());
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    String name = rs.getString("kit_name").trim().toLowerCase(Locale.ROOT);
+                    claims.put(name, new KitClaimRow(uuid, name, rs.getLong("last_claim_ms"), rs.getInt("claim_count")));
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to load kit claims for {}: {}", uuid, ex.getMessage());
+        }
+        return claims;
+    }
+
+    public static CompletableFuture<Void> saveKitClaimAsync(KitClaimRow claim) {
+        return DatabaseManager.runAsyncDbTask(() -> saveKitClaimSync(claim));
+    }
+
+    public static boolean saveKitClaimSync(KitClaimRow claim) {
+        if (claim == null || claim.uuid() == null || claim.kitName() == null || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String normalized = claim.kitName().trim().toLowerCase(Locale.ROOT);
+        String sql = DatabaseManager.isSQLite()
+                ? "INSERT INTO " + KIT_CLAIMS_TABLE + " (uuid, kit_name, last_claim_ms, claim_count) VALUES (?,?,?,?) "
+                + "ON CONFLICT(uuid, kit_name) DO UPDATE SET last_claim_ms=excluded.last_claim_ms, claim_count=excluded.claim_count"
+                : "INSERT INTO " + KIT_CLAIMS_TABLE + " (uuid, kit_name, last_claim_ms, claim_count) VALUES (?,?,?,?) "
+                + "ON DUPLICATE KEY UPDATE last_claim_ms=VALUES(last_claim_ms), claim_count=VALUES(claim_count)";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, claim.uuid().toString());
+            stmt.setString(2, truncate(normalized, 64));
+            stmt.setLong(3, claim.lastClaimMs());
+            stmt.setInt(4, Math.max(1, claim.claimCount()));
+            stmt.executeUpdate();
+            return true;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to save kit claim '{}' for {}: {}", normalized, claim.uuid(), ex.getMessage());
+            return false;
+        }
+    }
+
+    public static CompletableFuture<Optional<UserUtilityRow>> loadUserUtilityAsync(UUID uuid) {
+        return DatabaseManager.supplyAsyncDbTask(() -> loadUserUtilitySync(uuid), Optional.empty());
+    }
+
+    public static Optional<UserUtilityRow> loadUserUtilitySync(UUID uuid) {
+        if (uuid == null || !DatabaseManager.isAvailable()) {
+            return Optional.empty();
+        }
+        String sql = "SELECT god_mode, fly_enabled, walk_speed, fly_speed, powertools_json, powertool_enabled, updated_at_ms FROM "
+                + USER_UTILITY_TABLE + " WHERE uuid = ?";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, uuid.toString());
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (!rs.next()) {
+                    return Optional.empty();
+                }
+                return Optional.of(new UserUtilityRow(
+                        uuid,
+                        rs.getInt("god_mode") != 0,
+                        rs.getInt("fly_enabled") != 0,
+                        rs.getDouble("walk_speed"),
+                        rs.getDouble("fly_speed"),
+                        rs.getString("powertools_json"),
+                        rs.getInt("powertool_enabled") != 0,
+                        rs.getLong("updated_at_ms")
+                ));
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to load utility state for {}: {}", uuid, ex.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    public static CompletableFuture<Void> saveUserUtilityAsync(UserUtilityRow row) {
+        return DatabaseManager.runAsyncDbTask(() -> saveUserUtilitySync(row));
+    }
+
+    public static boolean saveUserUtilitySync(UserUtilityRow row) {
+        if (row == null || row.uuid() == null || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String sql = DatabaseManager.isSQLite()
+                ? "INSERT INTO " + USER_UTILITY_TABLE
+                + " (uuid, god_mode, fly_enabled, walk_speed, fly_speed, powertools_json, powertool_enabled, updated_at_ms) "
+                + "VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(uuid) DO UPDATE SET "
+                + "god_mode=excluded.god_mode, fly_enabled=excluded.fly_enabled, walk_speed=excluded.walk_speed, "
+                + "fly_speed=excluded.fly_speed, powertools_json=excluded.powertools_json, "
+                + "powertool_enabled=excluded.powertool_enabled, updated_at_ms=excluded.updated_at_ms"
+                : "INSERT INTO " + USER_UTILITY_TABLE
+                + " (uuid, god_mode, fly_enabled, walk_speed, fly_speed, powertools_json, powertool_enabled, updated_at_ms) "
+                + "VALUES (?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE "
+                + "god_mode=VALUES(god_mode), fly_enabled=VALUES(fly_enabled), walk_speed=VALUES(walk_speed), "
+                + "fly_speed=VALUES(fly_speed), powertools_json=VALUES(powertools_json), "
+                + "powertool_enabled=VALUES(powertool_enabled), updated_at_ms=VALUES(updated_at_ms)";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, row.uuid().toString());
+            stmt.setInt(2, row.godMode() ? 1 : 0);
+            stmt.setInt(3, row.flyEnabled() ? 1 : 0);
+            stmt.setDouble(4, row.walkSpeed());
+            stmt.setDouble(5, row.flySpeed());
+            stmt.setString(6, row.powerToolsJson());
+            stmt.setInt(7, row.powerToolEnabled() ? 1 : 0);
+            stmt.setLong(8, row.updatedAtMs());
+            stmt.executeUpdate();
+            return true;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to save utility state for {}: {}", row.uuid(), ex.getMessage());
             return false;
         }
     }

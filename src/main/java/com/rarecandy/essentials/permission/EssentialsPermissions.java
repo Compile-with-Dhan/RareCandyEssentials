@@ -138,6 +138,68 @@ public final class EssentialsPermissions {
     public static final String JAIL_EXEMPT = "rarecandyessentials.jail.exempt";
     public static final String SUDO_EXEMPT = "rarecandyessentials.sudo.exempt";
 
+    public static final String CMD_KIT = "rarecandyessentials.kit";
+    public static final String CMD_KITS = "rarecandyessentials.kits";
+    public static final String CMD_KIT_OTHERS = "rarecandyessentials.kit.others";
+    public static final String CMD_CREATEKIT = "rarecandyessentials.command.createkit";
+    public static final String CMD_DELKIT = "rarecandyessentials.command.delkit";
+    public static final String KITS_WILDCARD = "rarecandyessentials.kits.*";
+    public static final String KIT_NODE_PREFIX = "rarecandyessentials.kits.";
+    public static final String KIT_BYPASS = "rarecandyessentials.kits.bypass";
+    public static final String KIT_COOLDOWN_BYPASS = "rarecandyessentials.kits.cooldown.bypass";
+
+    public static final String CMD_COMPASS = "rarecandyessentials.compass";
+    public static final String CMD_DEPTH = "rarecandyessentials.depth";
+    public static final String CMD_GETPOS = "rarecandyessentials.getpos";
+    public static final String CMD_DISPOSAL = "rarecandyessentials.disposal";
+    public static final String CMD_RECIPE = "rarecandyessentials.recipe";
+    public static final String CMD_HAT = "rarecandyessentials.hat";
+    public static final String CMD_CONDENSE = "rarecandyessentials.condense";
+    public static final String CMD_WORKBENCH = "rarecandyessentials.workbench";
+
+    public static final String CMD_ANVIL = "rarecandyessentials.anvil";
+    public static final String CMD_CARTOGRAPHY = "rarecandyessentials.cartography";
+    public static final String CMD_GRINDSTONE = "rarecandyessentials.grindstone";
+    public static final String CMD_LOOM = "rarecandyessentials.loom";
+    public static final String CMD_SMITHING = "rarecandyessentials.smithingtable";
+    public static final String CMD_STONECUTTER = "rarecandyessentials.stonecutter";
+
+    public static final String CMD_HEAL = "rarecandyessentials.command.heal";
+    public static final String CMD_HEAL_OTHERS = "rarecandyessentials.command.heal.others";
+    public static final String CMD_FEED = "rarecandyessentials.command.feed";
+    public static final String CMD_FEED_OTHERS = "rarecandyessentials.command.feed.others";
+    public static final String CMD_FLY = "rarecandyessentials.command.fly";
+    public static final String CMD_FLY_OTHERS = "rarecandyessentials.command.fly.others";
+    public static final String CMD_SPEED = "rarecandyessentials.command.speed";
+    public static final String CMD_GOD = "rarecandyessentials.command.god";
+    public static final String CMD_GOD_OTHERS = "rarecandyessentials.command.god.others";
+    public static final String CMD_GAMEMODE = "rarecandyessentials.command.gamemode";
+    public static final String CMD_EXT = "rarecandyessentials.command.ext";
+    public static final String CMD_BURN = "rarecandyessentials.command.burn";
+    public static final String CMD_EXP = "rarecandyessentials.command.exp";
+    public static final String CMD_REST = "rarecandyessentials.command.rest";
+    public static final String CMD_REPAIR = "rarecandyessentials.command.repair";
+    public static final String CMD_RENAME = "rarecandyessentials.command.rename";
+    public static final String RENAME_COLOR = "rarecandyessentials.rename.color";
+    public static final String RENAME_RGB = "rarecandyessentials.rename.rgb";
+    public static final String RENAME_FORMAT = "rarecandyessentials.rename.format";
+    public static final String CMD_LORE = "rarecandyessentials.command.lore";
+    public static final String CMD_ENCHANT = "rarecandyessentials.command.enchant";
+    public static final String ENCHANT_UNSAFE = "rarecandyessentials.enchant.unsafe";
+    public static final String CMD_GIVE = "rarecandyessentials.command.give";
+    public static final String CMD_ITEM = "rarecandyessentials.command.item";
+    public static final String CMD_MORE = "rarecandyessentials.command.more";
+    public static final String CMD_SKULL = "rarecandyessentials.command.skull";
+    public static final String CMD_BOOK = "rarecandyessentials.command.book";
+    public static final String BOOK_OTHERS = "rarecandyessentials.book.others";
+    public static final String CMD_BREAK = "rarecandyessentials.command.break";
+    public static final String BREAK_BEDROCK = "rarecandyessentials.break.bedrock";
+    public static final String CMD_POWERTOOL = "rarecandyessentials.command.powertool";
+    public static final String CMD_UNLIMITED = "rarecandyessentials.command.unlimited";
+    public static final String BYPASS_HEAL_COOLDOWN = "rarecandyessentials.heal.cooldown.bypass";
+    public static final String BYPASS_FEED_COOLDOWN = "rarecandyessentials.feed.cooldown.bypass";
+    public static final String BYPASS_REPAIR_COOLDOWN = "rarecandyessentials.repair.cooldown.bypass";
+
     private static final Map<String, Integer> FALLBACK_LEVELS = Map.ofEntries(
             Map.entry(CMD_SPAWN, OP_PLAYER),
             Map.entry(CMD_MOTD, OP_PLAYER),
@@ -250,7 +312,64 @@ public final class EssentialsPermissions {
             Map.entry(KICK_EXEMPT, OP_ADMIN),
             Map.entry(MUTE_EXEMPT, OP_ADMIN),
             Map.entry(JAIL_EXEMPT, OP_ADMIN),
-            Map.entry(SUDO_EXEMPT, OP_ADMIN)
+            Map.entry(SUDO_EXEMPT, OP_ADMIN),
+            Map.entry(CMD_KIT, OP_PLAYER),
+            Map.entry(CMD_KITS, OP_PLAYER),
+            Map.entry(CMD_COMPASS, OP_PLAYER),
+            Map.entry(CMD_DEPTH, OP_PLAYER),
+            Map.entry(CMD_GETPOS, OP_PLAYER),
+            Map.entry(CMD_DISPOSAL, OP_PLAYER),
+            Map.entry(CMD_RECIPE, OP_PLAYER),
+            Map.entry(CMD_HAT, OP_PLAYER),
+            Map.entry(CMD_CONDENSE, OP_PLAYER),
+            Map.entry(CMD_WORKBENCH, OP_PLAYER),
+            Map.entry(CMD_KIT_OTHERS, OP_ADMIN),
+            Map.entry(CMD_CREATEKIT, OP_ADMIN),
+            Map.entry(CMD_DELKIT, OP_ADMIN),
+            Map.entry(KITS_WILDCARD, OP_ADMIN),
+            Map.entry(KIT_BYPASS, OP_ADMIN),
+            Map.entry(KIT_COOLDOWN_BYPASS, OP_ADMIN),
+            Map.entry(CMD_ANVIL, OP_ADMIN),
+            Map.entry(CMD_CARTOGRAPHY, OP_ADMIN),
+            Map.entry(CMD_GRINDSTONE, OP_ADMIN),
+            Map.entry(CMD_LOOM, OP_ADMIN),
+            Map.entry(CMD_SMITHING, OP_ADMIN),
+            Map.entry(CMD_STONECUTTER, OP_ADMIN),
+            Map.entry(CMD_HEAL, OP_ADMIN),
+            Map.entry(CMD_HEAL_OTHERS, OP_ADMIN),
+            Map.entry(CMD_FEED, OP_ADMIN),
+            Map.entry(CMD_FEED_OTHERS, OP_ADMIN),
+            Map.entry(CMD_FLY, OP_ADMIN),
+            Map.entry(CMD_FLY_OTHERS, OP_ADMIN),
+            Map.entry(CMD_SPEED, OP_ADMIN),
+            Map.entry(CMD_GOD, OP_ADMIN),
+            Map.entry(CMD_GOD_OTHERS, OP_ADMIN),
+            Map.entry(CMD_GAMEMODE, OP_ADMIN),
+            Map.entry(CMD_EXT, OP_ADMIN),
+            Map.entry(CMD_BURN, OP_ADMIN),
+            Map.entry(CMD_EXP, OP_ADMIN),
+            Map.entry(CMD_REST, OP_ADMIN),
+            Map.entry(CMD_REPAIR, OP_ADMIN),
+            Map.entry(CMD_RENAME, OP_ADMIN),
+            Map.entry(RENAME_COLOR, OP_ADMIN),
+            Map.entry(RENAME_RGB, OP_ADMIN),
+            Map.entry(RENAME_FORMAT, OP_ADMIN),
+            Map.entry(CMD_LORE, OP_ADMIN),
+            Map.entry(CMD_ENCHANT, OP_ADMIN),
+            Map.entry(ENCHANT_UNSAFE, OP_ADMIN),
+            Map.entry(CMD_GIVE, OP_ADMIN),
+            Map.entry(CMD_ITEM, OP_ADMIN),
+            Map.entry(CMD_MORE, OP_ADMIN),
+            Map.entry(CMD_SKULL, OP_ADMIN),
+            Map.entry(CMD_BOOK, OP_ADMIN),
+            Map.entry(BOOK_OTHERS, OP_ADMIN),
+            Map.entry(CMD_BREAK, OP_ADMIN),
+            Map.entry(BREAK_BEDROCK, OP_ADMIN),
+            Map.entry(CMD_POWERTOOL, OP_ADMIN),
+            Map.entry(CMD_UNLIMITED, OP_ADMIN),
+            Map.entry(BYPASS_HEAL_COOLDOWN, OP_ADMIN),
+            Map.entry(BYPASS_FEED_COOLDOWN, OP_ADMIN),
+            Map.entry(BYPASS_REPAIR_COOLDOWN, OP_ADMIN)
     );
 
     private EssentialsPermissions() {
@@ -292,6 +411,16 @@ public final class EssentialsPermissions {
             return true;
         }
         return PermissionHelper.hasPermission(player, WARP_NODE_PREFIX + warpName, OP_ADMIN);
+    }
+
+    public static boolean hasKitAccess(ServerPlayer player, String kitName) {
+        if (player == null) {
+            return false;
+        }
+        if (has(player, KITS_WILDCARD) || has(player, ADMIN)) {
+            return true;
+        }
+        return PermissionHelper.hasPermission(player, KIT_NODE_PREFIX + kitName, OP_PLAYER);
     }
 
     public static boolean has(CommandSourceStack source, String node) {
