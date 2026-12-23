@@ -37,6 +37,8 @@ public final class EssentialsDatabase {
     public static final String KITS_TABLE = "rce_kits";
     public static final String KIT_CLAIMS_TABLE = "rce_kit_claims";
     public static final String USER_UTILITY_TABLE = "rce_user_utility";
+    public static final String USER_ECONOMY_TABLE = "rce_user_economy";
+    public static final String SIGNS_TABLE = "rce_signs";
 
     private static final AtomicBoolean MIGRATIONS_REGISTERED = new AtomicBoolean(false);
     private static final AtomicBoolean INITIALIZED = new AtomicBoolean(false);
@@ -213,6 +215,51 @@ public final class EssentialsDatabase {
     public record KitClaimRow(UUID uuid, String kitName, long lastClaimMs, int claimCount) {
     }
 
+    private static final String DDL_USER_ECONOMY = "CREATE TABLE IF NOT EXISTS " + USER_ECONOMY_TABLE + " ("
+            + "uuid VARCHAR(36) PRIMARY KEY, "
+            + "pay_toggle INT NOT NULL DEFAULT 1, "
+            + "pay_confirm INT NOT NULL DEFAULT 0, "
+            + "updated_at_ms BIGINT NOT NULL"
+            + ");";
+
+    private static final String DDL_SIGNS = "CREATE TABLE IF NOT EXISTS " + SIGNS_TABLE + " ("
+            + "world_id VARCHAR(128) NOT NULL, "
+            + "x INT NOT NULL, "
+            + "y INT NOT NULL, "
+            + "z INT NOT NULL, "
+            + "sign_type VARCHAR(32) NOT NULL, "
+            + "creator_uuid VARCHAR(36) NOT NULL, "
+            + "creator_name VARCHAR(64) NOT NULL, "
+            + "line1 VARCHAR(128) NOT NULL, "
+            + "line2 VARCHAR(128) NOT NULL, "
+            + "line3 VARCHAR(128) NOT NULL, "
+            + "line4 VARCHAR(128) NOT NULL, "
+            + "created_at_ms BIGINT NOT NULL, "
+            + "PRIMARY KEY (world_id, x, y, z)"
+            + ");";
+
+    public record UserEconomyRow(UUID uuid, boolean payToggle, boolean payConfirm, long updatedAtMs) {
+    }
+
+    public record KnownUserEntry(UUID uuid, String username) {
+    }
+
+    public record SignRow(
+            String worldId,
+            int x,
+            int y,
+            int z,
+            String signType,
+            UUID creatorUuid,
+            String creatorName,
+            String line1,
+            String line2,
+            String line3,
+            String line4,
+            long createdAtMs
+    ) {
+    }
+
     public record UserUtilityRow(
             UUID uuid,
             boolean godMode,
@@ -256,6 +303,8 @@ public final class EssentialsDatabase {
             DatabaseManager.registerMigration(MOD_ID, 11, "create_rce_kits", DDL_KITS);
             DatabaseManager.registerMigration(MOD_ID, 12, "create_rce_kit_claims", DDL_KIT_CLAIMS);
             DatabaseManager.registerMigration(MOD_ID, 13, "create_rce_user_utility", DDL_USER_UTILITY);
+            DatabaseManager.registerMigration(MOD_ID, 14, "create_rce_user_economy", DDL_USER_ECONOMY);
+            DatabaseManager.registerMigration(MOD_ID, 15, "create_rce_signs", DDL_SIGNS);
         }
         try {
             boolean applied = DatabaseManager.applyMigrations(MOD_ID);
@@ -1664,6 +1713,186 @@ public final class EssentialsDatabase {
             return true;
         } catch (SQLException ex) {
             LOGGER.error("[RareCandyEssentials] Failed to save utility state for {}: {}", row.uuid(), ex.getMessage());
+            return false;
+        }
+    }
+
+    public static List<KnownUserEntry> loadAllKnownUsersSync() {
+        List<KnownUserEntry> list = new ArrayList<>();
+        if (!DatabaseManager.isAvailable()) {
+            return list;
+        }
+        String sql = "SELECT uuid, username FROM " + USERS_TABLE;
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+            while (rs.next()) {
+                try {
+                    UUID uuid = UUID.fromString(rs.getString("uuid"));
+                    list.add(new KnownUserEntry(uuid, rs.getString("username")));
+                } catch (IllegalArgumentException ex) {
+                    LOGGER.warn("[RareCandyEssentials] Skipping malformed UUID in rce_users: {}", rs.getString("uuid"));
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to load known users: {}", ex.getMessage());
+        }
+        return list;
+    }
+
+    public static CompletableFuture<Optional<UserEconomyRow>> loadUserEconomyAsync(UUID uuid) {
+        return DatabaseManager.supplyAsyncDbTask(() -> loadUserEconomySync(uuid), Optional.empty());
+    }
+
+    public static Optional<UserEconomyRow> loadUserEconomySync(UUID uuid) {
+        if (uuid == null || !DatabaseManager.isAvailable()) {
+            return Optional.empty();
+        }
+        String sql = "SELECT pay_toggle, pay_confirm, updated_at_ms FROM " + USER_ECONOMY_TABLE + " WHERE uuid = ?";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, uuid.toString());
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (!rs.next()) {
+                    return Optional.empty();
+                }
+                return Optional.of(new UserEconomyRow(
+                        uuid,
+                        rs.getInt("pay_toggle") != 0,
+                        rs.getInt("pay_confirm") != 0,
+                        rs.getLong("updated_at_ms")
+                ));
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to load economy prefs for {}: {}", uuid, ex.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    public static CompletableFuture<Void> saveUserEconomyAsync(UserEconomyRow row) {
+        return DatabaseManager.runAsyncDbTask(() -> saveUserEconomySync(row));
+    }
+
+    public static boolean saveUserEconomySync(UserEconomyRow row) {
+        if (row == null || row.uuid() == null || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String sql = DatabaseManager.isSQLite()
+                ? "INSERT INTO " + USER_ECONOMY_TABLE + " (uuid, pay_toggle, pay_confirm, updated_at_ms) VALUES (?,?,?,?) "
+                + "ON CONFLICT(uuid) DO UPDATE SET pay_toggle=excluded.pay_toggle, pay_confirm=excluded.pay_confirm, updated_at_ms=excluded.updated_at_ms"
+                : "INSERT INTO " + USER_ECONOMY_TABLE + " (uuid, pay_toggle, pay_confirm, updated_at_ms) VALUES (?,?,?,?) "
+                + "ON DUPLICATE KEY UPDATE pay_toggle=VALUES(pay_toggle), pay_confirm=VALUES(pay_confirm), updated_at_ms=VALUES(updated_at_ms)";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, row.uuid().toString());
+            stmt.setInt(2, row.payToggle() ? 1 : 0);
+            stmt.setInt(3, row.payConfirm() ? 1 : 0);
+            stmt.setLong(4, row.updatedAtMs());
+            stmt.executeUpdate();
+            return true;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to save economy prefs for {}: {}", row.uuid(), ex.getMessage());
+            return false;
+        }
+    }
+
+    public static List<SignRow> loadAllSignsSync() {
+        List<SignRow> rows = new ArrayList<>();
+        if (!DatabaseManager.isAvailable()) {
+            return rows;
+        }
+        String sql = "SELECT world_id, x, y, z, sign_type, creator_uuid, creator_name, line1, line2, line3, line4, created_at_ms FROM " + SIGNS_TABLE;
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+            while (rs.next()) {
+                try {
+                    UUID creator = UUID.fromString(rs.getString("creator_uuid"));
+                    rows.add(new SignRow(
+                            rs.getString("world_id"),
+                            rs.getInt("x"),
+                            rs.getInt("y"),
+                            rs.getInt("z"),
+                            rs.getString("sign_type"),
+                            creator,
+                            rs.getString("creator_name"),
+                            rs.getString("line1"),
+                            rs.getString("line2"),
+                            rs.getString("line3"),
+                            rs.getString("line4"),
+                            rs.getLong("created_at_ms")
+                    ));
+                } catch (IllegalArgumentException ex) {
+                    LOGGER.warn("[RareCandyEssentials] Skipping malformed sign creator UUID: {}", rs.getString("creator_uuid"));
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to load signs: {}", ex.getMessage());
+        }
+        return rows;
+    }
+
+    public static CompletableFuture<Void> saveSignAsync(SignRow row) {
+        return DatabaseManager.runAsyncDbTask(() -> saveSignSync(row));
+    }
+
+    public static boolean saveSignSync(SignRow row) {
+        if (row == null || row.worldId() == null || row.creatorUuid() == null || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String sql = DatabaseManager.isSQLite()
+                ? "INSERT INTO " + SIGNS_TABLE
+                + " (world_id, x, y, z, sign_type, creator_uuid, creator_name, line1, line2, line3, line4, created_at_ms) "
+                + "VALUES (?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(world_id, x, y, z) DO UPDATE SET "
+                + "sign_type=excluded.sign_type, creator_uuid=excluded.creator_uuid, creator_name=excluded.creator_name, "
+                + "line1=excluded.line1, line2=excluded.line2, line3=excluded.line3, line4=excluded.line4, created_at_ms=excluded.created_at_ms"
+                : "INSERT INTO " + SIGNS_TABLE
+                + " (world_id, x, y, z, sign_type, creator_uuid, creator_name, line1, line2, line3, line4, created_at_ms) "
+                + "VALUES (?,?,?,?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE "
+                + "sign_type=VALUES(sign_type), creator_uuid=VALUES(creator_uuid), creator_name=VALUES(creator_name), "
+                + "line1=VALUES(line1), line2=VALUES(line2), line3=VALUES(line3), line4=VALUES(line4), created_at_ms=VALUES(created_at_ms)";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, truncate(row.worldId(), 128));
+            stmt.setInt(2, row.x());
+            stmt.setInt(3, row.y());
+            stmt.setInt(4, row.z());
+            stmt.setString(5, truncate(row.signType(), 32));
+            stmt.setString(6, row.creatorUuid().toString());
+            stmt.setString(7, truncate(row.creatorName(), 64));
+            stmt.setString(8, truncate(row.line1(), 128));
+            stmt.setString(9, truncate(row.line2(), 128));
+            stmt.setString(10, truncate(row.line3(), 128));
+            stmt.setString(11, truncate(row.line4(), 128));
+            stmt.setLong(12, row.createdAtMs());
+            stmt.executeUpdate();
+            return true;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to save sign at {} ({},{},{}): {}",
+                    row.worldId(), row.x(), row.y(), row.z(), ex.getMessage());
+            return false;
+        }
+    }
+
+    public static CompletableFuture<Void> deleteSignAsync(String worldId, int x, int y, int z) {
+        return DatabaseManager.runAsyncDbTask(() -> deleteSignSync(worldId, x, y, z));
+    }
+
+    public static boolean deleteSignSync(String worldId, int x, int y, int z) {
+        if (worldId == null || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String sql = "DELETE FROM " + SIGNS_TABLE + " WHERE world_id = ? AND x = ? AND y = ? AND z = ?";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, worldId);
+            stmt.setInt(2, x);
+            stmt.setInt(3, y);
+            stmt.setInt(4, z);
+            return stmt.executeUpdate() > 0;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to delete sign at {} ({},{},{}): {}",
+                    worldId, x, y, z, ex.getMessage());
             return false;
         }
     }

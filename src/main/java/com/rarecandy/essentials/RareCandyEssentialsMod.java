@@ -5,13 +5,17 @@ import com.rarecandy.essentials.command.CommandRegistrar;
 import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.config.TextFileStore;
+import com.rarecandy.essentials.config.WorthConfig;
 import com.rarecandy.essentials.listener.ChatAndActivityListener;
+import com.rarecandy.essentials.listener.EconomyAndSignListener;
 import com.rarecandy.essentials.listener.ModerationListener;
 import com.rarecandy.essentials.listener.PlayerLifecycleListener;
 import com.rarecandy.essentials.listener.UtilityListener;
 import com.rarecandy.essentials.listener.WorldAndDeathListener;
 import com.rarecandy.essentials.service.AfkService;
 import com.rarecandy.essentials.service.DeathAndRespawnService;
+import com.rarecandy.essentials.service.EconomyService;
+import com.rarecandy.essentials.service.EssentialsSignService;
 import com.rarecandy.essentials.service.HomeService;
 import com.rarecandy.essentials.service.IgnoreService;
 import com.rarecandy.essentials.service.JailService;
@@ -49,7 +53,7 @@ import java.nio.file.Path;
 public class RareCandyEssentialsMod {
 
     public static final String MOD_ID = "rarecandyessentials";
-    public static final String VERSION = "0.6.0-alpha.1";
+    public static final String VERSION = "0.7.0-alpha.1";
     private static final Logger LOGGER = LogUtils.getLogger();
 
     public RareCandyEssentialsMod(IEventBus modEventBus) {
@@ -64,6 +68,7 @@ public class RareCandyEssentialsMod {
         NeoForge.EVENT_BUS.register(new ModerationListener());
         NeoForge.EVENT_BUS.register(new UtilityListener());
         NeoForge.EVENT_BUS.register(new WorldAndDeathListener());
+        NeoForge.EVENT_BUS.register(new EconomyAndSignListener());
         AfkService.setVanishChecker(VanishService::isVanished);
     }
 
@@ -72,6 +77,7 @@ public class RareCandyEssentialsMod {
         EssentialsConfig.load(configRoot);
         LocaleConfig.load(configRoot);
         TextFileStore.load(configRoot);
+        WorthConfig.load(configRoot);
         LOGGER.info("[RareCandyEssentials] Common setup complete (v{}).", VERSION);
     }
 
@@ -84,6 +90,7 @@ public class RareCandyEssentialsMod {
         EssentialsConfig.load(configRoot);
         LocaleConfig.load(configRoot);
         TextFileStore.load(configRoot);
+        WorthConfig.load(configRoot);
 
         if (!DatabaseManager.isInitialized()) {
             DatabaseManager.initStandalone(configRoot.resolve("rarecandyapi"));
@@ -94,8 +101,9 @@ public class RareCandyEssentialsMod {
             int warpCount = WarpService.reloadFromDatabase();
             int jailCount = JailService.reloadFromDatabase();
             int kitCount = KitService.reloadFromDatabase();
-            LOGGER.info("[RareCandyEssentials] Database ready ({}), loaded {} spawn(s), {} warp(s), {} jail(s), and {} kit(s).",
-                    EssentialsDatabase.getBackendName(), spawnCount, warpCount, jailCount, kitCount);
+            int signCount = EssentialsSignService.reloadFromDatabase();
+            LOGGER.info("[RareCandyEssentials] Database ready ({}), loaded {} spawn(s), {} warp(s), {} jail(s), {} kit(s), and {} sign(s).",
+                    EssentialsDatabase.getBackendName(), spawnCount, warpCount, jailCount, kitCount, signCount);
         } else {
             LOGGER.warn("[RareCandyEssentials] Running without active database persistence.");
         }
@@ -142,5 +150,7 @@ public class RareCandyEssentialsMod {
         WorkstationAndMiscService.clearAll();
         WorldTimeWeatherService.clearAll();
         DeathAndRespawnService.clearAll();
+        EconomyService.clearAll();
+        EssentialsSignService.clearAll();
     }
 }

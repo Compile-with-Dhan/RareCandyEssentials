@@ -7,6 +7,8 @@ import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.service.AfkService;
 import com.rarecandy.essentials.service.DeathAndRespawnService;
+import com.rarecandy.essentials.service.EconomyService;
+import com.rarecandy.essentials.service.EssentialsSignService;
 import com.rarecandy.essentials.service.HomeService;
 import com.rarecandy.essentials.service.IgnoreService;
 import com.rarecandy.essentials.service.JailService;
@@ -72,6 +74,9 @@ public final class PlayerLifecycleListener {
         }
         if (config.isModuleEnabled("utility")) {
             PlayerUtilityService.loadPlayerOnJoin(player);
+        }
+        if (config.isModuleEnabled("economy")) {
+            EconomyService.loadPlayerOnJoin(uuid);
         }
         if (config.isModuleEnabled("afk")) {
             AfkService.initPlayer(uuid, joinLocation.worldId(), joinLocation.x(), joinLocation.y(), joinLocation.z(), nowMs);
@@ -152,6 +157,8 @@ public final class PlayerLifecycleListener {
         WorkstationAndMiscService.unloadPlayer(uuid);
         WorldTimeWeatherService.unloadPlayer(uuid);
         DeathAndRespawnService.unloadPlayer(uuid);
+        EconomyService.unloadPlayer(uuid);
+        EssentialsSignService.unloadPlayer(uuid);
     }
 
     @SubscribeEvent

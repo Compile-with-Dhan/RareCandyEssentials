@@ -4,7 +4,7 @@ Server-side EssentialsX-parity utility mod for Minecraft 1.21.1, NeoForge 21.1.2
 
 Mod ID: `rarecandyessentials`
 Base package: `com.rarecandy.essentials`
-Current phase: Phase 0, Phase 1, Phase 2, Phase 3, Phase 4, Phase 5, and Phase 6 complete (`0.6.0-alpha.1`)
+Current phase: Phase 0, Phase 1, Phase 2, Phase 3, Phase 4, Phase 5, Phase 6, and Phase 7 complete (`0.7.0-alpha.1`)
 
 ## 1. Coexistence Boundaries
 
@@ -75,13 +75,13 @@ Current phase: Phase 0, Phase 1, Phase 2, Phase 3, Phase 4, Phase 5, and Phase 6
 - Services: `WorldTimeWeatherService` (world time/weather + `/ptime` relative/`@fixed` & `/pweather` personal packet overrides with 20-tick resync), `EntityControlService` (Pixelmon/named/tamed/leashed/display/hologram/raid-tag safe filtering, spawners, trees, ice/snow, zero-grief fun projectiles), `DiagnosticsAndWorldService` (`/gc`, `/itemdb`, `/worlds`, `/world` incl. `pixelmon:ultra_space`), and `DeathAndRespawnService` (`keepinv`/`keepxp` snapshots with consume-once restoration + `respawnPriority`).
 - Commands: `/etime`, `/day`, `/night`, `/eweather`, `/sun`, `/rain`, `/thunder`, `/ptime`, `/pweather`, `/ekill`, `/killall`, `/butcher`, `/remove`, `/spawnmob`, `/lightning` (`/smite`, `/thor`), `/fireball`, `/nuke`, `/antioch`, `/kittycannon`, `/beezooka`, `/spawner`, `/tree`, `/bigtree`, `/ice`, `/snow`, `/gc` (`/lag`, `/mem`), `/itemdb`, `/worlds`, `/world` (vanilla roots preserved unless `overrideVanillaWorld=true`).
 
-### Phase 7 - World Management and Economy Parity (Planned)
+### Phase 7 - Economy Player Suite, Worth/Sell, Command Costs, and 15-Type Signs (Complete)
 
-- `/time`, `/day`, `/night`, `/weather`, `/sun`, `/rain`, `/thunder`, `/pweather`, `/ptime`.
-- `/give`, `/i`, `/enchant`, `/xp`, `/spawner`, `/killall`, `/butcher`, `/gc` (`/tps`, `/lag`, `/mem`), `/restart` countdown.
-- Economy parity wrappers backed strictly by `RareCandyAPI` `EconomyHelper`: `/balance` (`/bal`), `/pay`, `/paytoggle`, `/baltop`, `/worth`, `/sell`.
-- Root `/eco` remains disabled when `respectEcoBridge: true` and `enableRootEcoCommands: false`.
-- Proposed `RareCandyAPI` additions: Evaluate `EconomyProvider.getTopBalances` if `/baltop` needs provider-agnostic leaderboards.
+- Built on `RareCandyAPI 2.2.6` (no API bump required; offline UUID `EconomyHelper` methods already present).
+- ANSI SQL migrations v14 (`rce_user_economy`) and v15 (`rce_signs`).
+- `WorthConfig` (`config/rarecandyessentials/worth.json`) with corrupt backups and live `/setworth` edits.
+- Services & UI: `EconomyService` (strictly delegates to `EconomyHelper`, async cached `/baltop`, transactional `/pay` with refund & two-step confirm, command costs), `WorthAndSellService` (custom-component protection), `SellChestGui` (4-row sell-on-close returning unsellable items cleanly), `SignLineParser` (15 types), and `EssentialsSignService` (pure server-side waxing, anti-forgery, break/explosion protection).
+- Commands: `/balance` (`/bal`, `/money`), `/balancetop` (`/baltop`), `/pay`, `/paytoggle`, `/payconfirmtoggle`, `/worth`, `/setworth`, `/sell`, `/sellgui` (`respectEcoBridge=true`, `/eco` remains owned by `RareCandyEcoBridge`).
 
 ### Phase 8 - Signs, Powertools, Jails, and Final Polish (Planned)
 

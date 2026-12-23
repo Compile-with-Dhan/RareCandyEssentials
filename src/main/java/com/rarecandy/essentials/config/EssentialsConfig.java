@@ -49,6 +49,11 @@ public final class EssentialsConfig {
             "helpop", "ac", "rules", "motd", "ehelp"
     );
 
+    public static final List<String> DEFAULT_ENABLED_SIGNS = List.of(
+            "buy", "sell", "balance", "free", "disposal", "kit", "warp",
+            "heal", "repair", "time", "weather", "gamemode", "enchant", "mail", "spawnmob"
+    );
+
     private static final AtomicReference<ConfigSnapshot> SNAPSHOT = new AtomicReference<>(ConfigSnapshot.defaults());
 
     private EssentialsConfig() {
@@ -108,8 +113,8 @@ public final class EssentialsConfig {
         map.put("kits", true);
         map.put("utility", true);
         map.put("world", true);
-        map.put("economy", false);
-        map.put("signs", false);
+        map.put("economy", true);
+        map.put("signs", true);
         return map;
     }
 
@@ -217,6 +222,24 @@ public final class EssentialsConfig {
         public Boolean keepInvPermissionEnabled;
         public Boolean keepXpPermissionEnabled;
         public String respawnPriority;
+        public String defaultCurrency;
+        public String minPayAmount;
+        public String maxPayAmount;
+        public Integer payCooldownSeconds;
+        public String payConfirmThreshold;
+        public Boolean allowOfflinePay;
+        public Integer baltopCacheSeconds;
+        public Integer baltopEntriesPerPage;
+        public Boolean baltopExcludeZeroBalances;
+        public Boolean baltopRespectVanish;
+        public Boolean sellProtectCustomItems;
+        public Boolean sellGuiEnabled;
+        public Boolean commandCostsEnabled;
+        public Map<String, String> commandCosts;
+        public List<String> enabledSigns;
+        public Long signUseCooldownMillis;
+        public Boolean signProtectFromExplosions;
+        public Boolean signRequireSneakToBreak;
 
         public static RawConfig defaults() {
             return fromSnapshot(ConfigSnapshot.defaults());
@@ -327,6 +350,24 @@ public final class EssentialsConfig {
             raw.keepInvPermissionEnabled = s.keepInvPermissionEnabled();
             raw.keepXpPermissionEnabled = s.keepXpPermissionEnabled();
             raw.respawnPriority = s.respawnPriority();
+            raw.defaultCurrency = s.defaultCurrency();
+            raw.minPayAmount = s.minPayAmount();
+            raw.maxPayAmount = s.maxPayAmount();
+            raw.payCooldownSeconds = s.payCooldownSeconds();
+            raw.payConfirmThreshold = s.payConfirmThreshold();
+            raw.allowOfflinePay = s.allowOfflinePay();
+            raw.baltopCacheSeconds = s.baltopCacheSeconds();
+            raw.baltopEntriesPerPage = s.baltopEntriesPerPage();
+            raw.baltopExcludeZeroBalances = s.baltopExcludeZeroBalances();
+            raw.baltopRespectVanish = s.baltopRespectVanish();
+            raw.sellProtectCustomItems = s.sellProtectCustomItems();
+            raw.sellGuiEnabled = s.sellGuiEnabled();
+            raw.commandCostsEnabled = s.commandCostsEnabled();
+            raw.commandCosts = new LinkedHashMap<>(s.commandCosts());
+            raw.enabledSigns = new ArrayList<>(s.enabledSigns());
+            raw.signUseCooldownMillis = s.signUseCooldownMillis();
+            raw.signProtectFromExplosions = s.signProtectFromExplosions();
+            raw.signRequireSneakToBreak = s.signRequireSneakToBreak();
             return raw;
         }
     }
@@ -434,7 +475,25 @@ public final class EssentialsConfig {
             int iceSnowMaxRadius,
             boolean keepInvPermissionEnabled,
             boolean keepXpPermissionEnabled,
-            String respawnPriority
+            String respawnPriority,
+            String defaultCurrency,
+            String minPayAmount,
+            String maxPayAmount,
+            int payCooldownSeconds,
+            String payConfirmThreshold,
+            boolean allowOfflinePay,
+            int baltopCacheSeconds,
+            int baltopEntriesPerPage,
+            boolean baltopExcludeZeroBalances,
+            boolean baltopRespectVanish,
+            boolean sellProtectCustomItems,
+            boolean sellGuiEnabled,
+            boolean commandCostsEnabled,
+            Map<String, String> commandCosts,
+            List<String> enabledSigns,
+            long signUseCooldownMillis,
+            boolean signProtectFromExplosions,
+            boolean signRequireSneakToBreak
     ) {
         public ConfigSnapshot {
             Map<String, Boolean> normalized = defaultModules();
@@ -506,6 +565,16 @@ public final class EssentialsConfig {
             maxSpawnMobCount = Math.max(1, Math.min(100, maxSpawnMobCount));
             iceSnowMaxRadius = Math.max(1, Math.min(64, iceSnowMaxRadius));
             respawnPriority = normalizeRespawnPriority(respawnPriority);
+            defaultCurrency = nonBlank(defaultCurrency, "dollars");
+            minPayAmount = nonBlank(minPayAmount, "0.01");
+            maxPayAmount = nonBlank(maxPayAmount, "1000000000");
+            payCooldownSeconds = Math.max(0, Math.min(3600, payCooldownSeconds));
+            payConfirmThreshold = nonBlank(payConfirmThreshold, "10000");
+            baltopCacheSeconds = Math.max(5, Math.min(3600, baltopCacheSeconds));
+            baltopEntriesPerPage = Math.max(1, Math.min(25, baltopEntriesPerPage));
+            commandCosts = normalizeStringMap(commandCosts);
+            enabledSigns = normalizeList(enabledSigns, DEFAULT_ENABLED_SIGNS);
+            signUseCooldownMillis = Math.max(0L, Math.min(10_000L, signUseCooldownMillis));
         }
 
         public static ConfigSnapshot defaults() {
@@ -568,7 +637,25 @@ public final class EssentialsConfig {
                     16,
                     true,
                     true,
-                    "BED_THEN_SPAWN"
+                    "BED_THEN_SPAWN",
+                    "dollars",
+                    "0.01",
+                    "1000000000",
+                    3,
+                    "10000",
+                    true,
+                    60,
+                    10,
+                    true,
+                    false,
+                    true,
+                    true,
+                    false,
+                    Map.of(),
+                    DEFAULT_ENABLED_SIGNS,
+                    500L,
+                    true,
+                    true
             );
         }
 
@@ -680,7 +767,25 @@ public final class EssentialsConfig {
                     raw.iceSnowMaxRadius != null ? raw.iceSnowMaxRadius : d.iceSnowMaxRadius,
                     raw.keepInvPermissionEnabled != null ? raw.keepInvPermissionEnabled : d.keepInvPermissionEnabled,
                     raw.keepXpPermissionEnabled != null ? raw.keepXpPermissionEnabled : d.keepXpPermissionEnabled,
-                    raw.respawnPriority != null ? raw.respawnPriority : d.respawnPriority
+                    raw.respawnPriority != null ? raw.respawnPriority : d.respawnPriority,
+                    raw.defaultCurrency != null ? raw.defaultCurrency : d.defaultCurrency,
+                    raw.minPayAmount != null ? raw.minPayAmount : d.minPayAmount,
+                    raw.maxPayAmount != null ? raw.maxPayAmount : d.maxPayAmount,
+                    raw.payCooldownSeconds != null ? raw.payCooldownSeconds : d.payCooldownSeconds,
+                    raw.payConfirmThreshold != null ? raw.payConfirmThreshold : d.payConfirmThreshold,
+                    raw.allowOfflinePay != null ? raw.allowOfflinePay : d.allowOfflinePay,
+                    raw.baltopCacheSeconds != null ? raw.baltopCacheSeconds : d.baltopCacheSeconds,
+                    raw.baltopEntriesPerPage != null ? raw.baltopEntriesPerPage : d.baltopEntriesPerPage,
+                    raw.baltopExcludeZeroBalances != null ? raw.baltopExcludeZeroBalances : d.baltopExcludeZeroBalances,
+                    raw.baltopRespectVanish != null ? raw.baltopRespectVanish : d.baltopRespectVanish,
+                    raw.sellProtectCustomItems != null ? raw.sellProtectCustomItems : d.sellProtectCustomItems,
+                    raw.sellGuiEnabled != null ? raw.sellGuiEnabled : d.sellGuiEnabled,
+                    raw.commandCostsEnabled != null ? raw.commandCostsEnabled : d.commandCostsEnabled,
+                    raw.commandCosts != null ? raw.commandCosts : d.commandCosts,
+                    raw.enabledSigns != null ? raw.enabledSigns : d.enabledSigns,
+                    raw.signUseCooldownMillis != null ? raw.signUseCooldownMillis : d.signUseCooldownMillis,
+                    raw.signProtectFromExplosions != null ? raw.signProtectFromExplosions : d.signProtectFromExplosions,
+                    raw.signRequireSneakToBreak != null ? raw.signRequireSneakToBreak : d.signRequireSneakToBreak
             );
         }
 
@@ -726,7 +831,12 @@ public final class EssentialsConfig {
                     overrideVanillaWorld, protectPixelmonOnKillAll, protectNamedEntitiesOnKillAll,
                     protectTamedAndLeashedOnKillAll, protectDisplayAndHologramsOnKillAll,
                     maxKillAllRadius, maxSpawnMobCount, funCommandsBreakBlocks, iceSnowMaxRadius,
-                    keepInvPermissionEnabled, keepXpPermissionEnabled, respawnPriority
+                    keepInvPermissionEnabled, keepXpPermissionEnabled, respawnPriority,
+                    defaultCurrency, minPayAmount, maxPayAmount, payCooldownSeconds, payConfirmThreshold,
+                    allowOfflinePay, baltopCacheSeconds, baltopEntriesPerPage, baltopExcludeZeroBalances,
+                    baltopRespectVanish, sellProtectCustomItems, sellGuiEnabled, commandCostsEnabled,
+                    commandCosts, enabledSigns, signUseCooldownMillis, signProtectFromExplosions,
+                    signRequireSneakToBreak
             );
         }
 
@@ -758,7 +868,12 @@ public final class EssentialsConfig {
                     overrideVanillaWorld, protectPixelmonOnKillAll, protectNamedEntitiesOnKillAll,
                     protectTamedAndLeashedOnKillAll, protectDisplayAndHologramsOnKillAll,
                     maxKillAllRadius, maxSpawnMobCount, funCommandsBreakBlocks, iceSnowMaxRadius,
-                    keepInvPermissionEnabled, keepXpPermissionEnabled, respawnPriority
+                    keepInvPermissionEnabled, keepXpPermissionEnabled, respawnPriority,
+                    defaultCurrency, minPayAmount, maxPayAmount, payCooldownSeconds, payConfirmThreshold,
+                    allowOfflinePay, baltopCacheSeconds, baltopEntriesPerPage, baltopExcludeZeroBalances,
+                    baltopRespectVanish, sellProtectCustomItems, sellGuiEnabled, commandCostsEnabled,
+                    commandCosts, enabledSigns, signUseCooldownMillis, signProtectFromExplosions,
+                    signRequireSneakToBreak
             );
         }
 
@@ -796,6 +911,18 @@ public final class EssentialsConfig {
                 case "BED_THEN_SPAWN", "SPAWN_ALWAYS", "VANILLA" -> upper;
                 default -> "BED_THEN_SPAWN";
             };
+        }
+
+        private static Map<String, String> normalizeStringMap(Map<String, String> input) {
+            Map<String, String> clean = new LinkedHashMap<>();
+            if (input != null) {
+                for (Map.Entry<String, String> entry : input.entrySet()) {
+                    if (entry.getKey() != null && !entry.getKey().isBlank() && entry.getValue() != null && !entry.getValue().isBlank()) {
+                        clean.put(entry.getKey().trim().toLowerCase(Locale.ROOT), entry.getValue().trim());
+                    }
+                }
+            }
+            return Collections.unmodifiableMap(clean);
         }
     }
 }

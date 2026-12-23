@@ -39,7 +39,13 @@ class EssentialsConfigAndLocaleTest {
         assertTrue(config.isModuleEnabled("kits"));
         assertTrue(config.isModuleEnabled("utility"));
         assertTrue(config.isModuleEnabled("world"));
-        assertFalse(config.isModuleEnabled("economy"));
+        assertTrue(config.isModuleEnabled("economy"));
+        assertTrue(config.isModuleEnabled("signs"));
+        assertEquals("dollars", config.defaultCurrency());
+        assertEquals(60, config.baltopCacheSeconds());
+        assertEquals(15, config.enabledSigns().size());
+        assertTrue(config.sellProtectCustomItems());
+        assertTrue(config.signRequireSneakToBreak());
         assertFalse(config.overrideVanillaWorld());
         assertTrue(config.protectPixelmonOnKillAll());
         assertFalse(config.funCommandsBreakBlocks());
@@ -104,6 +110,8 @@ class EssentialsConfigAndLocaleTest {
         assertTrue(config.isModuleEnabled("kits"));
         assertTrue(config.isModuleEnabled("utility"));
         assertTrue(config.isModuleEnabled("world"));
+        assertTrue(config.isModuleEnabled("economy"));
+        assertTrue(config.isModuleEnabled("signs"));
         assertFalse(config.overrideVanillaModeration());
         assertFalse(config.overrideVanillaUtility());
         assertFalse(config.overrideVanillaWorld());

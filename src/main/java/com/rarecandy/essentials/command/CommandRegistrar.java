@@ -151,7 +151,16 @@ public final class CommandRegistrar {
             new HelpEntry("world", EssentialsPermissions.CMD_GC, "/gc (/lag|/mem)", "Show TPS, MSPT, memory, and chunks."),
             new HelpEntry("world", EssentialsPermissions.CMD_ITEMDB, "/itemdb [item]", "Inspect item ID and metadata."),
             new HelpEntry("world", EssentialsPermissions.CMD_WORLDS, "/worlds", "List loaded dimensions."),
-            new HelpEntry("world", EssentialsPermissions.CMD_WORLD, "/world <dimension> [player]", "Teleport to a dimension.")
+            new HelpEntry("world", EssentialsPermissions.CMD_WORLD, "/world <dimension> [player]", "Teleport to a dimension."),
+            new HelpEntry("economy", EssentialsPermissions.CMD_BALANCE, "/balance (/bal|/money) [player] [currency]", "Check your or another player's balance."),
+            new HelpEntry("economy", EssentialsPermissions.CMD_BALANCETOP, "/balancetop (/baltop) [page] [currency]", "View richest players leaderboard."),
+            new HelpEntry("economy", EssentialsPermissions.CMD_PAY, "/pay <player> <amount> [currency]", "Send money to another player."),
+            new HelpEntry("economy", EssentialsPermissions.CMD_PAYTOGGLE, "/paytoggle", "Toggle incoming payments."),
+            new HelpEntry("economy", EssentialsPermissions.CMD_PAYCONFIRMTOGGLE, "/payconfirmtoggle", "Toggle large payment confirmation."),
+            new HelpEntry("economy", EssentialsPermissions.CMD_WORTH, "/worth [hand|item] [amount]", "Check item worth."),
+            new HelpEntry("economy", EssentialsPermissions.CMD_SETWORTH, "/setworth <hand|item> <price|remove>", "Configure item worth price."),
+            new HelpEntry("economy", EssentialsPermissions.CMD_SELL, "/sell <hand|all|blocks|item> [amount]", "Sell plain items for money."),
+            new HelpEntry("economy", EssentialsPermissions.CMD_SELLGUI, "/sellgui", "Open sell chest menu.")
     );
 
     private CommandRegistrar() {
@@ -205,6 +214,10 @@ public final class CommandRegistrar {
             WorldTimeWeatherCommands.register(dispatcher);
             EntityControlCommands.register(dispatcher);
             DiagnosticsAndWorldCommands.register(dispatcher);
+        }
+        if (config.isModuleEnabled("economy")) {
+            EconomyCommands.register(dispatcher);
+            WorthAndSellCommands.register(dispatcher);
         }
     }
 

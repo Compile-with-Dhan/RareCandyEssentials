@@ -231,6 +231,22 @@ public final class EssentialsPermissions {
     public static final String KEEPINV = "rarecandyessentials.keepinv";
     public static final String KEEPXP = "rarecandyessentials.keepxp";
 
+    public static final String CMD_BALANCE = "rarecandyessentials.balance";
+    public static final String CMD_BALANCE_OTHERS = "rarecandyessentials.balance.others";
+    public static final String CMD_BALANCETOP = "rarecandyessentials.balancetop";
+    public static final String CMD_PAY = "rarecandyessentials.pay";
+    public static final String CMD_PAYTOGGLE = "rarecandyessentials.paytoggle";
+    public static final String PAYTOGGLE_BYPASS = "rarecandyessentials.paytoggle.bypass";
+    public static final String CMD_PAYCONFIRMTOGGLE = "rarecandyessentials.payconfirmtoggle";
+    public static final String CMD_WORTH = "rarecandyessentials.worth";
+    public static final String CMD_SETWORTH = "rarecandyessentials.command.setworth";
+    public static final String CMD_SELL = "rarecandyessentials.sell";
+    public static final String CMD_SELLGUI = "rarecandyessentials.sellgui";
+    public static final String COMMANDCOST_BYPASS = "rarecandyessentials.commandcost.bypass";
+    public static final String SIGN_CREATE_PREFIX = "rarecandyessentials.signs.create.";
+    public static final String SIGN_USE_PREFIX = "rarecandyessentials.signs.use.";
+    public static final String SIGN_BREAK_PREFIX = "rarecandyessentials.signs.break.";
+
     private static final Map<String, Integer> FALLBACK_LEVELS = Map.ofEntries(
             Map.entry(CMD_SPAWN, OP_PLAYER),
             Map.entry(CMD_MOTD, OP_PLAYER),
@@ -430,7 +446,19 @@ public final class EssentialsPermissions {
             Map.entry(CMD_WORLD_OTHERS, OP_ADMIN),
             Map.entry(CMD_WORLDS, OP_ADMIN),
             Map.entry(KEEPINV, OP_ADMIN),
-            Map.entry(KEEPXP, OP_ADMIN)
+            Map.entry(KEEPXP, OP_ADMIN),
+            Map.entry(CMD_BALANCE, OP_PLAYER),
+            Map.entry(CMD_BALANCETOP, OP_PLAYER),
+            Map.entry(CMD_PAY, OP_PLAYER),
+            Map.entry(CMD_PAYTOGGLE, OP_PLAYER),
+            Map.entry(CMD_PAYCONFIRMTOGGLE, OP_PLAYER),
+            Map.entry(CMD_WORTH, OP_PLAYER),
+            Map.entry(CMD_SELL, OP_PLAYER),
+            Map.entry(CMD_SELLGUI, OP_PLAYER),
+            Map.entry(CMD_BALANCE_OTHERS, OP_ADMIN),
+            Map.entry(PAYTOGGLE_BYPASS, OP_ADMIN),
+            Map.entry(CMD_SETWORTH, OP_ADMIN),
+            Map.entry(COMMANDCOST_BYPASS, OP_ADMIN)
     );
 
     private EssentialsPermissions() {
@@ -482,6 +510,32 @@ public final class EssentialsPermissions {
             return true;
         }
         return PermissionHelper.hasPermission(player, KIT_NODE_PREFIX + kitName, OP_PLAYER);
+    }
+
+    public static boolean canCreateSign(ServerPlayer player, String signType) {
+        return player != null && PermissionHelper.hasPermission(player, SIGN_CREATE_PREFIX + signType, OP_ADMIN);
+    }
+
+    public static boolean canBreakSign(ServerPlayer player, String signType) {
+        return player != null && PermissionHelper.hasPermission(player, SIGN_BREAK_PREFIX + signType, OP_ADMIN);
+    }
+
+    public static boolean canUseSign(ServerPlayer player, String signType) {
+        if (player == null || signType == null) {
+            return false;
+        }
+        int fallback = isAdminSignType(signType) ? OP_ADMIN : OP_PLAYER;
+        return PermissionHelper.hasPermission(player, SIGN_USE_PREFIX + signType, fallback);
+    }
+
+    public static boolean isAdminSignType(String signType) {
+        if (signType == null) {
+            return true;
+        }
+        return switch (signType) {
+            case "time", "weather", "gamemode", "enchant", "spawnmob" -> true;
+            default -> false;
+        };
     }
 
     public static boolean has(CommandSourceStack source, String node) {

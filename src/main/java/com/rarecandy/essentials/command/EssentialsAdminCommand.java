@@ -8,7 +8,9 @@ import com.rarecandy.essentials.RareCandyEssentialsMod;
 import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.config.TextFileStore;
+import com.rarecandy.essentials.config.WorthConfig;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
+import com.rarecandy.essentials.service.EssentialsSignService;
 import com.rarecandy.essentials.service.JailService;
 import com.rarecandy.essentials.service.KitService;
 import com.rarecandy.essentials.service.PunishmentService;
@@ -105,6 +107,8 @@ public final class EssentialsAdminCommand {
         CommandHelper.sendSuccess(source, "&7Loaded Spawns: &f" + SpawnService.size());
         CommandHelper.sendSuccess(source, "&7Loaded Warps: &f" + WarpService.size());
         CommandHelper.sendSuccess(source, "&7Loaded Kits: &f" + KitService.snapshotKits().size());
+        CommandHelper.sendSuccess(source, "&7Worth Entries: &f" + WorthConfig.get().prices().size()
+                + " &7| Registered Signs: &f" + EssentialsSignService.size());
         CommandHelper.sendSuccess(source, "&7Moderation: &fmutes=" + PunishmentService.getActiveMuteCount()
                 + ", jails=" + JailService.getActiveJailCount()
                 + ", vanished=" + VanishService.getVanishedCount());
@@ -146,11 +150,19 @@ public final class EssentialsAdminCommand {
         }
 
         try {
+            WorthConfig.load(configRoot);
+        } catch (Exception ex) {
+            issues.add("worth.json");
+            LOGGER.error("[RareCandyEssentials] Failed to reload worth.json: {}", ex.getMessage(), ex);
+        }
+
+        try {
             if (DatabaseManager.isAvailable()) {
                 spawns = SpawnService.reloadFromDatabase();
                 warps = WarpService.reloadFromDatabase();
                 JailService.reloadFromDatabase();
                 KitService.reloadFromDatabase();
+                EssentialsSignService.reloadFromDatabase();
             } else {
                 spawns = SpawnService.size();
                 warps = WarpService.size();

@@ -383,5 +383,52 @@
   - Expected Pass: With perms, zero drops spawn on ground and exact inventory/armor/offhand/XP restore with no duplication; without perms, items drop normally; End portal bypasses spawn override.
   - Fail Trigger: Duplicated items, lost armor/offhand, or End portal stuck at spawn.
 
-### Phase 7 - Signs, Powertools, Jails, and Final Polish (Pending)
-- Placeholder for sign actions, `/jail`, `/powertool`, EssentialsX importer, and full MySQL/LuckPerms regression tests.
+### Phase 7 - Economy Player Suite, Worth/Sell, Command Costs, and 15-Type Signs (`0.7.0-alpha.1`)
+
+- [ ] **P7-01 RareCandyEcoBridge Coexistence**
+  - Setup: Run server with `RareCandyEcoBridge 1.2.0` + `RareCandyEssentials 0.7.0-alpha.1` and default `respectEcoBridge: true`, `enableRootEcoCommands: false`.
+  - How to Test: Run `/eco balance <player>` and `/ecobridge status`; run `/bal` and `/ess info`.
+  - Expected Pass: `/eco` stays owned by `RareCandyEcoBridge`; `/bal` displays the exact same bridged currency balance.
+  - Fail Trigger: Command conflict on `/eco` or mismatched currency balance.
+
+- [ ] **P7-02 Balance, Baltop Async Cache, and Offline Balance**
+  - Setup: Multiple known players in `rce_users` with varied balances (including zero).
+  - How to Test: Run `/bal`, `/bal <offlinePlayer>` as OP, and `/baltop 1`.
+  - Expected Pass: Offline balance resolves cleanly via UUID; `/baltop` runs off-thread, excludes zero balances when configured, prints total wealth + viewer rank, and caches for `baltopCacheSeconds`.
+  - Fail Trigger: Main-thread stall on `/baltop` or zero balances listed when excluded.
+
+- [ ] **P7-03 Transactional `/pay`, `/paytoggle`, `/payconfirmtoggle`, and Ignore Blocking**
+  - Setup: Two players A and B (and OP).
+  - How to Test: Test `/pay B 1.5k`, `/pay B -5`, `/pay A 10`, `/paytoggle` on B then `/pay B 10`, `/ignore A` on B then `/pay A->B`, `/payconfirmtoggle` on A then `/pay B 15000` twice within 30s.
+  - Expected Pass: Valid shorthand payments transfer atomically with Pixelmon/Impactor sync; invalid/self/ignored/toggled payments blocked; large payments prompt once and execute on repeat.
+  - Fail Trigger: Double-deduction, lost money on failed deposit, or self-pay allowed.
+
+- [ ] **P7-04 `/setworth`, `/worth`, `/sell`, and Custom-Component Protection**
+  - Setup: OP and player A holding 16 plain iron ingots plus 1 renamed/enchanted diamond.
+  - How to Test: Run `/worth iron_ingot 16`, `/setworth emerald 200`, `/sell all`, and `/sell hand` on the renamed diamond.
+  - Expected Pass: Plain items sell for exact `BigDecimal` payout; renamed/enchanted diamond is skipped with a protected-skipped notice; `worth.json` persists edits live.
+  - Fail Trigger: Quest/custom-component items sold or worth edit lost on reload.
+
+- [ ] **P7-05 `/sellgui` Return Safety**
+  - Setup: Player A holding plain cobblestone, an unsellable stick, and a renamed iron ingot.
+  - How to Test: Open `/sellgui`, place all three items inside, and close the menu.
+  - Expected Pass: Plain cobblestone is sold and credited; stick and renamed iron ingot return cleanly to player's inventory (or drop if full).
+  - Fail Trigger: Unsellable or protected items deleted or duplicated on close.
+
+- [ ] **P7-06 Command Costs and Bypass Permission**
+  - Setup: Set `commandCostsEnabled: true` and `commandCosts: { "heal": "500" }`; test with broke player A, wealthy player B, and OP/staff holding `commandcost.bypass`.
+  - How to Test: Run `/heal` as A, B, and staff.
+  - Expected Pass: A is blocked with insufficient funds; B is charged 500; staff bypasses free.
+  - Fail Trigger: Charge skipped for normal player or OP blocked by cost.
+
+- [ ] **P7-07 Essentials 15-Type Signs Activation, Waxing, Anti-Forgery, and Use**
+  - Setup: OP (`signs.create.*`) and non-OP A.
+  - How to Test: Place signs `[Buy]` / `16` / `diamond` / `500`, `[Sell]` / `16` / `iron_ingot` / ``, `[Kit]` / `starter`, `[Warp]` / `spawn`, `[Heal]`, `[Repair]` / `hand`, `[Disposal]`, `[Balance]`, `[Free]` / `stone`. Right-click as OP to activate; have A place an identical `[Buy]` sign and try activating it; have A use OP's activated signs.
+  - Expected Pass: OP signs format Line 1 in bold dark blue, wax cleanly (`isWaxed == true`), persist across restarts in `rce_signs`, and execute actions; A cannot forge/activate unregistered signs.
+  - Fail Trigger: Non-OP activates fake `[Buy]` sign or players edit activated sign text.
+
+- [ ] **P7-08 Sign Break and Explosion Protection**
+  - Setup: Activated `[Buy]` sign attached to a block; OP and non-OP A.
+  - How to Test: Have A try breaking the sign; have OP try breaking without sneaking; ignite TNT next to the sign and its supporting wall block; have OP sneak-break the sign.
+  - Expected Pass: Non-OP break, standing OP break (when `signRequireSneakToBreak: true`), and TNT explosions preserve the sign and wall block; sneak-break by OP removes sign from `rce_signs`.
+  - Fail Trigger: TNT destroys protected sign or stale record stays in `rce_signs`.
