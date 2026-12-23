@@ -1,0 +1,108 @@
+# RareCandyEssentials Master Roadmap
+
+Server-side EssentialsX-parity utility mod for Minecraft 1.21.1, NeoForge 21.1.248, Pixelmon 9.4.4, and Java 21, built on `RareCandyAPI >= 2.2.3`.
+
+Mod ID: `rarecandyessentials`
+Base package: `com.rarecandy.essentials`
+Current phase: Phase 0 and Phase 1 complete (`0.1.0-alpha.1`)
+
+## 1. Coexistence Boundaries
+
+| External Mod | Overlap Area | RareCandyEssentials Strategy |
+| --- | --- | --- |
+| `RareCandyEcoBridge` (`rc_ecobridge`) | `/eco`, `/ecobridge`, Pixelmon-Impactor currency bridge | `respectEcoBridge: true` and `enableRootEcoCommands: false` by default so `/eco` and `/ecobridge` stay owned by `RareCandyEcoBridge`. Phase 7 economy commands delegate to `RareCandyAPI` `EconomyHelper`. |
+| `FlectonePulse` | Chat formatting, join/quit broadcasts, AFK, nicknames | Toggleable `chat` and `afk` modules default off until configured. When migrating off `FlectonePulse`, enable `chat` and `afk` after disabling overlapping handlers. |
+| `FTB Essentials` | `/spawn`, `/home`, `/warp`, `/tpa`, `/back`, `/rtp`, moderation, utilities | Phases 1-6 replace `FTB Essentials` command by command using SQLite/MySQL via `RareCandyAPI` `DatabaseManager` and LuckPerms-compatible permissions via `PermissionHelper`. |
+| `RareCandyAPI` | Database pool, JSON config, permissions, commands, colors, scheduler, optional mod checks | Zero duplicate JDBC, HikariCP, or SLF4J jars in `META-INF/jarjar/`. All shared runtime drivers remain owned by `RareCandyAPI`. |
+
+## 2. Phase Overview
+
+### Phase 0 - Project Scaffold and Governance (Complete)
+
+- Independent Git repository inside `RareCandyEssentials/` only.
+- Gradle 8.9 wrapper, ModDevGradle `2.0.78`, Java 21, NeoForge `21.1.248`, Pixelmon `9.4.4`, `RareCandyAPI 2.2.3` via `mavenLocal()`.
+- `META-INF/neoforge.mods.toml` with required `rarecandyapi` and `pixelmon` dependencies matching the published POM.
+- `ROADMAP.md` and `Testing.md` QA playbook.
+- Headless JUnit 5 test setup with `neoForge.addModdingDependenciesTo(sourceSets.test)`.
+- Proposed `RareCandyAPI` additions: None required.
+
+### Phase 1 - Core Foundation, Spawn, First-Join, Info (Complete)
+
+- Lifecycle wiring in `RareCandyEssentialsMod` with `EventPriority.HIGH` shutdown flush before `RareCandyAPI` closes `DatabaseManager`.
+- Immutable `AtomicReference` config (`config/rarecandyessentials/config.json`) and locale (`config/rarecandyessentials/messages.json`) with corrupt backups (`*-corrupt-<epoch>.json`) and automatic default regeneration.
+- `TextFileStore` for `motd.txt`, `rules.txt`, `info.txt`, and `customtext/` pages with `{player}`, `{online}`, `{max_players}`, `{world}` placeholders via `ColorUtils`.
+- `EssentialsDatabase` managing ANSI SQL tables `rce_users` and `rce_spawns` on both SQLite and MySQL.
+- `UserData` and `UserRepository` with async login load, `ConcurrentHashMap` cache, dirty-tracked periodic/quit/shutdown flush, playtime tracking, and strict DB-error-safe first-join detection.
+- `SpawnService` with `default` and per-group spawns resolved via `PermissionHelper.getPrimaryGroup`.
+- `EssentialsPermissions` using OP 0 for player nodes and OP 2 for admin nodes.
+- Commands: `/essentials` (`/ess`) `info`, `reload`, `module list|enable|disable`, `debug on|off`; `/setspawn [group]`, `/spawn [player] [group]`; `/motd`, `/rules`, `/info`, `/ehelp [page]`.
+- Proposed `RareCandyAPI` additions: None required (reused `DatabaseManager`, `JsonConfigHelper`, `PermissionHelper`, `CommandHelper`, `ColorUtils`, `MessageUtil`, `TextBuilder`, `Scheduler`, `OptionalMods`, `WorldUtil`, `PlayerUtil`).
+
+### Phase 2 - Teleportation Core (Planned)
+
+- Safe teleport engine with warmup countdown, movement/damage cancel, cooldowns, cost hooks, and particle/sound cues.
+- `/tpa`, `/tpahere`, `/tpaccept`, `/tpdeny`, `/tpcancel`, `/tptoggle`, `/tpauto`.
+- `/tp`, `/tphere`, `/tpo`, `/tpohere`, `/tppos`, `/tpall`.
+- `/back` (last death and last teleport location persisted in `rce_users`), `/top`, `/jump`, `/thru`, `/ascend`, `/descend`.
+- `/rtp` with async chunk safety, biome/dimension whitelist, and configurable bounds.
+- Proposed `RareCandyAPI` additions: Evaluate a shared `LocationRecord` or safe-teleport helper if another sibling mod needs it.
+
+### Phase 3 - Homes and Warps (Planned)
+
+- Tables: `rce_homes` (`uuid`, `name`, location, timestamps) and `rce_warps` (`name`, location, permission, hidden flag, creator).
+- `/sethome [name]`, `/home [name]`, `/delhome <name>`, `/homes [player]`, permission-scaled home limits via `PermissionHelper.getHighestNumericPermission`.
+- `/setwarp <name>`, `/warp <name> [player]`, `/delwarp <name>`, `/warps`, per-warp permission checks (`rarecandyessentials.warp.<name>`).
+- Optional chest-GUI browser for homes/warps using `RareCandyAPI` `PageableGui`.
+- Proposed `RareCandyAPI` additions: None expected.
+
+### Phase 4 - Chat, Messaging, Mail, and AFK (Planned)
+
+- Tables: `rce_mail`, `rce_ignores`, `rce_nicknames` (or use `rce_users.nickname` + `rce_users.afk_flag`).
+- `/msg` (`/tell`, `/w`, `/pm`), `/r` (`/reply`), `/msgtoggle`, `/ignore`, `/unignore`, `/socialspy`.
+- `/nick`, `/realname`, `/broadcast` (`/bc`), `/me`, chat format channels with LuckPerms prefix/suffix via `PermissionHelper`.
+- `/mail send|read|clear|sendall` with join unread indicator.
+- `/afk` with idle timer, auto-AFK kick exemption, and AFK mention notice.
+- Proposed `RareCandyAPI` additions: Evaluate a shared `TimeUtil` duration parser/formatter (`1d2h30m`) for mail, AFK, and moderation commands.
+
+### Phase 5 - Moderation and Administration (Planned)
+
+- Tables: `rce_punishments` (history + active bans, tempbans, mutes, tempmutes, warnings, kicks) and `rce_freeze` / notes.
+- `/kick`, `/ban`, `/tempban`, `/unban`, `/banip`, `/unbanip`, `/mute`, `/tempmute`, `/unmute`, `/warn`, `/warnings`, `/history`.
+- `/vanish` (`/v`), `/invsee`, `/enderchest` (`/ec`), `/freeze`, `/whois`, `/seen`, `/alts`, `/sudo`.
+- `/clearinventory` (`/ci`), `/staffchat` (`/sc`).
+- Console/RCON safety and silent flag (`-s` / trailing boolean) on all moderation commands.
+- Proposed `RareCandyAPI` additions: Reuse `TimeUtil` from Phase 4.
+
+### Phase 6 - Kits and Player Utilities (Planned)
+
+- Tables: `rce_kits`, `rce_kit_claims` (integrated with `PersistentCooldownManager` where applicable).
+- `/kit [name]`, `/kits`, `/createkit`, `/delkit`, `/editkit`, first-join kit hook.
+- `/heal`, `/feed`, `/fly`, `/speed`, `/god`, `/gm` (`/gamemode` shortcuts), `/repair` (`/fix`), `/hat`, `/rename`, `/lore`, `/itemdb`, `/more`, `/stack`, `/trash` (`/disposal`), `/workbench` (`/craft`), `/anvil`, `/smithingtable`, `/stonecutter`, `/loom`, `/cartographytable`, `/grindstone`.
+- `/extinguish`, `/suicide`, `/burn`, `/lightning` (`/smite`), `/skull` (`/head`), `/near`, `/compass`, `/depth`, `/getpos` (`/coords`), `/ping`, `/playtime`, `/list` (`/who`).
+- Proposed `RareCandyAPI` additions: Evaluate shared item NBT/Base64 serializer in `ItemUtil` if reused across mods.
+
+### Phase 7 - World Management and Economy Parity (Planned)
+
+- `/time`, `/day`, `/night`, `/weather`, `/sun`, `/rain`, `/thunder`, `/pweather`, `/ptime`.
+- `/give`, `/i`, `/enchant`, `/xp`, `/spawner`, `/killall`, `/butcher`, `/gc` (`/tps`, `/lag`, `/mem`), `/restart` countdown.
+- Economy parity wrappers backed strictly by `RareCandyAPI` `EconomyHelper`: `/balance` (`/bal`), `/pay`, `/paytoggle`, `/baltop`, `/worth`, `/sell`.
+- Root `/eco` remains disabled when `respectEcoBridge: true` and `enableRootEcoCommands: false`.
+- Proposed `RareCandyAPI` additions: Evaluate `EconomyProvider.getTopBalances` if `/baltop` needs provider-agnostic leaderboards.
+
+### Phase 8 - Signs, Powertools, Jails, and Final Polish (Planned)
+
+- Sign actions (`[Warp]`, `[Kit]`, `[Spawn]`, `[Heal]`, `[Free]`, `[Disposal]`, `[Buy]`, `[Sell]`, `[Balance]`, `[Repair]`, `[Time]`, `[Weather]`) with permission validation and anti-dupe guards.
+- Tables: `rce_jails`, `rce_jailed_players`.
+- `/setjail`, `/deljail`, `/jails`, `/jail`, `/unjail`.
+- `/powertool` (`/pt`), `/bind`, `/seen` enrichment, EssentialsX data importer tool (optional offline CLI/command).
+- Full LuckPerms permission matrix audit, MySQL stress verification, and performance profiling.
+- Proposed `RareCandyAPI` additions: None expected.
+
+## 3. Non-Negotiable Engineering Rules
+
+- Zero inline comments in any code, config, Gradle, TOML, or snippet.
+- Pure ASCII only (no emojis, smart quotes, em dashes, or section signs).
+- Pure server-side only (zero `net.minecraft.client.*`, `@OnlyIn`, `DistExecutor`, `Minecraft.getInstance`).
+- Zero empty catch blocks; log unexpected errors via SLF4J.
+- Zero duplicate `HikariCP`, `sqlite-jdbc`, `mysql-connector-j`, or `org.slf4j` jars in `META-INF/jarjar/`.
+- Bytecode-verify all hooks, events, and commands with `javap -p -c` before writing integration code.
