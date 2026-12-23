@@ -200,6 +200,37 @@ public final class EssentialsPermissions {
     public static final String BYPASS_FEED_COOLDOWN = "rarecandyessentials.feed.cooldown.bypass";
     public static final String BYPASS_REPAIR_COOLDOWN = "rarecandyessentials.repair.cooldown.bypass";
 
+    public static final String CMD_ITEMDB = "rarecandyessentials.itemdb";
+    public static final String CMD_TIME = "rarecandyessentials.command.time";
+    public static final String CMD_WEATHER = "rarecandyessentials.command.weather";
+    public static final String CMD_PTIME = "rarecandyessentials.command.ptime";
+    public static final String CMD_PTIME_OTHERS = "rarecandyessentials.command.ptime.others";
+    public static final String CMD_PWEATHER = "rarecandyessentials.command.pweather";
+    public static final String CMD_PWEATHER_OTHERS = "rarecandyessentials.command.pweather.others";
+    public static final String CMD_KILL = "rarecandyessentials.command.kill";
+    public static final String KILL_EXEMPT = "rarecandyessentials.kill.exempt";
+    public static final String CMD_KILLALL = "rarecandyessentials.command.killall";
+    public static final String KILLALL_PIXELMON = "rarecandyessentials.killall.pixelmon";
+    public static final String CMD_BUTCHER = "rarecandyessentials.command.butcher";
+    public static final String CMD_REMOVE = "rarecandyessentials.command.remove";
+    public static final String CMD_SPAWNMOB = "rarecandyessentials.command.spawnmob";
+    public static final String CMD_LIGHTNING = "rarecandyessentials.command.lightning";
+    public static final String CMD_FIREBALL = "rarecandyessentials.command.fireball";
+    public static final String CMD_NUKE = "rarecandyessentials.command.nuke";
+    public static final String CMD_ANTIOCH = "rarecandyessentials.command.antioch";
+    public static final String CMD_KITTYCANNON = "rarecandyessentials.command.kittycannon";
+    public static final String CMD_BEEZOOKA = "rarecandyessentials.command.beezooka";
+    public static final String CMD_SPAWNER = "rarecandyessentials.command.spawner";
+    public static final String CMD_TREE = "rarecandyessentials.command.tree";
+    public static final String CMD_ICE = "rarecandyessentials.command.ice";
+    public static final String CMD_SNOW = "rarecandyessentials.command.snow";
+    public static final String CMD_GC = "rarecandyessentials.command.gc";
+    public static final String CMD_WORLD = "rarecandyessentials.world";
+    public static final String CMD_WORLD_OTHERS = "rarecandyessentials.world.others";
+    public static final String CMD_WORLDS = "rarecandyessentials.worlds";
+    public static final String KEEPINV = "rarecandyessentials.keepinv";
+    public static final String KEEPXP = "rarecandyessentials.keepxp";
+
     private static final Map<String, Integer> FALLBACK_LEVELS = Map.ofEntries(
             Map.entry(CMD_SPAWN, OP_PLAYER),
             Map.entry(CMD_MOTD, OP_PLAYER),
@@ -369,7 +400,37 @@ public final class EssentialsPermissions {
             Map.entry(CMD_UNLIMITED, OP_ADMIN),
             Map.entry(BYPASS_HEAL_COOLDOWN, OP_ADMIN),
             Map.entry(BYPASS_FEED_COOLDOWN, OP_ADMIN),
-            Map.entry(BYPASS_REPAIR_COOLDOWN, OP_ADMIN)
+            Map.entry(BYPASS_REPAIR_COOLDOWN, OP_ADMIN),
+            Map.entry(CMD_ITEMDB, OP_PLAYER),
+            Map.entry(CMD_TIME, OP_ADMIN),
+            Map.entry(CMD_WEATHER, OP_ADMIN),
+            Map.entry(CMD_PTIME, OP_ADMIN),
+            Map.entry(CMD_PTIME_OTHERS, OP_ADMIN),
+            Map.entry(CMD_PWEATHER, OP_ADMIN),
+            Map.entry(CMD_PWEATHER_OTHERS, OP_ADMIN),
+            Map.entry(CMD_KILL, OP_ADMIN),
+            Map.entry(KILL_EXEMPT, OP_ADMIN),
+            Map.entry(CMD_KILLALL, OP_ADMIN),
+            Map.entry(KILLALL_PIXELMON, OP_ADMIN),
+            Map.entry(CMD_BUTCHER, OP_ADMIN),
+            Map.entry(CMD_REMOVE, OP_ADMIN),
+            Map.entry(CMD_SPAWNMOB, OP_ADMIN),
+            Map.entry(CMD_LIGHTNING, OP_ADMIN),
+            Map.entry(CMD_FIREBALL, OP_ADMIN),
+            Map.entry(CMD_NUKE, OP_ADMIN),
+            Map.entry(CMD_ANTIOCH, OP_ADMIN),
+            Map.entry(CMD_KITTYCANNON, OP_ADMIN),
+            Map.entry(CMD_BEEZOOKA, OP_ADMIN),
+            Map.entry(CMD_SPAWNER, OP_ADMIN),
+            Map.entry(CMD_TREE, OP_ADMIN),
+            Map.entry(CMD_ICE, OP_ADMIN),
+            Map.entry(CMD_SNOW, OP_ADMIN),
+            Map.entry(CMD_GC, OP_ADMIN),
+            Map.entry(CMD_WORLD, OP_ADMIN),
+            Map.entry(CMD_WORLD_OTHERS, OP_ADMIN),
+            Map.entry(CMD_WORLDS, OP_ADMIN),
+            Map.entry(KEEPINV, OP_ADMIN),
+            Map.entry(KEEPXP, OP_ADMIN)
     );
 
     private EssentialsPermissions() {

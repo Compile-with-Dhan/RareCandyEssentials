@@ -7,9 +7,13 @@ import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.storage.EssentialsDatabase;
 import com.rarecandy.rarecandyapi.cooldown.CooldownManager;
 import com.rarecandy.rarecandyapi.scheduler.Scheduler;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.level.GameType;
+import net.neoforged.neoforge.common.NeoForgeMod;
 import org.slf4j.Logger;
 
 import java.lang.reflect.Type;
@@ -27,6 +31,8 @@ public final class PlayerUtilityService {
     private static final Type STRING_MAP_TYPE = new TypeToken<Map<String, String>>() {
     }.getType();
 
+    private static final ResourceLocation FLY_MODIFIER_ID =
+            ResourceLocation.fromNamespaceAndPath("rarecandyessentials", "fly_command");
     private static final CooldownManager<UUID> HEAL_COOLDOWNS = CooldownManager.create();
     private static final CooldownManager<UUID> FEED_COOLDOWNS = CooldownManager.create();
     private static final CooldownManager<UUID> REPAIR_COOLDOWNS = CooldownManager.create();
@@ -142,16 +148,25 @@ public final class PlayerUtilityService {
         return vanilla;
     }
 
-    @SuppressWarnings("deprecation")
     public static void applyFlyAndSpeeds(ServerPlayer player, UtilityState state) {
         if (player == null || state == null) {
             return;
         }
         GameType mode = player.gameMode.getGameModeForPlayer();
         boolean creativeOrSpec = mode == GameType.CREATIVE || mode == GameType.SPECTATOR;
-        boolean canFly = creativeOrSpec || state.flyEnabled;
-        player.getAbilities().mayfly = canFly;
-        if (!canFly) {
+        AttributeInstance flightAttr = player.getAttribute(NeoForgeMod.CREATIVE_FLIGHT);
+        if (flightAttr != null) {
+            if (state.flyEnabled) {
+                flightAttr.addOrUpdateTransientModifier(new AttributeModifier(
+                        FLY_MODIFIER_ID,
+                        1.0,
+                        AttributeModifier.Operation.ADD_VALUE
+                ));
+            } else {
+                flightAttr.removeModifier(FLY_MODIFIER_ID);
+            }
+        }
+        if (!creativeOrSpec && !state.flyEnabled) {
             player.getAbilities().flying = false;
         }
         player.getAbilities().setWalkingSpeed((float) Math.max(0.0, Math.min(1.0, state.walkSpeed)));

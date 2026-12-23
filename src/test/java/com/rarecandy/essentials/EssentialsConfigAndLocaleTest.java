@@ -38,7 +38,15 @@ class EssentialsConfigAndLocaleTest {
         assertTrue(config.isModuleEnabled("moderation"));
         assertTrue(config.isModuleEnabled("kits"));
         assertTrue(config.isModuleEnabled("utility"));
+        assertTrue(config.isModuleEnabled("world"));
         assertFalse(config.isModuleEnabled("economy"));
+        assertFalse(config.overrideVanillaWorld());
+        assertTrue(config.protectPixelmonOnKillAll());
+        assertFalse(config.funCommandsBreakBlocks());
+        assertEquals(256, config.maxKillAllRadius());
+        assertEquals(25, config.maxSpawnMobCount());
+        assertEquals(16, config.iceSnowMaxRadius());
+        assertEquals("BED_THEN_SPAWN", config.respawnPriority());
         assertFalse(config.overrideVanillaUtility());
         assertTrue(config.kitGuiPreviewEnabled());
         assertEquals(10.0, config.maxSpeedMultiplier());
@@ -95,8 +103,10 @@ class EssentialsConfigAndLocaleTest {
         assertTrue(config.isModuleEnabled("moderation"));
         assertTrue(config.isModuleEnabled("kits"));
         assertTrue(config.isModuleEnabled("utility"));
+        assertTrue(config.isModuleEnabled("world"));
         assertFalse(config.overrideVanillaModeration());
         assertFalse(config.overrideVanillaUtility());
+        assertFalse(config.overrideVanillaWorld());
         assertEquals(10, config.helpLinesPerPage());
         assertEquals(3, config.teleportWarmupSeconds());
         assertEquals(60, config.tpaExpireSeconds());

@@ -107,7 +107,7 @@ public final class EssentialsConfig {
         map.put("moderation", true);
         map.put("kits", true);
         map.put("utility", true);
-        map.put("world", false);
+        map.put("world", true);
         map.put("economy", false);
         map.put("signs", false);
         return map;
@@ -205,6 +205,18 @@ public final class EssentialsConfig {
         public Integer maxBreakDistance;
         public Boolean allowUnlimitedItems;
         public Integer defaultGiveAmount;
+        public Boolean overrideVanillaWorld;
+        public Boolean protectPixelmonOnKillAll;
+        public Boolean protectNamedEntitiesOnKillAll;
+        public Boolean protectTamedAndLeashedOnKillAll;
+        public Boolean protectDisplayAndHologramsOnKillAll;
+        public Integer maxKillAllRadius;
+        public Integer maxSpawnMobCount;
+        public Boolean funCommandsBreakBlocks;
+        public Integer iceSnowMaxRadius;
+        public Boolean keepInvPermissionEnabled;
+        public Boolean keepXpPermissionEnabled;
+        public String respawnPriority;
 
         public static RawConfig defaults() {
             return fromSnapshot(ConfigSnapshot.defaults());
@@ -303,6 +315,18 @@ public final class EssentialsConfig {
             raw.maxBreakDistance = s.maxBreakDistance();
             raw.allowUnlimitedItems = s.allowUnlimitedItems();
             raw.defaultGiveAmount = s.defaultGiveAmount();
+            raw.overrideVanillaWorld = s.overrideVanillaWorld();
+            raw.protectPixelmonOnKillAll = s.protectPixelmonOnKillAll();
+            raw.protectNamedEntitiesOnKillAll = s.protectNamedEntitiesOnKillAll();
+            raw.protectTamedAndLeashedOnKillAll = s.protectTamedAndLeashedOnKillAll();
+            raw.protectDisplayAndHologramsOnKillAll = s.protectDisplayAndHologramsOnKillAll();
+            raw.maxKillAllRadius = s.maxKillAllRadius();
+            raw.maxSpawnMobCount = s.maxSpawnMobCount();
+            raw.funCommandsBreakBlocks = s.funCommandsBreakBlocks();
+            raw.iceSnowMaxRadius = s.iceSnowMaxRadius();
+            raw.keepInvPermissionEnabled = s.keepInvPermissionEnabled();
+            raw.keepXpPermissionEnabled = s.keepXpPermissionEnabled();
+            raw.respawnPriority = s.respawnPriority();
             return raw;
         }
     }
@@ -398,7 +422,19 @@ public final class EssentialsConfig {
             long powerToolCooldownMillis,
             int maxBreakDistance,
             boolean allowUnlimitedItems,
-            int defaultGiveAmount
+            int defaultGiveAmount,
+            boolean overrideVanillaWorld,
+            boolean protectPixelmonOnKillAll,
+            boolean protectNamedEntitiesOnKillAll,
+            boolean protectTamedAndLeashedOnKillAll,
+            boolean protectDisplayAndHologramsOnKillAll,
+            int maxKillAllRadius,
+            int maxSpawnMobCount,
+            boolean funCommandsBreakBlocks,
+            int iceSnowMaxRadius,
+            boolean keepInvPermissionEnabled,
+            boolean keepXpPermissionEnabled,
+            String respawnPriority
     ) {
         public ConfigSnapshot {
             Map<String, Boolean> normalized = defaultModules();
@@ -466,6 +502,10 @@ public final class EssentialsConfig {
             powerToolCooldownMillis = Math.max(0L, Math.min(10_000L, powerToolCooldownMillis));
             maxBreakDistance = Math.max(4, Math.min(256, maxBreakDistance));
             defaultGiveAmount = Math.max(1, Math.min(2304, defaultGiveAmount));
+            maxKillAllRadius = Math.max(1, Math.min(1024, maxKillAllRadius));
+            maxSpawnMobCount = Math.max(1, Math.min(100, maxSpawnMobCount));
+            iceSnowMaxRadius = Math.max(1, Math.min(64, iceSnowMaxRadius));
+            respawnPriority = normalizeRespawnPriority(respawnPriority);
         }
 
         public static ConfigSnapshot defaults() {
@@ -516,7 +556,19 @@ public final class EssentialsConfig {
                     250L,
                     64,
                     true,
-                    64
+                    64,
+                    false,
+                    true,
+                    true,
+                    true,
+                    true,
+                    256,
+                    25,
+                    false,
+                    16,
+                    true,
+                    true,
+                    "BED_THEN_SPAWN"
             );
         }
 
@@ -616,7 +668,19 @@ public final class EssentialsConfig {
                     raw.powerToolCooldownMillis != null ? raw.powerToolCooldownMillis : d.powerToolCooldownMillis,
                     raw.maxBreakDistance != null ? raw.maxBreakDistance : d.maxBreakDistance,
                     raw.allowUnlimitedItems != null ? raw.allowUnlimitedItems : d.allowUnlimitedItems,
-                    raw.defaultGiveAmount != null ? raw.defaultGiveAmount : d.defaultGiveAmount
+                    raw.defaultGiveAmount != null ? raw.defaultGiveAmount : d.defaultGiveAmount,
+                    raw.overrideVanillaWorld != null ? raw.overrideVanillaWorld : d.overrideVanillaWorld,
+                    raw.protectPixelmonOnKillAll != null ? raw.protectPixelmonOnKillAll : d.protectPixelmonOnKillAll,
+                    raw.protectNamedEntitiesOnKillAll != null ? raw.protectNamedEntitiesOnKillAll : d.protectNamedEntitiesOnKillAll,
+                    raw.protectTamedAndLeashedOnKillAll != null ? raw.protectTamedAndLeashedOnKillAll : d.protectTamedAndLeashedOnKillAll,
+                    raw.protectDisplayAndHologramsOnKillAll != null ? raw.protectDisplayAndHologramsOnKillAll : d.protectDisplayAndHologramsOnKillAll,
+                    raw.maxKillAllRadius != null ? raw.maxKillAllRadius : d.maxKillAllRadius,
+                    raw.maxSpawnMobCount != null ? raw.maxSpawnMobCount : d.maxSpawnMobCount,
+                    raw.funCommandsBreakBlocks != null ? raw.funCommandsBreakBlocks : d.funCommandsBreakBlocks,
+                    raw.iceSnowMaxRadius != null ? raw.iceSnowMaxRadius : d.iceSnowMaxRadius,
+                    raw.keepInvPermissionEnabled != null ? raw.keepInvPermissionEnabled : d.keepInvPermissionEnabled,
+                    raw.keepXpPermissionEnabled != null ? raw.keepXpPermissionEnabled : d.keepXpPermissionEnabled,
+                    raw.respawnPriority != null ? raw.respawnPriority : d.respawnPriority
             );
         }
 
@@ -658,7 +722,11 @@ public final class EssentialsConfig {
                     healClearsNegativeEffects, healCooldownSeconds, feedCooldownSeconds, repairCooldownSeconds,
                     unsafeEnchantmentsAllowed, maxUnsafeEnchantLevel, renameMaxLength, loreMaxLines,
                     loreMaxLineLength, powerToolEnabled, powerToolCooldownMillis, maxBreakDistance,
-                    allowUnlimitedItems, defaultGiveAmount
+                    allowUnlimitedItems, defaultGiveAmount,
+                    overrideVanillaWorld, protectPixelmonOnKillAll, protectNamedEntitiesOnKillAll,
+                    protectTamedAndLeashedOnKillAll, protectDisplayAndHologramsOnKillAll,
+                    maxKillAllRadius, maxSpawnMobCount, funCommandsBreakBlocks, iceSnowMaxRadius,
+                    keepInvPermissionEnabled, keepXpPermissionEnabled, respawnPriority
             );
         }
 
@@ -686,7 +754,11 @@ public final class EssentialsConfig {
                     healClearsNegativeEffects, healCooldownSeconds, feedCooldownSeconds, repairCooldownSeconds,
                     unsafeEnchantmentsAllowed, maxUnsafeEnchantLevel, renameMaxLength, loreMaxLines,
                     loreMaxLineLength, powerToolEnabled, powerToolCooldownMillis, maxBreakDistance,
-                    allowUnlimitedItems, defaultGiveAmount
+                    allowUnlimitedItems, defaultGiveAmount,
+                    overrideVanillaWorld, protectPixelmonOnKillAll, protectNamedEntitiesOnKillAll,
+                    protectTamedAndLeashedOnKillAll, protectDisplayAndHologramsOnKillAll,
+                    maxKillAllRadius, maxSpawnMobCount, funCommandsBreakBlocks, iceSnowMaxRadius,
+                    keepInvPermissionEnabled, keepXpPermissionEnabled, respawnPriority
             );
         }
 
@@ -713,6 +785,17 @@ public final class EssentialsConfig {
                 return "default";
             }
             return group.trim().toLowerCase(Locale.ROOT);
+        }
+
+        private static String normalizeRespawnPriority(String value) {
+            if (value == null || value.isBlank()) {
+                return "BED_THEN_SPAWN";
+            }
+            String upper = value.trim().toUpperCase(Locale.ROOT);
+            return switch (upper) {
+                case "BED_THEN_SPAWN", "SPAWN_ALWAYS", "VANILLA" -> upper;
+                default -> "BED_THEN_SPAWN";
+            };
         }
     }
 }

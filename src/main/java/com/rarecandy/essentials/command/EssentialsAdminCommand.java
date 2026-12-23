@@ -14,6 +14,7 @@ import com.rarecandy.essentials.service.KitService;
 import com.rarecandy.essentials.service.PunishmentService;
 import com.rarecandy.essentials.service.VanishService;
 import com.rarecandy.essentials.service.WarpService;
+import com.rarecandy.essentials.service.WorldTimeWeatherService;
 import com.rarecandy.essentials.storage.EssentialsDatabase;
 import com.rarecandy.essentials.storage.SpawnService;
 import com.rarecandy.essentials.storage.UserRepository;
@@ -107,6 +108,8 @@ public final class EssentialsAdminCommand {
         CommandHelper.sendSuccess(source, "&7Moderation: &fmutes=" + PunishmentService.getActiveMuteCount()
                 + ", jails=" + JailService.getActiveJailCount()
                 + ", vanished=" + VanishService.getVanishedCount());
+        CommandHelper.sendSuccess(source, "&7World Overrides: &f" + WorldTimeWeatherService.getActiveOverrideCount()
+                + " &7(respawnPriority=" + config.respawnPriority() + ")");
         CommandHelper.sendSuccess(source, "&7Active Modules: &f" + String.join(", ", enabledModules));
         CommandHelper.sendSuccess(source, "&7Integrations: &f" + integrations);
         CommandHelper.sendSuccess(source, "&7EcoBridge Coexistence: &frespectEcoBridge=" + config.respectEcoBridge()

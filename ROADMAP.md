@@ -4,7 +4,7 @@ Server-side EssentialsX-parity utility mod for Minecraft 1.21.1, NeoForge 21.1.2
 
 Mod ID: `rarecandyessentials`
 Base package: `com.rarecandy.essentials`
-Current phase: Phase 0, Phase 1, Phase 2, Phase 3, Phase 4, and Phase 5 complete (`0.5.0-alpha.1`)
+Current phase: Phase 0, Phase 1, Phase 2, Phase 3, Phase 4, Phase 5, and Phase 6 complete (`0.6.0-alpha.1`)
 
 ## 1. Coexistence Boundaries
 
@@ -68,7 +68,14 @@ Current phase: Phase 0, Phase 1, Phase 2, Phase 3, Phase 4, and Phase 5 complete
 - Services & UI: `KitService`, `KitListGui` (`PageableGui`), `KitPreviewGui` (read-only `RareCandyGui`), `PlayerUtilityService` (persistent god/fly/speed/powertools + cooldowns), `ItemUtilityService` (`repair`, `hat`, `rename`, `lore`, `enchant`, `give`/`item`, `more`, `skull`, `condense` with custom-component protection, `book`), and `WorkstationAndMiscService` (7 portable workstations + `disposal`, `break`, `compass`, `depth`, `getpos`, `recipe`, `powertool`, `unlimited`).
 - Commands: `/kit`, `/kits`, `/createkit`, `/delkit`, `/heal`, `/feed`, `/fly`, `/god`, `/speed`, `/egamemode` (`/gms`, `/gmc`, `/gma`, `/gmsp`), `/ext`, `/burn`, `/eexp`, `/rest`, `/repair`, `/hat`, `/rename`, `/lore`, `/eenchant`, `/egive`, `/item` (`/i`), `/more`, `/skull`, `/condense`, `/book`, `/workbench` (`/wb`, `/craft`), `/anvil`, `/cartography`, `/grindstone`, `/loom`, `/smithingtable`, `/stonecutter`, `/disposal` (`/trash`), `/break`, `/compass`, `/depth`, `/getpos`, `/recipe`, `/powertool` (`/pt`), `/powertooltoggle` (`/pttoggle`), `/unlimited` (vanilla roots preserved unless `overrideVanillaUtility=true`).
 
-### Phase 6 - World Management and Economy Parity (Planned)
+### Phase 6 - World Management, Entity Control, Diagnostics, and Death Permissions (Complete)
+
+- Built on `RareCandyAPI 2.2.6` (no API bump required).
+- Hardened Phase 5 `/fly` to use NeoForge `NeoForgeMod.CREATIVE_FLIGHT` transient `AttributeModifier` (`rarecandyessentials:fly_command`), removing deprecated `mayfly` usage.
+- Services: `WorldTimeWeatherService` (world time/weather + `/ptime` relative/`@fixed` & `/pweather` personal packet overrides with 20-tick resync), `EntityControlService` (Pixelmon/named/tamed/leashed/display/hologram/raid-tag safe filtering, spawners, trees, ice/snow, zero-grief fun projectiles), `DiagnosticsAndWorldService` (`/gc`, `/itemdb`, `/worlds`, `/world` incl. `pixelmon:ultra_space`), and `DeathAndRespawnService` (`keepinv`/`keepxp` snapshots with consume-once restoration + `respawnPriority`).
+- Commands: `/etime`, `/day`, `/night`, `/eweather`, `/sun`, `/rain`, `/thunder`, `/ptime`, `/pweather`, `/ekill`, `/killall`, `/butcher`, `/remove`, `/spawnmob`, `/lightning` (`/smite`, `/thor`), `/fireball`, `/nuke`, `/antioch`, `/kittycannon`, `/beezooka`, `/spawner`, `/tree`, `/bigtree`, `/ice`, `/snow`, `/gc` (`/lag`, `/mem`), `/itemdb`, `/worlds`, `/world` (vanilla roots preserved unless `overrideVanillaWorld=true`).
+
+### Phase 7 - World Management and Economy Parity (Planned)
 
 - `/time`, `/day`, `/night`, `/weather`, `/sun`, `/rain`, `/thunder`, `/pweather`, `/ptime`.
 - `/give`, `/i`, `/enchant`, `/xp`, `/spawner`, `/killall`, `/butcher`, `/gc` (`/tps`, `/lag`, `/mem`), `/restart` countdown.

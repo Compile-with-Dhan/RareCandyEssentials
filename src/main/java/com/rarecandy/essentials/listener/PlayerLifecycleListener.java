@@ -6,6 +6,7 @@ import com.rarecandy.essentials.command.SpawnCommand;
 import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.service.AfkService;
+import com.rarecandy.essentials.service.DeathAndRespawnService;
 import com.rarecandy.essentials.service.HomeService;
 import com.rarecandy.essentials.service.IgnoreService;
 import com.rarecandy.essentials.service.JailService;
@@ -19,6 +20,7 @@ import com.rarecandy.essentials.service.TeleportService;
 import com.rarecandy.essentials.service.TpaService;
 import com.rarecandy.essentials.service.VanishService;
 import com.rarecandy.essentials.service.WorkstationAndMiscService;
+import com.rarecandy.essentials.service.WorldTimeWeatherService;
 import com.rarecandy.essentials.storage.EssentialsDatabase;
 import com.rarecandy.essentials.storage.SpawnService;
 import com.rarecandy.essentials.storage.StoredLocation;
@@ -148,6 +150,8 @@ public final class PlayerLifecycleListener {
         KitService.unloadPlayer(uuid);
         PlayerUtilityService.unloadPlayer(uuid);
         WorkstationAndMiscService.unloadPlayer(uuid);
+        WorldTimeWeatherService.unloadPlayer(uuid);
+        DeathAndRespawnService.unloadPlayer(uuid);
     }
 
     @SubscribeEvent
@@ -170,11 +174,12 @@ public final class PlayerLifecycleListener {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
-        if (event.isEndConquered()) {
-            return;
-        }
         EssentialsConfig.ConfigSnapshot config = EssentialsConfig.get();
         if (!config.isModuleEnabled("spawn") || !config.respawnAtSpawn()) {
+            return;
+        }
+        boolean hasBedOrAnchor = player.getRespawnPosition() != null;
+        if (!DeathAndRespawnService.shouldTeleportToSpawn(config.respawnPriority(), hasBedOrAnchor, event.isEndConquered())) {
             return;
         }
         Optional<SpawnService.ResolvedSpawn> spawnOpt = SpawnService.resolveSpawn(player, null);

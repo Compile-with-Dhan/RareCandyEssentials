@@ -9,7 +9,9 @@ import com.rarecandy.essentials.listener.ChatAndActivityListener;
 import com.rarecandy.essentials.listener.ModerationListener;
 import com.rarecandy.essentials.listener.PlayerLifecycleListener;
 import com.rarecandy.essentials.listener.UtilityListener;
+import com.rarecandy.essentials.listener.WorldAndDeathListener;
 import com.rarecandy.essentials.service.AfkService;
+import com.rarecandy.essentials.service.DeathAndRespawnService;
 import com.rarecandy.essentials.service.HomeService;
 import com.rarecandy.essentials.service.IgnoreService;
 import com.rarecandy.essentials.service.JailService;
@@ -23,6 +25,7 @@ import com.rarecandy.essentials.service.TpaService;
 import com.rarecandy.essentials.service.VanishService;
 import com.rarecandy.essentials.service.WarpService;
 import com.rarecandy.essentials.service.WorkstationAndMiscService;
+import com.rarecandy.essentials.service.WorldTimeWeatherService;
 import com.rarecandy.essentials.storage.EssentialsDatabase;
 import com.rarecandy.essentials.storage.SpawnService;
 import com.rarecandy.essentials.storage.UserRepository;
@@ -46,7 +49,7 @@ import java.nio.file.Path;
 public class RareCandyEssentialsMod {
 
     public static final String MOD_ID = "rarecandyessentials";
-    public static final String VERSION = "0.5.0-alpha.1";
+    public static final String VERSION = "0.6.0-alpha.1";
     private static final Logger LOGGER = LogUtils.getLogger();
 
     public RareCandyEssentialsMod(IEventBus modEventBus) {
@@ -60,6 +63,7 @@ public class RareCandyEssentialsMod {
         NeoForge.EVENT_BUS.register(new ChatAndActivityListener());
         NeoForge.EVENT_BUS.register(new ModerationListener());
         NeoForge.EVENT_BUS.register(new UtilityListener());
+        NeoForge.EVENT_BUS.register(new WorldAndDeathListener());
         AfkService.setVanishChecker(VanishService::isVanished);
     }
 
@@ -136,5 +140,7 @@ public class RareCandyEssentialsMod {
         KitService.clearAll();
         PlayerUtilityService.clearAll();
         WorkstationAndMiscService.clearAll();
+        WorldTimeWeatherService.clearAll();
+        DeathAndRespawnService.clearAll();
     }
 }

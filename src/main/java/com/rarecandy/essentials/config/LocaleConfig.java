@@ -260,6 +260,34 @@ public final class LocaleConfig {
         public String powerToolCleared;
         public String powerToolToggle;
         public String unlimitedUpdated;
+        public String worldTimeSet;
+        public String worldWeatherSet;
+        public String worldNotFound;
+        public String ptimeSet;
+        public String ptimeReset;
+        public String pweatherSet;
+        public String pweatherReset;
+        public String killDone;
+        public String killExempt;
+        public String killAllDone;
+        public String spawnMobDone;
+        public String spawnMobInvalid;
+        public String lightningDone;
+        public String fireballDone;
+        public String nukeDone;
+        public String antiochDone;
+        public String kittyCannonDone;
+        public String beezookaDone;
+        public String spawnerSet;
+        public String spawnerNotFound;
+        public String treePlaced;
+        public String treeFailed;
+        public String iceDone;
+        public String snowDone;
+        public String gcHeader;
+        public String itemDbHeader;
+        public String worldsHeader;
+        public String worldTeleported;
 
         public static RawLocale defaults() {
             LocaleSnapshot d = LocaleSnapshot.defaults();
@@ -478,6 +506,34 @@ public final class LocaleConfig {
             raw.powerToolCleared = d.powerToolCleared();
             raw.powerToolToggle = d.powerToolToggle();
             raw.unlimitedUpdated = d.unlimitedUpdated();
+            raw.worldTimeSet = d.worldTimeSet();
+            raw.worldWeatherSet = d.worldWeatherSet();
+            raw.worldNotFound = d.worldNotFound();
+            raw.ptimeSet = d.ptimeSet();
+            raw.ptimeReset = d.ptimeReset();
+            raw.pweatherSet = d.pweatherSet();
+            raw.pweatherReset = d.pweatherReset();
+            raw.killDone = d.killDone();
+            raw.killExempt = d.killExempt();
+            raw.killAllDone = d.killAllDone();
+            raw.spawnMobDone = d.spawnMobDone();
+            raw.spawnMobInvalid = d.spawnMobInvalid();
+            raw.lightningDone = d.lightningDone();
+            raw.fireballDone = d.fireballDone();
+            raw.nukeDone = d.nukeDone();
+            raw.antiochDone = d.antiochDone();
+            raw.kittyCannonDone = d.kittyCannonDone();
+            raw.beezookaDone = d.beezookaDone();
+            raw.spawnerSet = d.spawnerSet();
+            raw.spawnerNotFound = d.spawnerNotFound();
+            raw.treePlaced = d.treePlaced();
+            raw.treeFailed = d.treeFailed();
+            raw.iceDone = d.iceDone();
+            raw.snowDone = d.snowDone();
+            raw.gcHeader = d.gcHeader();
+            raw.itemDbHeader = d.itemDbHeader();
+            raw.worldsHeader = d.worldsHeader();
+            raw.worldTeleported = d.worldTeleported();
             return raw;
         }
     }
@@ -696,7 +752,35 @@ public final class LocaleConfig {
             String powerToolBound,
             String powerToolCleared,
             String powerToolToggle,
-            String unlimitedUpdated
+            String unlimitedUpdated,
+            String worldTimeSet,
+            String worldWeatherSet,
+            String worldNotFound,
+            String ptimeSet,
+            String ptimeReset,
+            String pweatherSet,
+            String pweatherReset,
+            String killDone,
+            String killExempt,
+            String killAllDone,
+            String spawnMobDone,
+            String spawnMobInvalid,
+            String lightningDone,
+            String fireballDone,
+            String nukeDone,
+            String antiochDone,
+            String kittyCannonDone,
+            String beezookaDone,
+            String spawnerSet,
+            String spawnerNotFound,
+            String treePlaced,
+            String treeFailed,
+            String iceDone,
+            String snowDone,
+            String gcHeader,
+            String itemDbHeader,
+            String worldsHeader,
+            String worldTeleported
     ) {
         public static LocaleSnapshot defaults() {
             return new LocaleSnapshot(
@@ -913,7 +997,35 @@ public final class LocaleConfig {
                     "&aBound '&f{command}&a' to &f{item}&a.",
                     "&aCleared powertool binding on &f{item}&a.",
                     "&ePowerTools: &f{state}",
-                    "&aUnlimited mode for &f{item}&a: &f{state}&a."
+                    "&aUnlimited mode for &f{item}&a: &f{state}&a.",
+                    "&aSet time in &f{world} &ato &f{time}&a.",
+                    "&aSet weather in &f{world} &ato &f{weather}&a.",
+                    "&cWorld '&f{world}&c' is not loaded.",
+                    "&aSet personal time for &f{player} &ato &f{time}&a.",
+                    "&aReset personal time for &f{player}&a.",
+                    "&aSet personal weather for &f{player} &ato &f{weather}&a.",
+                    "&aReset personal weather for &f{player}&a.",
+                    "&aKilled &f{player}&a.",
+                    "&c{player} is exempt from /ekill.",
+                    "&aRemoved &f{count} &aentity/entities matching '&f{target}&a'.",
+                    "&aSpawned &f{count}x {entity}&a.",
+                    "&cInvalid or non-summonable entity '&f{entity}&c'.",
+                    "&aStruck lightning at &f{target}&a.",
+                    "&aLaunched fireball.",
+                    "&aSpawned TNT ring above &f{target}&a.",
+                    "&aSpawned TNT at target block.",
+                    "&aLaunched kitty cannon!",
+                    "&aLaunched beezooka!",
+                    "&aUpdated spawner to &f{entity}&a.",
+                    "&cLook directly at a mob spawner block.",
+                    "&aPlaced &f{type} &atree.",
+                    "&cCould not grow &f{type} &ctree at that spot.",
+                    "&aConverted &f{count} &awater block(s) to ice.",
+                    "&aPlaced &f{count} &asnow layer(s).",
+                    "<#33CCFF>--- Server Performance (/gc) ---",
+                    "<#33CCFF>--- Item Database (/itemdb) ---",
+                    "<#33CCFF>--- Loaded Worlds ({count}) ---",
+                    "&aTeleported &f{player} &ato world &f{world}&a."
             );
         }
 
@@ -1136,7 +1248,35 @@ public final class LocaleConfig {
                     nonBlank(raw.powerToolBound, d.powerToolBound),
                     nonBlank(raw.powerToolCleared, d.powerToolCleared),
                     nonBlank(raw.powerToolToggle, d.powerToolToggle),
-                    nonBlank(raw.unlimitedUpdated, d.unlimitedUpdated)
+                    nonBlank(raw.unlimitedUpdated, d.unlimitedUpdated),
+                    nonBlank(raw.worldTimeSet, d.worldTimeSet),
+                    nonBlank(raw.worldWeatherSet, d.worldWeatherSet),
+                    nonBlank(raw.worldNotFound, d.worldNotFound),
+                    nonBlank(raw.ptimeSet, d.ptimeSet),
+                    nonBlank(raw.ptimeReset, d.ptimeReset),
+                    nonBlank(raw.pweatherSet, d.pweatherSet),
+                    nonBlank(raw.pweatherReset, d.pweatherReset),
+                    nonBlank(raw.killDone, d.killDone),
+                    nonBlank(raw.killExempt, d.killExempt),
+                    nonBlank(raw.killAllDone, d.killAllDone),
+                    nonBlank(raw.spawnMobDone, d.spawnMobDone),
+                    nonBlank(raw.spawnMobInvalid, d.spawnMobInvalid),
+                    nonBlank(raw.lightningDone, d.lightningDone),
+                    nonBlank(raw.fireballDone, d.fireballDone),
+                    nonBlank(raw.nukeDone, d.nukeDone),
+                    nonBlank(raw.antiochDone, d.antiochDone),
+                    nonBlank(raw.kittyCannonDone, d.kittyCannonDone),
+                    nonBlank(raw.beezookaDone, d.beezookaDone),
+                    nonBlank(raw.spawnerSet, d.spawnerSet),
+                    nonBlank(raw.spawnerNotFound, d.spawnerNotFound),
+                    nonBlank(raw.treePlaced, d.treePlaced),
+                    nonBlank(raw.treeFailed, d.treeFailed),
+                    nonBlank(raw.iceDone, d.iceDone),
+                    nonBlank(raw.snowDone, d.snowDone),
+                    nonBlank(raw.gcHeader, d.gcHeader),
+                    nonBlank(raw.itemDbHeader, d.itemDbHeader),
+                    nonBlank(raw.worldsHeader, d.worldsHeader),
+                    nonBlank(raw.worldTeleported, d.worldTeleported)
             );
         }
 

@@ -128,7 +128,30 @@ public final class CommandRegistrar {
             new HelpEntry("utility", EssentialsPermissions.CMD_GETPOS, "/getpos [player]", "Show exact coordinates and chunk."),
             new HelpEntry("utility", EssentialsPermissions.CMD_RECIPE, "/recipe [item]", "Show crafting recipes for an item."),
             new HelpEntry("utility", EssentialsPermissions.CMD_POWERTOOL, "/powertool (/pt) [cmd|clear|list]", "Bind command to held item."),
-            new HelpEntry("utility", EssentialsPermissions.CMD_UNLIMITED, "/unlimited [item|list|clear]", "Toggle unlimited item supply.")
+            new HelpEntry("utility", EssentialsPermissions.CMD_UNLIMITED, "/unlimited [item|list|clear]", "Toggle unlimited item supply."),
+            new HelpEntry("world", EssentialsPermissions.CMD_TIME, "/etime (/day|/night) <time> [world]", "Set world time."),
+            new HelpEntry("world", EssentialsPermissions.CMD_WEATHER, "/eweather (/sun|/rain|/thunder)", "Set world weather."),
+            new HelpEntry("world", EssentialsPermissions.CMD_PTIME, "/ptime <time|@time|reset> [player]", "Set personal client time."),
+            new HelpEntry("world", EssentialsPermissions.CMD_PWEATHER, "/pweather <type|reset> [player]", "Set personal client weather."),
+            new HelpEntry("world", EssentialsPermissions.CMD_KILL, "/ekill [player]", "Kill a player."),
+            new HelpEntry("world", EssentialsPermissions.CMD_KILLALL, "/killall <type> [radius] [world]", "Remove matching entities safely."),
+            new HelpEntry("world", EssentialsPermissions.CMD_BUTCHER, "/butcher [radius]", "Remove hostile mobs safely."),
+            new HelpEntry("world", EssentialsPermissions.CMD_REMOVE, "/remove <type> [radius] [world]", "Remove drops or entities."),
+            new HelpEntry("world", EssentialsPermissions.CMD_SPAWNMOB, "/spawnmob <entity> [count] [player]", "Summon entities."),
+            new HelpEntry("world", EssentialsPermissions.CMD_LIGHTNING, "/lightning (/smite|/thor) [player]", "Strike lightning."),
+            new HelpEntry("world", EssentialsPermissions.CMD_FIREBALL, "/fireball [speed]", "Launch a fireball."),
+            new HelpEntry("world", EssentialsPermissions.CMD_NUKE, "/nuke [player]", "Spawn a TNT ring."),
+            new HelpEntry("world", EssentialsPermissions.CMD_ANTIOCH, "/antioch", "Spawn TNT at target block."),
+            new HelpEntry("world", EssentialsPermissions.CMD_KITTYCANNON, "/kittycannon", "Launch a harmless cat projectile."),
+            new HelpEntry("world", EssentialsPermissions.CMD_BEEZOOKA, "/beezooka", "Launch a harmless bee projectile."),
+            new HelpEntry("world", EssentialsPermissions.CMD_SPAWNER, "/spawner <entity>", "Change a mob spawner type."),
+            new HelpEntry("world", EssentialsPermissions.CMD_TREE, "/tree | /bigtree <type>", "Place a tree at target block."),
+            new HelpEntry("world", EssentialsPermissions.CMD_ICE, "/ice [radius]", "Freeze exposed water."),
+            new HelpEntry("world", EssentialsPermissions.CMD_SNOW, "/snow [radius]", "Cover ground with snow layers."),
+            new HelpEntry("world", EssentialsPermissions.CMD_GC, "/gc (/lag|/mem)", "Show TPS, MSPT, memory, and chunks."),
+            new HelpEntry("world", EssentialsPermissions.CMD_ITEMDB, "/itemdb [item]", "Inspect item ID and metadata."),
+            new HelpEntry("world", EssentialsPermissions.CMD_WORLDS, "/worlds", "List loaded dimensions."),
+            new HelpEntry("world", EssentialsPermissions.CMD_WORLD, "/world <dimension> [player]", "Teleport to a dimension.")
     );
 
     private CommandRegistrar() {
@@ -177,6 +200,11 @@ public final class CommandRegistrar {
             PlayerUtilityCommands.register(dispatcher);
             ItemUtilityCommands.register(dispatcher);
             WorkstationAndMiscCommands.register(dispatcher);
+        }
+        if (config.isModuleEnabled("world")) {
+            WorldTimeWeatherCommands.register(dispatcher);
+            EntityControlCommands.register(dispatcher);
+            DiagnosticsAndWorldCommands.register(dispatcher);
         }
     }
 

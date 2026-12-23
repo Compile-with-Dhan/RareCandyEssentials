@@ -333,8 +333,55 @@
   - Expected Pass: Console-safe commands succeed cleanly and vanilla root commands remain untouched.
   - Fail Trigger: Console crash or unexpected override of vanilla command selectors.
 
-### Phase 6 - World Management and Economy Parity (Pending)
-- Placeholder for `/time`, `/weather`, `/ptime`, `/pweather`, `/butcher`, `/gc`, `/bal`, `/pay`, `/baltop`, `/worth`, and `/sell` tests.
+### Phase 6 - World Management, Entity Control, Diagnostics, and Death Permissions (`0.6.0-alpha.1`)
+
+- [ ] **P6-01 Hardened `/fly` via `NeoForgeMod.CREATIVE_FLIGHT`**
+  - Setup: Non-OP Survival player A and OP.
+  - How to Test: Run `/fly A on`, change dimensions (Overworld -> Nether -> Overworld), die/respawn, and run `/fly A off`.
+  - Expected Pass: Flight remains active across attribute refreshes, dimension changes, and respawns until explicitly disabled; disabling clears `rarecandyessentials:fly_command` modifier cleanly.
+  - Fail Trigger: Survival flight resets on dimension change or cannot be turned off.
+
+- [ ] **P6-02 World Time & Weather (`/etime`, `/day`, `/night`, `/eweather`, `/sun`, `/rain`, `/thunder`)**
+  - Setup: OP and server console.
+  - How to Test: Run `/day`, `/night`, `/etime noon minecraft:overworld`, `/rain 60`, `/thunder 60`, `/sun`; repeat from console.
+  - Expected Pass: World time and weather update cleanly from both player and console; vanilla `/time` and `/weather` remain untouched when `overrideVanillaWorld: false`.
+  - Fail Trigger: Invalid duration crash or console failure.
+
+- [ ] **P6-03 Personal `/ptime` and `/pweather` Isolation (2-Account Test)**
+  - Setup: Two online players A and B in Overworld during clear daytime.
+  - How to Test: Run `/ptime @night A` and `/pweather rain A`; wait 5 seconds and switch dimensions; verify B still sees clear daytime; run `/ptime reset A` and `/pweather reset A`.
+  - Expected Pass: Only A sees frozen night and rain across 20-tick resyncs and dimension changes; B is unaffected; reset restores real server state.
+  - Fail Trigger: Personal time flickers back to server time or leaks to player B.
+
+- [ ] **P6-04 Pixelmon & Hologram Safe `/killall`, `/butcher`, `/remove`**
+  - Setup: Area containing wild Pixelmon, a raid/shrine-tagged mob, a named zombie, a tamed wolf, a `TextDisplay`/marker `ArmorStand` hologram, normal hostile mobs, and dropped items.
+  - How to Test: Run `/butcher 64`, `/killall all 64`, and `/remove drops 64` as OP without `killall.pixelmon`.
+  - Expected Pass: Only unprotected hostile mobs and drops are removed; Pixelmon, raid-tagged, named, tamed, and hologram entities remain untouched.
+  - Fail Trigger: Wild Pixelmon, holograms, or named pets deleted by `/killall`.
+
+- [ ] **P6-05 SpawnMob, Lightning, and Zero-Grief Fun Commands**
+  - Setup: OP near fragile builds with `funCommandsBreakBlocks: false`.
+  - How to Test: Run `/spawnmob zombie 3`, `/lightning`, `/fireball`, `/nuke`, `/antioch`, `/kittycannon`, and `/beezooka`.
+  - Expected Pass: Mobs spawn (clamped to `maxSpawnMobCount`), explosions deal zero block damage, and launched cats/bees pop harmlessly after 20 ticks.
+  - Fail Trigger: Blocks broken while `funCommandsBreakBlocks: false` or runaway invincible cats/bees left behind.
+
+- [ ] **P6-06 Spawners, Trees, Ice, and Snow**
+  - Setup: OP looking at a mob spawner, dirt/grass block, exposed water pond, and flat terrain.
+  - How to Test: Run `/spawner skeleton`, `/tree oak`, `/bigtree spruce`, `/ice 6`, and `/snow 6`.
+  - Expected Pass: Spawner updates immediately, trees generate on valid soil, exposed water source blocks turn to ice, and snow layers cover solid surfaces within radius.
+  - Fail Trigger: Spawner fails to sync visually or radius exceeds `iceSnowMaxRadius`.
+
+- [ ] **P6-07 Diagnostics (`/gc`), ItemDB, and World Switching (`/worlds`, `/world`)**
+  - Setup: OP, console, and Pixelmon loaded.
+  - How to Test: Run `/gc`, `/lag`, `/mem` from player and console; run `/itemdb` holding an enchanted item; run `/worlds` and click `[Teleport]` or `/world ultra_space`.
+  - Expected Pass: `/gc` prints uptime, TPS/MSPT, JVM memory, and per-dimension chunk/entity counts; `/itemdb` prints exact ID/components; `/world ultra_space` safely teleports to `pixelmon:ultra_space`.
+  - Fail Trigger: TPS > 20.0, console NPE, or unsafe spawn in Nether/Ultra Space.
+
+- [ ] **P6-08 Permission-Based `keepinv` / `keepxp` and `respawnPriority`**
+  - Setup: Set `/gamerule keepInventory false`; grant player A `rarecandyessentials.keepinv` and `rarecandyessentials.keepxp` with items in main inventory, armor, and offhand plus 15 XP levels.
+  - How to Test: Kill A via `/ekill A` and respawn; repeat once without permissions; test `respawnPriority: "BED_THEN_SPAWN"` vs `"SPAWN_ALWAYS"` and verify End exit portal still returns cleanly.
+  - Expected Pass: With perms, zero drops spawn on ground and exact inventory/armor/offhand/XP restore with no duplication; without perms, items drop normally; End portal bypasses spawn override.
+  - Fail Trigger: Duplicated items, lost armor/offhand, or End portal stuck at spawn.
 
 ### Phase 7 - Signs, Powertools, Jails, and Final Polish (Pending)
 - Placeholder for sign actions, `/jail`, `/powertool`, EssentialsX importer, and full MySQL/LuckPerms regression tests.
