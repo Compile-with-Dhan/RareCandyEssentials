@@ -9,6 +9,7 @@ import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.service.HomeService;
 import com.rarecandy.essentials.service.IgnoreService;
 import com.rarecandy.essentials.service.MessagingService;
+import com.rarecandy.essentials.service.VanishService;
 import com.rarecandy.rarecandyapi.command.CommandHelper;
 import com.rarecandy.rarecandyapi.player.PlayerUtil;
 import net.minecraft.commands.CommandSourceStack;
@@ -83,7 +84,10 @@ public final class MessagingCommands {
     private static int executeMsg(CommandSourceStack source, String targetName, String message) {
         LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
         Optional<ServerPlayer> targetOpt = PlayerUtil.resolveOnline(source.getServer(), targetName);
-        if (targetOpt.isEmpty()) {
+        if (targetOpt.isEmpty() || !VanishService.canViewerSee(
+                source.getEntity() instanceof ServerPlayer sp ? sp : null,
+                targetOpt.get()
+        )) {
             CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
                     LocaleConfig.render(locale.unknownPlayer(), Map.of("player", targetName))));
             return 0;

@@ -8,11 +8,14 @@ import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.service.AfkService;
 import com.rarecandy.essentials.service.HomeService;
 import com.rarecandy.essentials.service.IgnoreService;
+import com.rarecandy.essentials.service.JailService;
 import com.rarecandy.essentials.service.MailService;
 import com.rarecandy.essentials.service.MessagingService;
 import com.rarecandy.essentials.service.NicknameService;
+import com.rarecandy.essentials.service.PunishmentService;
 import com.rarecandy.essentials.service.TeleportService;
 import com.rarecandy.essentials.service.TpaService;
+import com.rarecandy.essentials.service.VanishService;
 import com.rarecandy.essentials.storage.EssentialsDatabase;
 import com.rarecandy.essentials.storage.SpawnService;
 import com.rarecandy.essentials.storage.StoredLocation;
@@ -20,6 +23,7 @@ import com.rarecandy.essentials.storage.UserRepository;
 import com.rarecandy.rarecandyapi.command.CommandHelper;
 import com.rarecandy.rarecandyapi.scheduler.Scheduler;
 import com.rarecandy.rarecandyapi.text.MessageUtil;
+import com.rarecandy.rarecandyapi.util.ColorUtils;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
@@ -45,6 +49,16 @@ public final class PlayerLifecycleListener {
         long nowMs = System.currentTimeMillis();
 
         EssentialsConfig.ConfigSnapshot config = EssentialsConfig.get();
+        if (config.isModuleEnabled("moderation")) {
+            Optional<String> banScreen = PunishmentService.checkLoginBan(player, nowMs);
+            if (banScreen.isPresent()) {
+                player.connection.disconnect(ColorUtils.format(banScreen.get()));
+                return;
+            }
+            PunishmentService.loadMuteOnJoin(uuid, nowMs);
+            JailService.loadJailOnJoin(player, nowMs);
+            VanishService.loadVanishOnJoin(player);
+        }
         if (config.isModuleEnabled("homes")) {
             HomeService.loadUserHomesAsync(uuid);
         }
@@ -84,7 +98,7 @@ public final class PlayerLifecycleListener {
                         Optional<SpawnService.ResolvedSpawn> spawnOpt = SpawnService.resolveByGroup(activeCfg.firstJoinSpawnGroup());
                         spawnOpt.ifPresent(spawn -> SpawnCommand.teleportToResolvedSpawn(player, spawn));
                     }
-                    if (activeCfg.announceFirstJoin()) {
+                    if (activeCfg.announceFirstJoin() && !(activeCfg.vanishSuppressJoinQuit() && VanishService.isVanished(uuid))) {
                         String welcome = LocaleConfig.render(locale.firstJoinBroadcast(), Map.of("player", name));
                         MessageUtil.broadcast(welcome);
                     }
@@ -116,6 +130,9 @@ public final class PlayerLifecycleListener {
         MessagingService.unloadPlayer(uuid);
         NicknameService.unloadPlayer(uuid);
         AfkService.unloadPlayer(uuid);
+        PunishmentService.unloadPlayer(uuid);
+        JailService.unloadPlayer(uuid);
+        VanishService.unloadPlayer(uuid);
     }
 
     @SubscribeEvent

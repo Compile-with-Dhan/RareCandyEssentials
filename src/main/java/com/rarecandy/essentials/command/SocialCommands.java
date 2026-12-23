@@ -10,6 +10,7 @@ import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.service.HomeService;
 import com.rarecandy.essentials.service.SocialUtilityService;
+import com.rarecandy.essentials.service.VanishService;
 import com.rarecandy.essentials.storage.UserRepository;
 import com.rarecandy.rarecandyapi.command.CommandHelper;
 import com.rarecandy.rarecandyapi.player.PlayerUtil;
@@ -168,7 +169,7 @@ public final class SocialCommands {
         LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
         long now = System.currentTimeMillis();
         Optional<ServerPlayer> onlineOpt = PlayerUtil.resolveOnline(source.getServer(), targetName);
-        if (onlineOpt.isPresent()) {
+        if (onlineOpt.isPresent() && VanishService.canViewerSee(source.getEntity() instanceof ServerPlayer sp ? sp : null, onlineOpt.get())) {
             ServerPlayer online = onlineOpt.get();
             long loginMs = UserRepository.getCached(online.getUUID()).map(u -> u.getLastJoinMs()).orElse(now);
             String duration = TimeUtil.formatDuration(Math.max(0L, now - loginMs));
@@ -203,7 +204,7 @@ public final class SocialCommands {
     private static int executeList(CommandSourceStack source) {
         LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
         MinecraftServer server = source.getServer();
-        boolean includeVanished = EssentialsPermissions.has(source, EssentialsPermissions.ADMIN);
+        boolean includeVanished = EssentialsPermissions.has(source, EssentialsPermissions.VANISH_SEE);
         Map<String, List<String>> grouped = SocialUtilityService.groupVisiblePlayers(server, includeVanished);
         int visibleCount = grouped.values().stream().mapToInt(List::size).sum();
         CommandHelper.sendSuccess(source, LocaleConfig.render(locale.listHeader(), Map.of(
@@ -268,7 +269,7 @@ public final class SocialCommands {
         }
         int maxRadius = EssentialsConfig.get().nearMaxRadius();
         int radius = Math.max(1, Math.min(maxRadius, requestedRadius));
-        boolean includeVanished = EssentialsPermissions.has(source, EssentialsPermissions.ADMIN);
+        boolean includeVanished = EssentialsPermissions.has(source, EssentialsPermissions.VANISH_SEE);
         List<SocialUtilityService.NearbyEntry> entries = SocialUtilityService.findNearbyPlayers(playerOpt.get(), radius, includeVanished);
         if (entries.isEmpty()) {
             CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale,

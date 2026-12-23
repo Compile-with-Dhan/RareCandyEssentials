@@ -41,6 +41,14 @@ public final class EssentialsConfig {
             "mod"
     );
 
+    public static final List<String> DEFAULT_MUTE_BLOCKED_COMMANDS = List.of(
+            "msg", "m", "w", "tell", "emsg", "etell", "ewhisper", "r", "reply", "me", "eme", "mail", "say", "teammsg", "tm"
+    );
+
+    public static final List<String> DEFAULT_JAIL_ALLOWED_COMMANDS = List.of(
+            "helpop", "ac", "rules", "motd", "ehelp"
+    );
+
     private static final AtomicReference<ConfigSnapshot> SNAPSHOT = new AtomicReference<>(ConfigSnapshot.defaults());
 
     private EssentialsConfig() {
@@ -96,7 +104,7 @@ public final class EssentialsConfig {
         map.put("chat", true);
         map.put("mail", true);
         map.put("afk", true);
-        map.put("moderation", false);
+        map.put("moderation", true);
         map.put("kits", false);
         map.put("utility", false);
         map.put("world", false);
@@ -156,6 +164,25 @@ public final class EssentialsConfig {
         public String broadcastPrefix;
         public String helpopPrefix;
         public String socialSpyPrefix;
+        public Boolean overrideVanillaModeration;
+        public String defaultBanReason;
+        public String defaultKickReason;
+        public String defaultMuteReason;
+        public String defaultJailReason;
+        public List<String> muteBlockedCommands;
+        public List<String> jailAllowedCommands;
+        public Double jailMaxEscapeRadius;
+        public Boolean jailInvulnerable;
+        public Boolean vanishHideFromTabList;
+        public Boolean vanishSuppressJoinQuit;
+        public Boolean vanishPreventPickup;
+        public Boolean vanishPreventMobAggro;
+        public Boolean vanishSilentContainerPeek;
+        public Boolean vanishPersistAcrossRelog;
+        public Boolean moderationWebhookEnabled;
+        public String moderationWebhookUrl;
+        public Boolean broadcastPunishments;
+        public Integer historyEntriesPerPage;
 
         public static RawConfig defaults() {
             return fromSnapshot(ConfigSnapshot.defaults());
@@ -213,6 +240,25 @@ public final class EssentialsConfig {
             raw.broadcastPrefix = s.broadcastPrefix();
             raw.helpopPrefix = s.helpopPrefix();
             raw.socialSpyPrefix = s.socialSpyPrefix();
+            raw.overrideVanillaModeration = s.overrideVanillaModeration();
+            raw.defaultBanReason = s.defaultBanReason();
+            raw.defaultKickReason = s.defaultKickReason();
+            raw.defaultMuteReason = s.defaultMuteReason();
+            raw.defaultJailReason = s.defaultJailReason();
+            raw.muteBlockedCommands = new ArrayList<>(s.muteBlockedCommands());
+            raw.jailAllowedCommands = new ArrayList<>(s.jailAllowedCommands());
+            raw.jailMaxEscapeRadius = s.jailMaxEscapeRadius();
+            raw.jailInvulnerable = s.jailInvulnerable();
+            raw.vanishHideFromTabList = s.vanishHideFromTabList();
+            raw.vanishSuppressJoinQuit = s.vanishSuppressJoinQuit();
+            raw.vanishPreventPickup = s.vanishPreventPickup();
+            raw.vanishPreventMobAggro = s.vanishPreventMobAggro();
+            raw.vanishSilentContainerPeek = s.vanishSilentContainerPeek();
+            raw.vanishPersistAcrossRelog = s.vanishPersistAcrossRelog();
+            raw.moderationWebhookEnabled = s.moderationWebhookEnabled();
+            raw.moderationWebhookUrl = s.moderationWebhookUrl();
+            raw.broadcastPunishments = s.broadcastPunishments();
+            raw.historyEntriesPerPage = s.historyEntriesPerPage();
             return raw;
         }
     }
@@ -267,7 +313,26 @@ public final class EssentialsConfig {
             int nearMaxRadius,
             String broadcastPrefix,
             String helpopPrefix,
-            String socialSpyPrefix
+            String socialSpyPrefix,
+            boolean overrideVanillaModeration,
+            String defaultBanReason,
+            String defaultKickReason,
+            String defaultMuteReason,
+            String defaultJailReason,
+            List<String> muteBlockedCommands,
+            List<String> jailAllowedCommands,
+            double jailMaxEscapeRadius,
+            boolean jailInvulnerable,
+            boolean vanishHideFromTabList,
+            boolean vanishSuppressJoinQuit,
+            boolean vanishPreventPickup,
+            boolean vanishPreventMobAggro,
+            boolean vanishSilentContainerPeek,
+            boolean vanishPersistAcrossRelog,
+            boolean moderationWebhookEnabled,
+            String moderationWebhookUrl,
+            boolean broadcastPunishments,
+            int historyEntriesPerPage
     ) {
         public ConfigSnapshot {
             Map<String, Boolean> normalized = defaultModules();
@@ -300,17 +365,7 @@ public final class EssentialsConfig {
             nicknamePrefix = nicknamePrefix == null ? "" : nicknamePrefix;
             nicknameMinLength = Math.max(1, Math.min(16, nicknameMinLength));
             nicknameMaxLength = Math.max(nicknameMinLength, Math.min(32, nicknameMaxLength));
-            List<String> bl = new ArrayList<>();
-            if (nicknameBlacklist != null) {
-                for (String entry : nicknameBlacklist) {
-                    if (entry != null && !entry.isBlank()) {
-                        bl.add(entry.trim().toLowerCase(Locale.ROOT));
-                    }
-                }
-            } else {
-                bl.addAll(DEFAULT_NICKNAME_BLACKLIST);
-            }
-            nicknameBlacklist = Collections.unmodifiableList(bl);
+            nicknameBlacklist = normalizeList(nicknameBlacklist, DEFAULT_NICKNAME_BLACKLIST);
             afkAutoSeconds = Math.max(0, Math.min(86400, afkAutoSeconds));
             afkAutoKickSeconds = Math.max(0, Math.min(86400, afkAutoKickSeconds));
             mailMaxLength = Math.max(16, Math.min(1024, mailMaxLength));
@@ -320,60 +375,46 @@ public final class EssentialsConfig {
             broadcastPrefix = broadcastPrefix == null ? "&6[Broadcast] &r" : broadcastPrefix;
             helpopPrefix = helpopPrefix == null ? "&4[HelpOp] &r" : helpopPrefix;
             socialSpyPrefix = socialSpyPrefix == null ? "&8[Spy] &7" : socialSpyPrefix;
+            defaultBanReason = nonBlank(defaultBanReason, "Banned by an operator.");
+            defaultKickReason = nonBlank(defaultKickReason, "Kicked by an operator.");
+            defaultMuteReason = nonBlank(defaultMuteReason, "Muted by an operator.");
+            defaultJailReason = nonBlank(defaultJailReason, "Jailed by an operator.");
+            muteBlockedCommands = normalizeList(muteBlockedCommands, DEFAULT_MUTE_BLOCKED_COMMANDS);
+            jailAllowedCommands = normalizeList(jailAllowedCommands, DEFAULT_JAIL_ALLOWED_COMMANDS);
+            jailMaxEscapeRadius = Double.isFinite(jailMaxEscapeRadius)
+                    ? Math.max(2.0, Math.min(128.0, jailMaxEscapeRadius))
+                    : 8.0;
+            moderationWebhookUrl = moderationWebhookUrl == null ? "" : moderationWebhookUrl.trim();
+            historyEntriesPerPage = Math.max(1, Math.min(25, historyEntriesPerPage));
         }
 
         public static ConfigSnapshot defaults() {
             return new ConfigSnapshot(
                     defaultModules(),
-                    true,
+                    true, false, true, true, true, "default", true, 8, false,
+                    3, 5, true, true, 0.35, true, 5, true, 60, 3, false, true, true, false, 128, 32,
+                    false, false, false, "{displayname}&7: &f{message}", "~", 2, 20, true, DEFAULT_NICKNAME_BLACKLIST,
+                    300, 0, false, true, true, true, true, 256, 50, true, 200, 500,
+                    "&6[Broadcast] &r", "&4[HelpOp] &r", "&8[Spy] &7",
                     false,
+                    "Banned by an operator.",
+                    "Kicked by an operator.",
+                    "Muted by an operator.",
+                    "Jailed by an operator.",
+                    DEFAULT_MUTE_BLOCKED_COMMANDS,
+                    DEFAULT_JAIL_ALLOWED_COMMANDS,
+                    8.0,
                     true,
                     true,
                     true,
-                    "default",
-                    true,
-                    8,
-                    false,
-                    3,
-                    5,
                     true,
                     true,
-                    0.35,
-                    true,
-                    5,
-                    true,
-                    60,
-                    3,
-                    false,
                     true,
                     true,
                     false,
-                    128,
-                    32,
-                    false,
-                    false,
-                    false,
-                    "{displayname}&7: &f{message}",
-                    "~",
-                    2,
-                    20,
+                    "",
                     true,
-                    DEFAULT_NICKNAME_BLACKLIST,
-                    300,
-                    0,
-                    false,
-                    true,
-                    true,
-                    true,
-                    true,
-                    256,
-                    50,
-                    true,
-                    200,
-                    500,
-                    "&6[Broadcast] &r",
-                    "&4[HelpOp] &r",
-                    "&8[Spy] &7"
+                    8
             );
         }
 
@@ -432,7 +473,26 @@ public final class EssentialsConfig {
                     raw.nearMaxRadius != null ? raw.nearMaxRadius : d.nearMaxRadius,
                     raw.broadcastPrefix != null ? raw.broadcastPrefix : d.broadcastPrefix,
                     raw.helpopPrefix != null ? raw.helpopPrefix : d.helpopPrefix,
-                    raw.socialSpyPrefix != null ? raw.socialSpyPrefix : d.socialSpyPrefix
+                    raw.socialSpyPrefix != null ? raw.socialSpyPrefix : d.socialSpyPrefix,
+                    raw.overrideVanillaModeration != null ? raw.overrideVanillaModeration : d.overrideVanillaModeration,
+                    raw.defaultBanReason != null ? raw.defaultBanReason : d.defaultBanReason,
+                    raw.defaultKickReason != null ? raw.defaultKickReason : d.defaultKickReason,
+                    raw.defaultMuteReason != null ? raw.defaultMuteReason : d.defaultMuteReason,
+                    raw.defaultJailReason != null ? raw.defaultJailReason : d.defaultJailReason,
+                    raw.muteBlockedCommands != null ? raw.muteBlockedCommands : d.muteBlockedCommands,
+                    raw.jailAllowedCommands != null ? raw.jailAllowedCommands : d.jailAllowedCommands,
+                    raw.jailMaxEscapeRadius != null ? raw.jailMaxEscapeRadius : d.jailMaxEscapeRadius,
+                    raw.jailInvulnerable != null ? raw.jailInvulnerable : d.jailInvulnerable,
+                    raw.vanishHideFromTabList != null ? raw.vanishHideFromTabList : d.vanishHideFromTabList,
+                    raw.vanishSuppressJoinQuit != null ? raw.vanishSuppressJoinQuit : d.vanishSuppressJoinQuit,
+                    raw.vanishPreventPickup != null ? raw.vanishPreventPickup : d.vanishPreventPickup,
+                    raw.vanishPreventMobAggro != null ? raw.vanishPreventMobAggro : d.vanishPreventMobAggro,
+                    raw.vanishSilentContainerPeek != null ? raw.vanishSilentContainerPeek : d.vanishSilentContainerPeek,
+                    raw.vanishPersistAcrossRelog != null ? raw.vanishPersistAcrossRelog : d.vanishPersistAcrossRelog,
+                    raw.moderationWebhookEnabled != null ? raw.moderationWebhookEnabled : d.moderationWebhookEnabled,
+                    raw.moderationWebhookUrl != null ? raw.moderationWebhookUrl : d.moderationWebhookUrl,
+                    raw.broadcastPunishments != null ? raw.broadcastPunishments : d.broadcastPunishments,
+                    raw.historyEntriesPerPage != null ? raw.historyEntriesPerPage : d.historyEntriesPerPage
             );
         }
 
@@ -463,7 +523,12 @@ public final class EssentialsConfig {
                     nicknameMaxLength, nicknameAllowFormatting, nicknameBlacklist, afkAutoSeconds,
                     afkAutoKickSeconds, afkFreezeOnAfk, afkCancelOnMove, afkCancelOnChat, afkCancelOnCommand,
                     afkBroadcast, mailMaxLength, mailMaxInboxPerPlayer, mailNotifyOnJoin, nearDefaultRadius,
-                    nearMaxRadius, broadcastPrefix, helpopPrefix, socialSpyPrefix
+                    nearMaxRadius, broadcastPrefix, helpopPrefix, socialSpyPrefix,
+                    overrideVanillaModeration, defaultBanReason, defaultKickReason, defaultMuteReason,
+                    defaultJailReason, muteBlockedCommands, jailAllowedCommands, jailMaxEscapeRadius,
+                    jailInvulnerable, vanishHideFromTabList, vanishSuppressJoinQuit, vanishPreventPickup,
+                    vanishPreventMobAggro, vanishSilentContainerPeek, vanishPersistAcrossRelog,
+                    moderationWebhookEnabled, moderationWebhookUrl, broadcastPunishments, historyEntriesPerPage
             );
         }
 
@@ -480,8 +545,31 @@ public final class EssentialsConfig {
                     nicknameMaxLength, nicknameAllowFormatting, nicknameBlacklist, afkAutoSeconds,
                     afkAutoKickSeconds, afkFreezeOnAfk, afkCancelOnMove, afkCancelOnChat, afkCancelOnCommand,
                     afkBroadcast, mailMaxLength, mailMaxInboxPerPlayer, mailNotifyOnJoin, nearDefaultRadius,
-                    nearMaxRadius, broadcastPrefix, helpopPrefix, socialSpyPrefix
+                    nearMaxRadius, broadcastPrefix, helpopPrefix, socialSpyPrefix,
+                    overrideVanillaModeration, defaultBanReason, defaultKickReason, defaultMuteReason,
+                    defaultJailReason, muteBlockedCommands, jailAllowedCommands, jailMaxEscapeRadius,
+                    jailInvulnerable, vanishHideFromTabList, vanishSuppressJoinQuit, vanishPreventPickup,
+                    vanishPreventMobAggro, vanishSilentContainerPeek, vanishPersistAcrossRelog,
+                    moderationWebhookEnabled, moderationWebhookUrl, broadcastPunishments, historyEntriesPerPage
             );
+        }
+
+        private static List<String> normalizeList(List<String> input, List<String> fallback) {
+            List<String> out = new ArrayList<>();
+            if (input != null) {
+                for (String entry : input) {
+                    if (entry != null && !entry.isBlank()) {
+                        out.add(entry.trim().toLowerCase(Locale.ROOT));
+                    }
+                }
+            } else {
+                out.addAll(fallback);
+            }
+            return Collections.unmodifiableList(out);
+        }
+
+        private static String nonBlank(String value, String fallback) {
+            return (value != null && !value.isBlank()) ? value : fallback;
         }
 
         private static String normalizeGroup(String group) {

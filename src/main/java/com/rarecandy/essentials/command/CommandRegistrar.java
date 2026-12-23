@@ -68,7 +68,27 @@ public final class CommandRegistrar {
             new HelpEntry("chat", EssentialsPermissions.CMD_SUICIDE, "/suicide", "Kill your character."),
             new HelpEntry("afk", EssentialsPermissions.CMD_AFK, "/afk [reason]", "Toggle away-from-keyboard status."),
             new HelpEntry("mail", EssentialsPermissions.CMD_MAIL, "/mail <send|read|clear>", "Send or read offline mail."),
-            new HelpEntry("mail", EssentialsPermissions.CMD_MAIL_SENDALL, "/mail sendall <message>", "Send mail to all known players.")
+            new HelpEntry("mail", EssentialsPermissions.CMD_MAIL_SENDALL, "/mail sendall <message>", "Send mail to all known players."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_BAN, "/eban <player> [reason]", "Permanently ban a player."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_TEMPBAN, "/tempban <player> <duration> [reason]", "Temporarily ban a player."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_UNBAN, "/eunban <player>", "Unban a player."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_BANIP, "/ebanip <player|ip> [reason]", "IP-ban a player or address."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_UNBANIP, "/eunbanip <ip>", "Remove an IP ban."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_KICK, "/ekick <player> [reason]", "Kick a player."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_KICKALL, "/kickall [reason]", "Kick all non-exempt players."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_MUTE, "/mute <player> [duration] [reason]", "Mute a player."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_UNMUTE, "/unmute <player>", "Unmute a player."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_HISTORY, "/history <player> [page]", "View punishment history."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_SETJAIL, "/setjail <name>", "Create or move a jail."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_DELJAIL, "/deljail <name>", "Delete a jail."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_JAILS, "/jails", "List configured jails."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_JAIL, "/jail <player> <jail> [duration] [reason]", "Jail a player."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_UNJAIL, "/unjail <player>", "Release a jailed player."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_VANISH, "/vanish (/v) [player] [on|off]", "Toggle server-side vanish."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_INVSEE, "/invsee <player>", "Inspect a player's inventory."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_ENDERCHEST, "/enderchest (/ec) [player]", "Open an EnderChest."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_CLEAR, "/clearinventory (/ci) [player] [item]", "Clear inventory items."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_SUDO, "/sudo <player> <cmd|c:msg>", "Run a command or chat as a player.")
     );
 
     private CommandRegistrar() {
@@ -103,6 +123,12 @@ public final class CommandRegistrar {
         }
         if (config.isModuleEnabled("mail")) {
             MailCommands.register(dispatcher);
+        }
+        if (config.isModuleEnabled("moderation")) {
+            PunishmentCommands.register(dispatcher);
+            JailCommands.register(dispatcher);
+            VanishCommands.register(dispatcher);
+            StaffUtilityCommands.register(dispatcher);
         }
     }
 

@@ -11,6 +11,7 @@ import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.service.IgnoreService;
 import com.rarecandy.essentials.service.TeleportService;
 import com.rarecandy.essentials.service.TpaService;
+import com.rarecandy.essentials.service.VanishService;
 import com.rarecandy.essentials.storage.StoredLocation;
 import com.rarecandy.rarecandyapi.command.CommandHelper;
 import com.rarecandy.rarecandyapi.player.PlayerUtil;
@@ -181,7 +182,7 @@ public final class TeleportCommands {
         }
         ServerPlayer sender = senderOpt.get();
         Optional<ServerPlayer> targetOpt = PlayerUtil.resolveOnline(source.getServer(), targetName);
-        if (targetOpt.isEmpty()) {
+        if (targetOpt.isEmpty() || !VanishService.canViewerSee(senderOpt.get(), targetOpt.get())) {
             CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
                     LocaleConfig.render(locale.unknownPlayer(), Map.of("player", targetName))));
             return 0;
@@ -404,7 +405,7 @@ public final class TeleportCommands {
         LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
         MinecraftServer server = source.getServer();
         Optional<ServerPlayer> targetOpt = PlayerUtil.resolveOnline(server, targetName);
-        if (targetOpt.isEmpty()) {
+        if (targetOpt.isEmpty() || !VanishService.canViewerSee(source.getEntity() instanceof ServerPlayer sp ? sp : null, targetOpt.get())) {
             CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
                     LocaleConfig.render(locale.unknownPlayer(), Map.of("player", targetName))));
             return 0;
@@ -434,7 +435,7 @@ public final class TeleportCommands {
             return 0;
         }
         Optional<ServerPlayer> targetOpt = PlayerUtil.resolveOnline(source.getServer(), targetName);
-        if (targetOpt.isEmpty()) {
+        if (targetOpt.isEmpty() || !VanishService.canViewerSee(senderOpt.get(), targetOpt.get())) {
             CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
                     LocaleConfig.render(locale.unknownPlayer(), Map.of("player", targetName))));
             return 0;

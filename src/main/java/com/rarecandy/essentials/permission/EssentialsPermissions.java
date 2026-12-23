@@ -105,6 +105,39 @@ public final class EssentialsPermissions {
     public static final String AFK_KICKEXEMPT = "rarecandyessentials.afk.kickexempt";
     public static final String CHAT_COLOR = "rarecandyessentials.chat.color";
 
+    public static final String CMD_BAN = "rarecandyessentials.command.ban";
+    public static final String CMD_TEMPBAN = "rarecandyessentials.command.tempban";
+    public static final String CMD_UNBAN = "rarecandyessentials.command.unban";
+    public static final String CMD_BANIP = "rarecandyessentials.command.banip";
+    public static final String CMD_UNBANIP = "rarecandyessentials.command.unbanip";
+    public static final String CMD_KICK = "rarecandyessentials.command.kick";
+    public static final String CMD_KICKALL = "rarecandyessentials.command.kickall";
+    public static final String CMD_MUTE = "rarecandyessentials.command.mute";
+    public static final String CMD_UNMUTE = "rarecandyessentials.command.unmute";
+    public static final String CMD_HISTORY = "rarecandyessentials.command.history";
+    public static final String CMD_SETJAIL = "rarecandyessentials.command.setjail";
+    public static final String CMD_DELJAIL = "rarecandyessentials.command.deljail";
+    public static final String CMD_JAILS = "rarecandyessentials.command.jails";
+    public static final String CMD_JAIL = "rarecandyessentials.command.jail";
+    public static final String CMD_UNJAIL = "rarecandyessentials.command.unjail";
+    public static final String CMD_VANISH = "rarecandyessentials.command.vanish";
+    public static final String CMD_VANISH_OTHERS = "rarecandyessentials.command.vanish.others";
+    public static final String VANISH_SEE = "rarecandyessentials.vanish.see";
+    public static final String CMD_INVSEE = "rarecandyessentials.command.invsee";
+    public static final String INVSEE_MODIFY = "rarecandyessentials.invsee.modify";
+    public static final String CMD_ENDERCHEST = "rarecandyessentials.command.enderchest";
+    public static final String ENDERCHEST_OTHERS = "rarecandyessentials.enderchest.others";
+    public static final String ENDERCHEST_MODIFY_OTHERS = "rarecandyessentials.enderchest.modify.others";
+    public static final String CMD_CLEAR = "rarecandyessentials.command.clearinventory";
+    public static final String CLEAR_OTHERS = "rarecandyessentials.clearinventory.others";
+    public static final String CLEAR_EXEMPT = "rarecandyessentials.clearinventory.exempt";
+    public static final String CMD_SUDO = "rarecandyessentials.command.sudo";
+    public static final String BAN_EXEMPT = "rarecandyessentials.ban.exempt";
+    public static final String KICK_EXEMPT = "rarecandyessentials.kick.exempt";
+    public static final String MUTE_EXEMPT = "rarecandyessentials.mute.exempt";
+    public static final String JAIL_EXEMPT = "rarecandyessentials.jail.exempt";
+    public static final String SUDO_EXEMPT = "rarecandyessentials.sudo.exempt";
+
     private static final Map<String, Integer> FALLBACK_LEVELS = Map.ofEntries(
             Map.entry(CMD_SPAWN, OP_PLAYER),
             Map.entry(CMD_MOTD, OP_PLAYER),
@@ -185,7 +218,39 @@ public final class EssentialsPermissions {
             Map.entry(NICK_FORMAT, OP_ADMIN),
             Map.entry(NICK_IMPERSONATE, OP_ADMIN),
             Map.entry(AFK_KICKEXEMPT, OP_ADMIN),
-            Map.entry(CHAT_COLOR, OP_ADMIN)
+            Map.entry(CHAT_COLOR, OP_ADMIN),
+            Map.entry(CMD_BAN, OP_ADMIN),
+            Map.entry(CMD_TEMPBAN, OP_ADMIN),
+            Map.entry(CMD_UNBAN, OP_ADMIN),
+            Map.entry(CMD_BANIP, OP_ADMIN),
+            Map.entry(CMD_UNBANIP, OP_ADMIN),
+            Map.entry(CMD_KICK, OP_ADMIN),
+            Map.entry(CMD_KICKALL, OP_ADMIN),
+            Map.entry(CMD_MUTE, OP_ADMIN),
+            Map.entry(CMD_UNMUTE, OP_ADMIN),
+            Map.entry(CMD_HISTORY, OP_ADMIN),
+            Map.entry(CMD_SETJAIL, OP_ADMIN),
+            Map.entry(CMD_DELJAIL, OP_ADMIN),
+            Map.entry(CMD_JAILS, OP_ADMIN),
+            Map.entry(CMD_JAIL, OP_ADMIN),
+            Map.entry(CMD_UNJAIL, OP_ADMIN),
+            Map.entry(CMD_VANISH, OP_ADMIN),
+            Map.entry(CMD_VANISH_OTHERS, OP_ADMIN),
+            Map.entry(VANISH_SEE, OP_ADMIN),
+            Map.entry(CMD_INVSEE, OP_ADMIN),
+            Map.entry(INVSEE_MODIFY, OP_ADMIN),
+            Map.entry(CMD_ENDERCHEST, OP_ADMIN),
+            Map.entry(ENDERCHEST_OTHERS, OP_ADMIN),
+            Map.entry(ENDERCHEST_MODIFY_OTHERS, OP_ADMIN),
+            Map.entry(CMD_CLEAR, OP_ADMIN),
+            Map.entry(CLEAR_OTHERS, OP_ADMIN),
+            Map.entry(CLEAR_EXEMPT, OP_ADMIN),
+            Map.entry(CMD_SUDO, OP_ADMIN),
+            Map.entry(BAN_EXEMPT, OP_ADMIN),
+            Map.entry(KICK_EXEMPT, OP_ADMIN),
+            Map.entry(MUTE_EXEMPT, OP_ADMIN),
+            Map.entry(JAIL_EXEMPT, OP_ADMIN),
+            Map.entry(SUDO_EXEMPT, OP_ADMIN)
     );
 
     private EssentialsPermissions() {

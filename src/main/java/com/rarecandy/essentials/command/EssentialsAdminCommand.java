@@ -9,6 +9,9 @@ import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.config.TextFileStore;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
+import com.rarecandy.essentials.service.JailService;
+import com.rarecandy.essentials.service.PunishmentService;
+import com.rarecandy.essentials.service.VanishService;
 import com.rarecandy.essentials.service.WarpService;
 import com.rarecandy.essentials.storage.EssentialsDatabase;
 import com.rarecandy.essentials.storage.SpawnService;
@@ -99,6 +102,9 @@ public final class EssentialsAdminCommand {
         CommandHelper.sendSuccess(source, "&7Loaded Users: &f" + UserRepository.getLoadedCount());
         CommandHelper.sendSuccess(source, "&7Loaded Spawns: &f" + SpawnService.size());
         CommandHelper.sendSuccess(source, "&7Loaded Warps: &f" + WarpService.size());
+        CommandHelper.sendSuccess(source, "&7Moderation: &fmutes=" + PunishmentService.getActiveMuteCount()
+                + ", jails=" + JailService.getActiveJailCount()
+                + ", vanished=" + VanishService.getVanishedCount());
         CommandHelper.sendSuccess(source, "&7Active Modules: &f" + String.join(", ", enabledModules));
         CommandHelper.sendSuccess(source, "&7Integrations: &f" + integrations);
         CommandHelper.sendSuccess(source, "&7EcoBridge Coexistence: &frespectEcoBridge=" + config.respectEcoBridge()
@@ -138,6 +144,7 @@ public final class EssentialsAdminCommand {
             if (DatabaseManager.isAvailable()) {
                 spawns = SpawnService.reloadFromDatabase();
                 warps = WarpService.reloadFromDatabase();
+                JailService.reloadFromDatabase();
             } else {
                 spawns = SpawnService.size();
                 warps = WarpService.size();

@@ -101,6 +101,11 @@ public final class TeleportService {
         LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
 
         if (!instant) {
+            if (JailService.isJailed(player.getUUID())) {
+                CommandHelper.sendError(player.createCommandSourceStack(),
+                        LocaleConfig.withPrefix(locale, locale.jailBlockedAction()));
+                return false;
+            }
             boolean inBattle = false;
             boolean pixelmonPresent = OptionalMods.isPixelmonPresent();
             if (config.blockTeleportInBattle() && pixelmonPresent) {

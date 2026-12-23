@@ -178,6 +178,40 @@ public final class LocaleConfig {
         public String seenOffline;
         public String listHeader;
         public String suicideDone;
+        public String banBroadcast;
+        public String tempbanBroadcast;
+        public String unbanSuccess;
+        public String banIpBroadcast;
+        public String unbanIpSuccess;
+        public String invalidIp;
+        public String invalidDuration;
+        public String kickBroadcast;
+        public String kickAllDone;
+        public String muteBroadcast;
+        public String muteNoticePerm;
+        public String muteNoticeTemp;
+        public String muteBlockedChat;
+        public String muteBlockedCmd;
+        public String unmuteSuccess;
+        public String punishmentExempt;
+        public String historyHeader;
+        public String historyEmpty;
+        public String historyEntry;
+        public String jailSet;
+        public String jailDeleted;
+        public String jailNotFound;
+        public String jailListHeader;
+        public String jailListEmpty;
+        public String jailBroadcast;
+        public String jailBlockedAction;
+        public String jailReleased;
+        public String vanishEnabled;
+        public String vanishDisabled;
+        public String vanishEnabledOther;
+        public String vanishDisabledOther;
+        public String clearDone;
+        public String sudoDone;
+        public String sudoExempt;
 
         public static RawLocale defaults() {
             LocaleSnapshot d = LocaleSnapshot.defaults();
@@ -314,6 +348,40 @@ public final class LocaleConfig {
             raw.seenOffline = d.seenOffline();
             raw.listHeader = d.listHeader();
             raw.suicideDone = d.suicideDone();
+            raw.banBroadcast = d.banBroadcast();
+            raw.tempbanBroadcast = d.tempbanBroadcast();
+            raw.unbanSuccess = d.unbanSuccess();
+            raw.banIpBroadcast = d.banIpBroadcast();
+            raw.unbanIpSuccess = d.unbanIpSuccess();
+            raw.invalidIp = d.invalidIp();
+            raw.invalidDuration = d.invalidDuration();
+            raw.kickBroadcast = d.kickBroadcast();
+            raw.kickAllDone = d.kickAllDone();
+            raw.muteBroadcast = d.muteBroadcast();
+            raw.muteNoticePerm = d.muteNoticePerm();
+            raw.muteNoticeTemp = d.muteNoticeTemp();
+            raw.muteBlockedChat = d.muteBlockedChat();
+            raw.muteBlockedCmd = d.muteBlockedCmd();
+            raw.unmuteSuccess = d.unmuteSuccess();
+            raw.punishmentExempt = d.punishmentExempt();
+            raw.historyHeader = d.historyHeader();
+            raw.historyEmpty = d.historyEmpty();
+            raw.historyEntry = d.historyEntry();
+            raw.jailSet = d.jailSet();
+            raw.jailDeleted = d.jailDeleted();
+            raw.jailNotFound = d.jailNotFound();
+            raw.jailListHeader = d.jailListHeader();
+            raw.jailListEmpty = d.jailListEmpty();
+            raw.jailBroadcast = d.jailBroadcast();
+            raw.jailBlockedAction = d.jailBlockedAction();
+            raw.jailReleased = d.jailReleased();
+            raw.vanishEnabled = d.vanishEnabled();
+            raw.vanishDisabled = d.vanishDisabled();
+            raw.vanishEnabledOther = d.vanishEnabledOther();
+            raw.vanishDisabledOther = d.vanishDisabledOther();
+            raw.clearDone = d.clearDone();
+            raw.sudoDone = d.sudoDone();
+            raw.sudoExempt = d.sudoExempt();
             return raw;
         }
     }
@@ -450,7 +518,41 @@ public final class LocaleConfig {
             String seenOnline,
             String seenOffline,
             String listHeader,
-            String suicideDone
+            String suicideDone,
+            String banBroadcast,
+            String tempbanBroadcast,
+            String unbanSuccess,
+            String banIpBroadcast,
+            String unbanIpSuccess,
+            String invalidIp,
+            String invalidDuration,
+            String kickBroadcast,
+            String kickAllDone,
+            String muteBroadcast,
+            String muteNoticePerm,
+            String muteNoticeTemp,
+            String muteBlockedChat,
+            String muteBlockedCmd,
+            String unmuteSuccess,
+            String punishmentExempt,
+            String historyHeader,
+            String historyEmpty,
+            String historyEntry,
+            String jailSet,
+            String jailDeleted,
+            String jailNotFound,
+            String jailListHeader,
+            String jailListEmpty,
+            String jailBroadcast,
+            String jailBlockedAction,
+            String jailReleased,
+            String vanishEnabled,
+            String vanishDisabled,
+            String vanishEnabledOther,
+            String vanishDisabledOther,
+            String clearDone,
+            String sudoDone,
+            String sudoExempt
     ) {
         public static LocaleSnapshot defaults() {
             return new LocaleSnapshot(
@@ -585,7 +687,41 @@ public final class LocaleConfig {
                     "&a{player} &7is currently &aonline &7(for {duration}).",
                     "&e{player} &7was last seen &f{duration} &7ago.",
                     "<#33CCFF>--- Online Players ({online}/{max}) ---",
-                    "&7Goodbye, cruel world."
+                    "&7Goodbye, cruel world.",
+                    "&c{actor} &7banned &f{target}&7: &e{reason}",
+                    "&c{actor} &7temp-banned &f{target} &7for &f{duration}&7: &e{reason}",
+                    "&aUnbanned &f{target}&a.",
+                    "&c{actor} &7IP-banned &f{ip}&7: &e{reason}",
+                    "&aUnbanned IP &f{ip}&a.",
+                    "&cInvalid IP address '&f{ip}&c'.",
+                    "&cInvalid duration '&f{input}&c'. Use e.g. 30m, 2h, 1d12h.",
+                    "&c{actor} &7kicked &f{target}&7: &e{reason}",
+                    "&aKicked &f{count} &aplayer(s): &e{reason}",
+                    "&c{actor} &7muted &f{target} &7({duration}): &e{reason}",
+                    "&cYou are permanently muted: &e{reason}",
+                    "&cYou are muted for &f{remaining}&c: &e{reason}",
+                    "&cYou cannot speak while muted ({remaining}).",
+                    "&cYou cannot use that command while muted.",
+                    "&aUnmuted &f{target}&a.",
+                    "&c{target} is exempt from that action.",
+                    "<#33CCFF>--- Punishment History: {target} (Page {page}/{pages}) ---",
+                    "&7No punishment history found for {target}.",
+                    "&7[#{id}] &c{type} &7({status}) &eby {actor} &7- &f{reason} &8[{age}]",
+                    "&aJail '&f{name}&a' set at &f{world} ({x}, {y}, {z})&a.",
+                    "&aDeleted jail '&f{name}&a'.",
+                    "&cJail '&f{name}&c' was not found.",
+                    "<#33CCFF>--- Jails ({count}) ---",
+                    "&7No jails configured.",
+                    "&c{actor} &7jailed &f{target} &7in &f{jail} &7({duration}): &e{reason}",
+                    "&cYou cannot do that while jailed.",
+                    "&aReleased &f{target} &afrom jail.",
+                    "&aVanish enabled. You are now hidden from players.",
+                    "&eVanish disabled. You are now visible.",
+                    "&aEnabled vanish for &f{player}&a.",
+                    "&eDisabled vanish for &f{player}&e.",
+                    "&aCleared &f{count} &aitem(s) from &f{player}&a.",
+                    "&aExecuted sudo action as &f{player}&a.",
+                    "&c{player} is exempt from sudo."
             );
         }
 
@@ -726,7 +862,41 @@ public final class LocaleConfig {
                     nonBlank(raw.seenOnline, d.seenOnline),
                     nonBlank(raw.seenOffline, d.seenOffline),
                     nonBlank(raw.listHeader, d.listHeader),
-                    nonBlank(raw.suicideDone, d.suicideDone)
+                    nonBlank(raw.suicideDone, d.suicideDone),
+                    nonBlank(raw.banBroadcast, d.banBroadcast),
+                    nonBlank(raw.tempbanBroadcast, d.tempbanBroadcast),
+                    nonBlank(raw.unbanSuccess, d.unbanSuccess),
+                    nonBlank(raw.banIpBroadcast, d.banIpBroadcast),
+                    nonBlank(raw.unbanIpSuccess, d.unbanIpSuccess),
+                    nonBlank(raw.invalidIp, d.invalidIp),
+                    nonBlank(raw.invalidDuration, d.invalidDuration),
+                    nonBlank(raw.kickBroadcast, d.kickBroadcast),
+                    nonBlank(raw.kickAllDone, d.kickAllDone),
+                    nonBlank(raw.muteBroadcast, d.muteBroadcast),
+                    nonBlank(raw.muteNoticePerm, d.muteNoticePerm),
+                    nonBlank(raw.muteNoticeTemp, d.muteNoticeTemp),
+                    nonBlank(raw.muteBlockedChat, d.muteBlockedChat),
+                    nonBlank(raw.muteBlockedCmd, d.muteBlockedCmd),
+                    nonBlank(raw.unmuteSuccess, d.unmuteSuccess),
+                    nonBlank(raw.punishmentExempt, d.punishmentExempt),
+                    nonBlank(raw.historyHeader, d.historyHeader),
+                    nonBlank(raw.historyEmpty, d.historyEmpty),
+                    nonBlank(raw.historyEntry, d.historyEntry),
+                    nonBlank(raw.jailSet, d.jailSet),
+                    nonBlank(raw.jailDeleted, d.jailDeleted),
+                    nonBlank(raw.jailNotFound, d.jailNotFound),
+                    nonBlank(raw.jailListHeader, d.jailListHeader),
+                    nonBlank(raw.jailListEmpty, d.jailListEmpty),
+                    nonBlank(raw.jailBroadcast, d.jailBroadcast),
+                    nonBlank(raw.jailBlockedAction, d.jailBlockedAction),
+                    nonBlank(raw.jailReleased, d.jailReleased),
+                    nonBlank(raw.vanishEnabled, d.vanishEnabled),
+                    nonBlank(raw.vanishDisabled, d.vanishDisabled),
+                    nonBlank(raw.vanishEnabledOther, d.vanishEnabledOther),
+                    nonBlank(raw.vanishDisabledOther, d.vanishDisabledOther),
+                    nonBlank(raw.clearDone, d.clearDone),
+                    nonBlank(raw.sudoDone, d.sudoDone),
+                    nonBlank(raw.sudoExempt, d.sudoExempt)
             );
         }
 

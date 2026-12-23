@@ -4,7 +4,7 @@ Server-side EssentialsX-parity utility mod for Minecraft 1.21.1, NeoForge 21.1.2
 
 Mod ID: `rarecandyessentials`
 Base package: `com.rarecandy.essentials`
-Current phase: Phase 0, Phase 1, Phase 2, and Phase 3 complete (`0.3.0-alpha.1`)
+Current phase: Phase 0, Phase 1, Phase 2, Phase 3, and Phase 4 complete (`0.4.0-alpha.1`)
 
 ## 1. Coexistence Boundaries
 
@@ -54,14 +54,12 @@ Current phase: Phase 0, Phase 1, Phase 2, and Phase 3 complete (`0.3.0-alpha.1`)
 - Commands: `/emsg` (`/etell`, `/ewhisper`, optional `/msg`/`/m`/`/w`/`/tell`), `/r` (`/reply`), `/msgtoggle`, `/ignore`, `/socialspy`, `/nick`, `/realname`, `/afk`, `/mail send|read|clear|sendall`, `/broadcast` (`/bc`), `/broadcastworld`, `/eme` (optional `/me`), `/helpop` (`/ac`), `/seen`, `/list`, `/whois`, `/ping`, `/near`, `/suicide`.
 - Safe defaults: `enableChatFormatting=false`, `overrideVanillaMessaging=false`, `overrideVanillaMe=false` for clean coexistence with `FlectonePulse` and vanilla selectors.
 
-### Phase 5 - Moderation and Administration (Planned)
+### Phase 4 - Moderation, Punishments, Jails, Vanish, and Staff Utilities (Complete)
 
-- Tables: `rce_punishments` (history + active bans, tempbans, mutes, tempmutes, warnings, kicks) and `rce_freeze` / notes.
-- `/kick`, `/ban`, `/tempban`, `/unban`, `/banip`, `/unbanip`, `/mute`, `/tempmute`, `/unmute`, `/warn`, `/warnings`, `/history`.
-- `/vanish` (`/v`), `/invsee`, `/enderchest` (`/ec`), `/freeze`, `/whois`, `/seen`, `/alts`, `/sudo`.
-- `/clearinventory` (`/ci`), `/staffchat` (`/sc`).
-- Console/RCON safety and silent flag (`-s` / trailing boolean) on all moderation commands.
-- Proposed `RareCandyAPI` additions: Reuse `TimeUtil` from Phase 4.
+- Built on `RareCandyAPI 2.2.5` (`DiscordWebhookHelper` + fixed empty catch in `RareCandyMod`).
+- ANSI SQL migrations v8 (`rce_punishments`), v9 (`rce_jails`), and v10 (`rce_vanish_state`).
+- Services: `PunishmentService` (bans/tempbans/IP-bans synced to vanilla ban lists + login check, O(1) mute cache with namespace stripping, `/history`, optional HTTPS Discord embed webhook), `JailService` (timed jails, pre-jail return location, escape pullback, protections), `VanishService` (pure server-side tablist/entity hiding wired into Phase 3 `/list`, `/near`, `/seen`, `/emsg`, `/tpa`, AFK broadcasts, mob aggro, pickup blocking, relog persistence), and `InventoryInspectionService` (read-only/live `/invsee`, `/enderchest`, `/clearinventory`, `/sudo`).
+- Commands: `/eban`, `/tempban`, `/etempban`, `/eunban`, `/ebanip`, `/eunbanip`, `/ekick`, `/kickall`, `/mute`, `/unmute`, `/history`, `/setjail`, `/deljail`, `/jails`, `/jail`, `/unjail`, `/vanish` (`/v`), `/invsee`, `/enderchest` (`/ec`), `/clearinventory` (`/ci`), `/sudo` (vanilla root commands preserved unless `overrideVanillaModeration=true`).
 
 ### Phase 6 - Kits and Player Utilities (Planned)
 

@@ -5,9 +5,9 @@
 | Field | Value |
 | --- | --- |
 | Mod Name | `RareCandyEssentials` (`rarecandyessentials`) |
-| Mod Version | `0.3.0-alpha.1` (Phase 0, Phase 1, Phase 2, and Phase 3) |
+| Mod Version | `0.4.0-alpha.1` (Phase 0, Phase 1, Phase 2, Phase 3, and Phase 4) |
 | Platform | Pure NeoForge `21.1.248` (Minecraft `1.21.1`) |
-| Required Dependencies | `RareCandyAPI >= 2.2.4`, `Pixelmon 9.4.4` |
+| Required Dependencies | `RareCandyAPI >= 2.2.5`, `Pixelmon 9.4.4` |
 | Java Runtime | Java 21 |
 | Database Modes | SQLite (default via `RareCandyAPI`) and MySQL |
 | Test Accounts | 1 OP account (level 4), 1 non-OP account (level 0), 1 dedicated server console |
@@ -231,10 +231,57 @@
   - Expected Pass: Vanilla chat formatting and selectors remain untouched when overrides are false; `/emsg`, `/r`, and `/eme` still work.
   - Fail Trigger: Chat double-formatted or vanilla `/msg`/`/me` overridden unexpectedly.
 
-## 6. Upcoming Test Sections (Pending Implementation)
+## 6. Phase 4 - Moderation, Punishments, Jails, Vanish, and Staff Utilities
 
-### Phase 4 - Moderation and Administration (Pending)
-- Placeholder for `/kick`, `/ban`, `/tempban`, `/mute`, `/warn`, `/vanish`, `/invsee`, `/enderchest`, `/freeze`, `/whois`, `/seen`, and `/sudo` tests.
+- [ ] **P4-01 Ban, TempBan, Unban, offline and console safety**
+  - Setup: OP player, non-OP player (A), server console.
+  - How to Test: Run `/tempban A 1m testing`, try rejoining as A, wait 1m (or run `/eunban A`), rejoin as A; repeat `/eban A` offline from console.
+  - Expected Pass: Disconnect screen shows reason and remaining duration; expired tempban auto-clears and removes vanilla ban entry; console/offline bans persist in `rce_punishments`.
+  - Fail Trigger: Banned player reconnects early, expired tempban stays stuck, or console throws exception.
+
+- [ ] **P4-02 IP ban and unban**
+  - Setup: Online non-OP player A and OP/console.
+  - How to Test: Run `/ebanip A alt check`, attempt reconnect from A's IP, then run `/eunbanip <ip>`.
+  - Expected Pass: Invalid IP syntax rejected; valid IP ban disconnects matching players and blocks reconnect; unban restores access.
+  - Fail Trigger: Invalid IP accepted or unbanned IP stays blocked.
+
+- [ ] **P4-03 Kick and KickAll with exempt protection**
+  - Setup: Non-OP A, OP B (with `rarecandyessentials.kick.exempt`), console.
+  - How to Test: Run `/ekick A test`, rejoin, run `/kickall maintenance`.
+  - Expected Pass: Non-exempt player is kicked and recorded in `rce_punishments`; exempt staff stays online.
+  - Fail Trigger: Exempt staff kicked or kick missing from `/history`.
+
+- [ ] **P4-04 Mute, namespace bypass blocking, expiry, and Unmute**
+  - Setup: Non-OP A and OP.
+  - How to Test: Run `/mute A 1m spamming`; as A send chat, `/msg B hi`, `/minecraft:tell B hi`, `/r hi`, `/mail send B hi`; wait 1m or run `/unmute A`.
+  - Expected Pass: Chat and muted commands (including namespaced aliases) are blocked; normal commands like `/spawn` still work; mute expires automatically.
+  - Fail Trigger: Player bypasses mute via `/minecraft:tell` or mute persists after expiry.
+
+- [ ] **P4-05 Jails, escape pullback, protections, and auto-release**
+  - Setup: OP and non-OP A.
+  - How to Test: Run `/setjail cell1`, `/jail A cell1 1m timeout`; as A attempt breaking blocks, placing blocks, `/home`, and walking >8 blocks away; verify `/helpop` still works; wait 1m or run `/unjail A`.
+  - Expected Pass: Player is teleported to jail, blocked from break/place/teleport/disallowed commands, pulled back if escaping, damage blocked while `jailInvulnerable: true`, and restored to pre-jail location on release.
+  - Fail Trigger: Jailed player escapes or destroys blocks.
+
+- [ ] **P4-06 Pure server-side Vanish (2-account test + Phase 3 integration)**
+  - Setup: Vanished OP (V), normal non-OP (N), seeing staff (S with `rarecandyessentials.vanish.see`).
+  - How to Test: V runs `/vanish`; verify N cannot see V in tablist, world, `/list`, `/near`, `/seen`, `/emsg`, or `/tpa`; drop items near V and lure hostile mobs; confirm S still sees V; V relogs with `vanishPersistAcrossRelog: true`.
+  - Expected Pass: Hidden from N in packets and Phase 3 commands, no item pickup or mob aggro, visible to S, persists across relog.
+  - Fail Trigger: Non-seer sees V in tablist/`/list`/`/near`, mobs aggro V, or vanish lost on relog.
+
+- [ ] **P4-07 Invsee (read-only vs modify) and EnderChest**
+  - Setup: Target player A with items; viewer B (only `invsee`), viewer C (`invsee` + `invsee.modify`).
+  - How to Test: B opens `/invsee A` and tries dragging/shift-clicking items; C opens `/invsee A` and moves an item; A disconnects while C has menu open; repeat for `/enderchest A`.
+  - Expected Pass: B cannot steal/modify items; C edits live; menu closes cleanly when A disconnects.
+  - Fail Trigger: Read-only viewer steals items or disconnect crashes/dupes.
+
+- [ ] **P4-08 ClearInventory, Sudo, History, and optional Discord webhook**
+  - Setup: OP and non-OP A; optional HTTPS Discord webhook configured.
+  - How to Test: Run `/ci A minecraft:stone`, `/ci A`, `/sudo A c:hello`, `/sudo A /rules`, `/sudo <exemptOP> /rules`, and `/history A 1`. Check Discord channel if webhook enabled.
+  - Expected Pass: Exact removed count reported, sudo respects `sudo.exempt`, history paginates cleanly, optional webhook posts valid HTTPS embed off-thread with zero server hitch.
+  - Fail Trigger: `http://` webhook accepted, sudo hits exempt staff, or server freezes on webhook failure.
+
+## 7. Upcoming Test Sections (Pending Implementation)
 
 ### Phase 5 - Kits and Player Utilities (Pending)
 - Placeholder for `/kit`, `/createkit`, `/heal`, `/feed`, `/fly`, `/speed`, `/god`, `/repair`, `/trash`, workstation commands, and info utilities tests.
