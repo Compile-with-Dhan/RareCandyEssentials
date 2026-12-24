@@ -39,6 +39,7 @@ public final class EssentialsDatabase {
     public static final String USER_UTILITY_TABLE = "rce_user_utility";
     public static final String USER_ECONOMY_TABLE = "rce_user_economy";
     public static final String SIGNS_TABLE = "rce_signs";
+    public static final String DISCORD_LINKS_TABLE = "rce_discord_links";
 
     private static final AtomicBoolean MIGRATIONS_REGISTERED = new AtomicBoolean(false);
     private static final AtomicBoolean INITIALIZED = new AtomicBoolean(false);
@@ -238,6 +239,16 @@ public final class EssentialsDatabase {
             + "PRIMARY KEY (world_id, x, y, z)"
             + ");";
 
+    private static final String DDL_DISCORD_LINKS = "CREATE TABLE IF NOT EXISTS " + DISCORD_LINKS_TABLE + " ("
+            + "uuid VARCHAR(36) PRIMARY KEY, "
+            + "discord_id VARCHAR(32) NOT NULL UNIQUE, "
+            + "discord_tag VARCHAR(64), "
+            + "linked_at_ms BIGINT NOT NULL"
+            + ");";
+
+    public record DiscordLinkRow(UUID uuid, String discordId, String discordTag, long linkedAtMs) {
+    }
+
     public record UserEconomyRow(UUID uuid, boolean payToggle, boolean payConfirm, long updatedAtMs) {
     }
 
@@ -305,6 +316,7 @@ public final class EssentialsDatabase {
             DatabaseManager.registerMigration(MOD_ID, 13, "create_rce_user_utility", DDL_USER_UTILITY);
             DatabaseManager.registerMigration(MOD_ID, 14, "create_rce_user_economy", DDL_USER_ECONOMY);
             DatabaseManager.registerMigration(MOD_ID, 15, "create_rce_signs", DDL_SIGNS);
+            DatabaseManager.registerMigration(MOD_ID, 16, "create_rce_discord_links", DDL_DISCORD_LINKS);
         }
         try {
             boolean applied = DatabaseManager.applyMigrations(MOD_ID);
@@ -1893,6 +1905,121 @@ public final class EssentialsDatabase {
         } catch (SQLException ex) {
             LOGGER.error("[RareCandyEssentials] Failed to delete sign at {} ({},{},{}): {}",
                     worldId, x, y, z, ex.getMessage());
+            return false;
+        }
+    }
+
+    public static List<DiscordLinkRow> loadAllDiscordLinksSync() {
+        List<DiscordLinkRow> rows = new ArrayList<>();
+        if (!DatabaseManager.isAvailable()) {
+            return rows;
+        }
+        String sql = "SELECT uuid, discord_id, discord_tag, linked_at_ms FROM " + DISCORD_LINKS_TABLE;
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+            while (rs.next()) {
+                rows.add(new DiscordLinkRow(
+                        UUID.fromString(rs.getString("uuid")),
+                        rs.getString("discord_id"),
+                        rs.getString("discord_tag"),
+                        rs.getLong("linked_at_ms")
+                ));
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to load discord links: {}", ex.getMessage());
+        }
+        return rows;
+    }
+
+    public static Optional<DiscordLinkRow> loadDiscordLinkByUuidSync(UUID uuid) {
+        if (uuid == null || !DatabaseManager.isAvailable()) {
+            return Optional.empty();
+        }
+        String sql = "SELECT uuid, discord_id, discord_tag, linked_at_ms FROM " + DISCORD_LINKS_TABLE + " WHERE uuid = ?";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, uuid.toString());
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (rs.next()) {
+                    return Optional.of(new DiscordLinkRow(
+                            UUID.fromString(rs.getString("uuid")),
+                            rs.getString("discord_id"),
+                            rs.getString("discord_tag"),
+                            rs.getLong("linked_at_ms")
+                    ));
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to load discord link for {}: {}", uuid, ex.getMessage());
+        }
+        return Optional.empty();
+    }
+
+    public static Optional<DiscordLinkRow> loadDiscordLinkByDiscordIdSync(String discordId) {
+        if (discordId == null || discordId.isBlank() || !DatabaseManager.isAvailable()) {
+            return Optional.empty();
+        }
+        String sql = "SELECT uuid, discord_id, discord_tag, linked_at_ms FROM " + DISCORD_LINKS_TABLE + " WHERE discord_id = ?";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, discordId.trim());
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (rs.next()) {
+                    return Optional.of(new DiscordLinkRow(
+                            UUID.fromString(rs.getString("uuid")),
+                            rs.getString("discord_id"),
+                            rs.getString("discord_tag"),
+                            rs.getLong("linked_at_ms")
+                    ));
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to load discord link for id {}: {}", discordId, ex.getMessage());
+        }
+        return Optional.empty();
+    }
+
+    public static boolean upsertDiscordLinkSync(DiscordLinkRow row) {
+        if (row == null || row.uuid() == null || row.discordId() == null || row.discordId().isBlank()
+                || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String sql = DatabaseManager.isSQLite()
+                ? "INSERT INTO " + DISCORD_LINKS_TABLE
+                + " (uuid, discord_id, discord_tag, linked_at_ms) VALUES (?,?,?,?) "
+                + "ON CONFLICT(uuid) DO UPDATE SET discord_id=excluded.discord_id, "
+                + "discord_tag=excluded.discord_tag, linked_at_ms=excluded.linked_at_ms"
+                : "INSERT INTO " + DISCORD_LINKS_TABLE
+                + " (uuid, discord_id, discord_tag, linked_at_ms) VALUES (?,?,?,?) "
+                + "ON DUPLICATE KEY UPDATE discord_id=VALUES(discord_id), "
+                + "discord_tag=VALUES(discord_tag), linked_at_ms=VALUES(linked_at_ms)";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, row.uuid().toString());
+            stmt.setString(2, truncate(row.discordId().trim(), 32));
+            stmt.setString(3, truncate(row.discordTag() != null ? row.discordTag() : "", 64));
+            stmt.setLong(4, row.linkedAtMs());
+            stmt.executeUpdate();
+            return true;
+        } catch (SQLException ex) {
+            LOGGER.warn("[RareCandyEssentials] Failed to save discord link for {} ({}): {}",
+                    row.uuid(), row.discordId(), ex.getMessage());
+            return false;
+        }
+    }
+
+    public static boolean deleteDiscordLinkSync(UUID uuid) {
+        if (uuid == null || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String sql = "DELETE FROM " + DISCORD_LINKS_TABLE + " WHERE uuid = ?";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, uuid.toString());
+            return stmt.executeUpdate() > 0;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to delete discord link for {}: {}", uuid, ex.getMessage());
             return false;
         }
     }

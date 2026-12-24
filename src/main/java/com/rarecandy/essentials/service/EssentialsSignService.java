@@ -117,6 +117,11 @@ public final class EssentialsSignService {
         }
         SignLineParser.ParsedSign parsed = parsedOpt.get();
         SignText updatedText = front.setMessage(0, ColorUtils.format(SignLineParser.formatHeaderDisplay(type)));
+        String savedLine4 = parsed.line4();
+        if ("trade".equals(type)) {
+            savedLine4 = player.getGameProfile().getName();
+            updatedText = updatedText.setMessage(3, ColorUtils.format("&8" + savedLine4));
+        }
         sign.setText(updatedText, true);
         sign.setWaxed(true);
         sign.setChanged();
@@ -135,7 +140,7 @@ public final class EssentialsSignService {
                 parsed.line1(),
                 parsed.line2(),
                 parsed.line3(),
-                parsed.line4(),
+                savedLine4,
                 System.currentTimeMillis()
         );
         SIGNS.put(new SignPosKey(worldId, pos.getX(), pos.getY(), pos.getZ()), row);
@@ -205,6 +210,7 @@ public final class EssentialsSignService {
             case "enchant" -> executeEnchant(player, parsed, currency);
             case "mail" -> player.server.getCommands().performPrefixedCommand(player.createCommandSourceStack(), "mail read");
             case "spawnmob" -> executeSpawnMob(player, parsed, currency);
+            case "trade" -> executeTrade(player, row, parsed);
             default -> CommandHelper.sendError(player.createCommandSourceStack(),
                     LocaleConfig.withPrefix(locale, LocaleConfig.render(locale.signDisabled(), Map.of("type", type))));
         }
@@ -486,6 +492,106 @@ public final class EssentialsSignService {
             return;
         }
         EntityControlService.spawnMobs(player.serverLevel(), typeOpt.get(), player.position(), amount);
+    }
+
+    private static void executeTrade(ServerPlayer player, EssentialsDatabase.SignRow row, SignLineParser.ParsedSign parsed) {
+        LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
+        Optional<SignLineParser.TradeSpec> specOpt = SignLineParser.parseTradeSpec(parsed.line2(), parsed.line3());
+        if (specOpt.isEmpty()) {
+            CommandHelper.sendError(player.createCommandSourceStack(), LocaleConfig.withPrefix(locale,
+                    LocaleConfig.render(locale.signInvalidFormat(), Map.of("type", "trade"))));
+            return;
+        }
+        SignLineParser.TradeSpec spec = specOpt.get();
+        boolean isOwner = player.getUUID().equals(row.creatorUuid());
+
+        if (isOwner) {
+            if (spec.offeredIsMoney()) {
+                if (!EconomyService.withdraw(player.getUUID(), null, spec.offeredMoney())) {
+                    CommandHelper.sendError(player.createCommandSourceStack(), LocaleConfig.withPrefix(locale,
+                            LocaleConfig.render(locale.payInsufficient(), Map.of("amount", EconomyService.format(null, spec.offeredMoney())))));
+                    return;
+                }
+            } else {
+                Optional<Item> offItemOpt = WorkstationAndMiscService.resolveItem(spec.offeredItemId());
+                if (offItemOpt.isEmpty() || WorthAndSellService.removePlainItems(player, offItemOpt.get(), spec.offeredAmount()) <= 0) {
+                    CommandHelper.sendError(player.createCommandSourceStack(), LocaleConfig.withPrefix(locale, locale.sellNothing()));
+                    return;
+                }
+            }
+            updateTradeStock(player.serverLevel(), row, spec, spec.stock() + 1);
+            CommandHelper.sendSuccess(player.createCommandSourceStack(), LocaleConfig.withPrefix(locale,
+                    LocaleConfig.render(locale.tradeStocked(), Map.of("stock", String.valueOf(spec.stock() + 1)))));
+            return;
+        }
+
+        if (spec.stock() <= 0) {
+            CommandHelper.sendError(player.createCommandSourceStack(), LocaleConfig.withPrefix(locale, locale.tradeOutOfStock()));
+            return;
+        }
+
+        if (spec.requestedIsMoney()) {
+            if (!EconomyService.transferTransactional(player.getUUID(), row.creatorUuid(), null, spec.requestedMoney())) {
+                CommandHelper.sendError(player.createCommandSourceStack(), LocaleConfig.withPrefix(locale,
+                        LocaleConfig.render(locale.payInsufficient(), Map.of("amount", EconomyService.format(null, spec.requestedMoney())))));
+                return;
+            }
+        } else {
+            Optional<Item> reqItemOpt = WorkstationAndMiscService.resolveItem(spec.requestedItemId());
+            if (reqItemOpt.isEmpty() || WorthAndSellService.removePlainItems(player, reqItemOpt.get(), spec.requestedAmount()) <= 0) {
+                CommandHelper.sendError(player.createCommandSourceStack(), LocaleConfig.withPrefix(locale, locale.sellNothing()));
+                return;
+            }
+            ServerPlayer ownerOnline = player.server.getPlayerList().getPlayer(row.creatorUuid());
+            if (ownerOnline != null) {
+                ItemUtilityService.giveItem(ownerOnline, reqItemOpt.get(), spec.requestedAmount());
+            } else {
+                EconomyService.deposit(row.creatorUuid(), null,
+                        WorthAndSellService.lookupWorth(spec.requestedItemId()).orElse(BigDecimal.ZERO)
+                                .multiply(BigDecimal.valueOf(spec.requestedAmount())));
+            }
+        }
+
+        if (spec.offeredIsMoney()) {
+            if (!EconomyService.deposit(player.getUUID(), null, spec.offeredMoney())) {
+                if (spec.requestedIsMoney()) {
+                    EconomyService.transferTransactional(row.creatorUuid(), player.getUUID(), null, spec.requestedMoney());
+                }
+                CommandHelper.sendError(player.createCommandSourceStack(), LocaleConfig.withPrefix(locale, "&cTrade failed; refunded."));
+                return;
+            }
+        } else {
+            Optional<Item> offItemOpt = WorkstationAndMiscService.resolveItem(spec.offeredItemId());
+            if (offItemOpt.isEmpty()) {
+                if (spec.requestedIsMoney()) {
+                    EconomyService.transferTransactional(row.creatorUuid(), player.getUUID(), null, spec.requestedMoney());
+                }
+                CommandHelper.sendError(player.createCommandSourceStack(), LocaleConfig.withPrefix(locale, "&cTrade item invalid; refunded."));
+                return;
+            }
+            ItemUtilityService.giveItem(player, offItemOpt.get(), spec.offeredAmount());
+        }
+
+        updateTradeStock(player.serverLevel(), row, spec, spec.stock() - 1);
+        CommandHelper.sendSuccess(player.createCommandSourceStack(), LocaleConfig.withPrefix(locale, locale.tradeSuccess()));
+    }
+
+    private static void updateTradeStock(ServerLevel level, EssentialsDatabase.SignRow row, SignLineParser.TradeSpec spec, int newStock) {
+        String newLine3 = SignLineParser.formatTradeLine3(spec, newStock);
+        EssentialsDatabase.SignRow updated = new EssentialsDatabase.SignRow(
+                row.worldId(), row.x(), row.y(), row.z(), row.signType(),
+                row.creatorUuid(), row.creatorName(), row.line1(), row.line2(), newLine3, row.line4(), row.createdAtMs()
+        );
+        SIGNS.put(new SignPosKey(row.worldId(), row.x(), row.y(), row.z()), updated);
+        EssentialsDatabase.saveSignAsync(updated);
+        BlockPos pos = new BlockPos(row.x(), row.y(), row.z());
+        if (level.getBlockEntity(pos) instanceof SignBlockEntity sign) {
+            SignText updatedText = sign.getFrontText().setMessage(2, ColorUtils.format(newLine3));
+            sign.setText(updatedText, true);
+            sign.setChanged();
+            BlockState state = level.getBlockState(pos);
+            level.sendBlockUpdated(pos, state, state, 3);
+        }
     }
 
     public static boolean isSignAttachedToSupport(BlockState signState, BlockPos signPos, BlockPos supportPos) {

@@ -247,6 +247,21 @@ public final class EssentialsPermissions {
     public static final String SIGN_USE_PREFIX = "rarecandyessentials.signs.use.";
     public static final String SIGN_BREAK_PREFIX = "rarecandyessentials.signs.break.";
 
+    public static final String CMD_STAFFCHAT = "rarecandyessentials.staffchat";
+    public static final String CHAT_SHOUT = "rarecandyessentials.chat.shout";
+    public static final String CMD_PLAYTIME = "rarecandyessentials.playtime";
+    public static final String CMD_PLAYTIME_OTHERS = "rarecandyessentials.playtime.others";
+    public static final String CMD_TPOFFLINE = "rarecandyessentials.command.tpoffline";
+    public static final String CMD_TPAALL = "rarecandyessentials.command.tpaall";
+    public static final String CMD_EDITSIGN = "rarecandyessentials.command.editsign";
+    public static final String CMD_NIGHTVISION = "rarecandyessentials.command.nightvision";
+    public static final String COMMANDCOOLDOWN_BYPASS = "rarecandyessentials.commandcooldown.bypass";
+    public static final String COMMANDCOOLDOWN_BYPASS_PREFIX = "rarecandyessentials.commandcooldown.bypass.";
+
+    public static final String CMD_DISCORD = "rarecandyessentials.command.discord";
+    public static final String CMD_DISCORD_LINK = "rarecandyessentials.discord.link";
+    public static final String CMD_DISCORD_ADMIN = "rarecandyessentials.command.discord.admin";
+
     private static final Map<String, Integer> FALLBACK_LEVELS = Map.ofEntries(
             Map.entry(CMD_SPAWN, OP_PLAYER),
             Map.entry(CMD_MOTD, OP_PLAYER),
@@ -458,7 +473,19 @@ public final class EssentialsPermissions {
             Map.entry(CMD_BALANCE_OTHERS, OP_ADMIN),
             Map.entry(PAYTOGGLE_BYPASS, OP_ADMIN),
             Map.entry(CMD_SETWORTH, OP_ADMIN),
-            Map.entry(COMMANDCOST_BYPASS, OP_ADMIN)
+            Map.entry(COMMANDCOST_BYPASS, OP_ADMIN),
+            Map.entry(CMD_PLAYTIME, OP_PLAYER),
+            Map.entry(CHAT_SHOUT, OP_PLAYER),
+            Map.entry(CMD_STAFFCHAT, OP_ADMIN),
+            Map.entry(CMD_PLAYTIME_OTHERS, OP_ADMIN),
+            Map.entry(CMD_TPOFFLINE, OP_ADMIN),
+            Map.entry(CMD_TPAALL, OP_ADMIN),
+            Map.entry(CMD_EDITSIGN, OP_ADMIN),
+            Map.entry(CMD_NIGHTVISION, OP_ADMIN),
+            Map.entry(COMMANDCOOLDOWN_BYPASS, OP_ADMIN),
+            Map.entry(CMD_DISCORD, OP_PLAYER),
+            Map.entry(CMD_DISCORD_LINK, OP_PLAYER),
+            Map.entry(CMD_DISCORD_ADMIN, OP_ADMIN)
     );
 
     private EssentialsPermissions() {
@@ -475,14 +502,7 @@ public final class EssentialsPermissions {
         if (player == null) {
             return false;
         }
-        if (ADMIN.equals(node)) {
-            return PermissionHelper.hasPermission(player, ADMIN, OP_ADMIN);
-        }
-        int level = fallbackOpLevel(node);
-        if (PermissionHelper.hasPermission(player, node, level)) {
-            return true;
-        }
-        return level >= OP_ADMIN && PermissionHelper.hasPermission(player, ADMIN, OP_ADMIN);
+        return PermissionHelper.hasPermission(player, node, fallbackOpLevel(node));
     }
 
     public static boolean hasBypass(ServerPlayer player, String node) {
@@ -496,18 +516,12 @@ public final class EssentialsPermissions {
         if (player == null) {
             return false;
         }
-        if (has(player, WARP_WILDCARD) || has(player, ADMIN)) {
-            return true;
-        }
         return PermissionHelper.hasPermission(player, WARP_NODE_PREFIX + warpName, OP_ADMIN);
     }
 
     public static boolean hasKitAccess(ServerPlayer player, String kitName) {
         if (player == null) {
             return false;
-        }
-        if (has(player, KITS_WILDCARD) || has(player, ADMIN)) {
-            return true;
         }
         return PermissionHelper.hasPermission(player, KIT_NODE_PREFIX + kitName, OP_PLAYER);
     }
@@ -543,16 +557,7 @@ public final class EssentialsPermissions {
     }
 
     public static Predicate<CommandSourceStack> require(String node) {
-        int level = fallbackOpLevel(node);
-        if (ADMIN.equals(node)) {
-            return CommandHelper.requirePermission(ADMIN, level);
-        }
-        Predicate<CommandSourceStack> specific = CommandHelper.requirePermission(node, level);
-        if (level >= OP_ADMIN) {
-            Predicate<CommandSourceStack> admin = CommandHelper.requirePermission(ADMIN, OP_ADMIN);
-            return source -> specific.test(source) || admin.test(source);
-        }
-        return specific;
+        return CommandHelper.requirePermission(node, fallbackOpLevel(node));
     }
 
     public static Map<String, Integer> allFallbackLevels() {

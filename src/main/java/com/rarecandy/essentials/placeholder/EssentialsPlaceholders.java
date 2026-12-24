@@ -1,5 +1,6 @@
 package com.rarecandy.essentials.placeholder;
 
+import com.rarecandy.essentials.discord.DiscordBridgeService;
 import com.rarecandy.essentials.service.AfkService;
 import com.rarecandy.essentials.service.EconomyService;
 import com.rarecandy.essentials.service.HomeService;
@@ -97,6 +98,7 @@ public final class EssentialsPlaceholders {
             case "muted" -> String.valueOf(PunishmentService.getActiveMute(uuid, now).isPresent());
             case "god" -> String.valueOf(PlayerUtilityService.isGodMode(uuid));
             case "fly" -> String.valueOf(PlayerUtilityService.getOrCreate(uuid).isFlyEnabled());
+            case "discord_linked" -> String.valueOf(DiscordBridgeService.isLinked(uuid));
             default -> null;
         };
     }
@@ -106,7 +108,7 @@ public final class EssentialsPlaceholders {
             case "nick", "nick_stripped", "realname", "homes_used", "homes_max",
                  "afk", "afk_tag", "vanished", "playtime", "playtime_hours",
                  "mail_unread", "bal", "bal_formatted", "world", "jail",
-                 "muted", "god", "fly" -> true;
+                 "muted", "god", "fly", "discord_linked" -> true;
             default -> false;
         };
     }

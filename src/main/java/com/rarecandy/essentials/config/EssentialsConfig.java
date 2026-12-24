@@ -29,7 +29,8 @@ public final class EssentialsConfig {
             "utility",
             "world",
             "economy",
-            "signs"
+            "signs",
+            "discord"
     );
 
     public static final List<String> DEFAULT_NICKNAME_BLACKLIST = List.of(
@@ -51,7 +52,12 @@ public final class EssentialsConfig {
 
     public static final List<String> DEFAULT_ENABLED_SIGNS = List.of(
             "buy", "sell", "balance", "free", "disposal", "kit", "warp",
-            "heal", "repair", "time", "weather", "gamemode", "enchant", "mail", "spawnmob"
+            "heal", "repair", "time", "weather", "gamemode", "enchant", "mail", "spawnmob", "trade"
+    );
+
+    public static final List<String> DEFAULT_AUTO_BROADCAST_MESSAGES = List.of(
+            "&7Welcome to the server! Use &e/ehelp &7to browse available commands.",
+            "&7Need help? Message online staff with &e/helpop <message>&7."
     );
 
     private static final AtomicReference<ConfigSnapshot> SNAPSHOT = new AtomicReference<>(ConfigSnapshot.defaults());
@@ -115,6 +121,7 @@ public final class EssentialsConfig {
         map.put("world", true);
         map.put("economy", true);
         map.put("signs", true);
+        map.put("discord", false);
         return map;
     }
 
@@ -240,6 +247,22 @@ public final class EssentialsConfig {
         public Long signUseCooldownMillis;
         public Boolean signProtectFromExplosions;
         public Boolean signRequireSneakToBreak;
+        public Boolean enableCustomJoinQuitMessages;
+        public String joinMessage;
+        public String quitMessage;
+        public String firstJoinMessage;
+        public Boolean staffChatEnabled;
+        public String staffChatPrefix;
+        public String staffChatFormat;
+        public Boolean autoBroadcastEnabled;
+        public Integer autoBroadcastIntervalSeconds;
+        public Boolean autoBroadcastRandom;
+        public String autoBroadcastPrefix;
+        public List<String> autoBroadcastMessages;
+        public Boolean commandCooldownsEnabled;
+        public Map<String, Long> commandCooldowns;
+        public Integer chatRadius;
+        public Map<String, String> groupChatFormats;
 
         public static RawConfig defaults() {
             return fromSnapshot(ConfigSnapshot.defaults());
@@ -368,6 +391,22 @@ public final class EssentialsConfig {
             raw.signUseCooldownMillis = s.signUseCooldownMillis();
             raw.signProtectFromExplosions = s.signProtectFromExplosions();
             raw.signRequireSneakToBreak = s.signRequireSneakToBreak();
+            raw.enableCustomJoinQuitMessages = s.enableCustomJoinQuitMessages();
+            raw.joinMessage = s.joinMessage();
+            raw.quitMessage = s.quitMessage();
+            raw.firstJoinMessage = s.firstJoinMessage();
+            raw.staffChatEnabled = s.staffChatEnabled();
+            raw.staffChatPrefix = s.staffChatPrefix();
+            raw.staffChatFormat = s.staffChatFormat();
+            raw.autoBroadcastEnabled = s.autoBroadcastEnabled();
+            raw.autoBroadcastIntervalSeconds = s.autoBroadcastIntervalSeconds();
+            raw.autoBroadcastRandom = s.autoBroadcastRandom();
+            raw.autoBroadcastPrefix = s.autoBroadcastPrefix();
+            raw.autoBroadcastMessages = new ArrayList<>(s.autoBroadcastMessages());
+            raw.commandCooldownsEnabled = s.commandCooldownsEnabled();
+            raw.commandCooldowns = new LinkedHashMap<>(s.commandCooldowns());
+            raw.chatRadius = s.chatRadius();
+            raw.groupChatFormats = new LinkedHashMap<>(s.groupChatFormats());
             return raw;
         }
     }
@@ -493,7 +532,23 @@ public final class EssentialsConfig {
             List<String> enabledSigns,
             long signUseCooldownMillis,
             boolean signProtectFromExplosions,
-            boolean signRequireSneakToBreak
+            boolean signRequireSneakToBreak,
+            boolean enableCustomJoinQuitMessages,
+            String joinMessage,
+            String quitMessage,
+            String firstJoinMessage,
+            boolean staffChatEnabled,
+            String staffChatPrefix,
+            String staffChatFormat,
+            boolean autoBroadcastEnabled,
+            int autoBroadcastIntervalSeconds,
+            boolean autoBroadcastRandom,
+            String autoBroadcastPrefix,
+            List<String> autoBroadcastMessages,
+            boolean commandCooldownsEnabled,
+            Map<String, Long> commandCooldowns,
+            int chatRadius,
+            Map<String, String> groupChatFormats
     ) {
         public ConfigSnapshot {
             Map<String, Boolean> normalized = defaultModules();
@@ -575,6 +630,19 @@ public final class EssentialsConfig {
             commandCosts = normalizeStringMap(commandCosts);
             enabledSigns = normalizeList(enabledSigns, DEFAULT_ENABLED_SIGNS);
             signUseCooldownMillis = Math.max(0L, Math.min(10_000L, signUseCooldownMillis));
+            joinMessage = nonBlank(joinMessage, "&8[&a+&8] &7{displayname}");
+            quitMessage = nonBlank(quitMessage, "&8[&c-&8] &7{displayname}");
+            firstJoinMessage = nonBlank(firstJoinMessage, "&eWelcome &f{player} &eto the server!");
+            staffChatPrefix = staffChatPrefix == null ? "&b[Staff] &r" : staffChatPrefix;
+            staffChatFormat = nonBlank(staffChatFormat, "&b[Staff] &f{displayname}&7: &f{message}");
+            autoBroadcastIntervalSeconds = Math.max(10, Math.min(86400, autoBroadcastIntervalSeconds));
+            autoBroadcastPrefix = autoBroadcastPrefix == null ? "&6[Announcement] &r" : autoBroadcastPrefix;
+            autoBroadcastMessages = autoBroadcastMessages == null
+                    ? DEFAULT_AUTO_BROADCAST_MESSAGES
+                    : Collections.unmodifiableList(new ArrayList<>(autoBroadcastMessages));
+            commandCooldowns = normalizeLongMap(commandCooldowns);
+            chatRadius = Math.max(0, Math.min(10000, chatRadius));
+            groupChatFormats = normalizeStringMap(groupChatFormats);
         }
 
         public static ConfigSnapshot defaults() {
@@ -655,7 +723,23 @@ public final class EssentialsConfig {
                     DEFAULT_ENABLED_SIGNS,
                     500L,
                     true,
-                    true
+                    true,
+                    false,
+                    "&8[&a+&8] &7{displayname}",
+                    "&8[&c-&8] &7{displayname}",
+                    "&eWelcome &f{player} &eto the server!",
+                    true,
+                    "&b[Staff] &r",
+                    "&b[Staff] &f{displayname}&7: &f{message}",
+                    false,
+                    300,
+                    false,
+                    "&6[Announcement] &r",
+                    DEFAULT_AUTO_BROADCAST_MESSAGES,
+                    false,
+                    Map.of(),
+                    0,
+                    Map.of()
             );
         }
 
@@ -785,7 +869,23 @@ public final class EssentialsConfig {
                     raw.enabledSigns != null ? raw.enabledSigns : d.enabledSigns,
                     raw.signUseCooldownMillis != null ? raw.signUseCooldownMillis : d.signUseCooldownMillis,
                     raw.signProtectFromExplosions != null ? raw.signProtectFromExplosions : d.signProtectFromExplosions,
-                    raw.signRequireSneakToBreak != null ? raw.signRequireSneakToBreak : d.signRequireSneakToBreak
+                    raw.signRequireSneakToBreak != null ? raw.signRequireSneakToBreak : d.signRequireSneakToBreak,
+                    raw.enableCustomJoinQuitMessages != null ? raw.enableCustomJoinQuitMessages : d.enableCustomJoinQuitMessages,
+                    raw.joinMessage != null ? raw.joinMessage : d.joinMessage,
+                    raw.quitMessage != null ? raw.quitMessage : d.quitMessage,
+                    raw.firstJoinMessage != null ? raw.firstJoinMessage : d.firstJoinMessage,
+                    raw.staffChatEnabled != null ? raw.staffChatEnabled : d.staffChatEnabled,
+                    raw.staffChatPrefix != null ? raw.staffChatPrefix : d.staffChatPrefix,
+                    raw.staffChatFormat != null ? raw.staffChatFormat : d.staffChatFormat,
+                    raw.autoBroadcastEnabled != null ? raw.autoBroadcastEnabled : d.autoBroadcastEnabled,
+                    raw.autoBroadcastIntervalSeconds != null ? raw.autoBroadcastIntervalSeconds : d.autoBroadcastIntervalSeconds,
+                    raw.autoBroadcastRandom != null ? raw.autoBroadcastRandom : d.autoBroadcastRandom,
+                    raw.autoBroadcastPrefix != null ? raw.autoBroadcastPrefix : d.autoBroadcastPrefix,
+                    raw.autoBroadcastMessages != null ? raw.autoBroadcastMessages : d.autoBroadcastMessages,
+                    raw.commandCooldownsEnabled != null ? raw.commandCooldownsEnabled : d.commandCooldownsEnabled,
+                    raw.commandCooldowns != null ? raw.commandCooldowns : d.commandCooldowns,
+                    raw.chatRadius != null ? raw.chatRadius : d.chatRadius,
+                    raw.groupChatFormats != null ? raw.groupChatFormats : d.groupChatFormats
             );
         }
 
@@ -836,7 +936,11 @@ public final class EssentialsConfig {
                     allowOfflinePay, baltopCacheSeconds, baltopEntriesPerPage, baltopExcludeZeroBalances,
                     baltopRespectVanish, sellProtectCustomItems, sellGuiEnabled, commandCostsEnabled,
                     commandCosts, enabledSigns, signUseCooldownMillis, signProtectFromExplosions,
-                    signRequireSneakToBreak
+                    signRequireSneakToBreak, enableCustomJoinQuitMessages, joinMessage, quitMessage,
+                    firstJoinMessage, staffChatEnabled, staffChatPrefix, staffChatFormat,
+                    autoBroadcastEnabled, autoBroadcastIntervalSeconds, autoBroadcastRandom,
+                    autoBroadcastPrefix, autoBroadcastMessages, commandCooldownsEnabled,
+                    commandCooldowns, chatRadius, groupChatFormats
             );
         }
 
@@ -873,7 +977,11 @@ public final class EssentialsConfig {
                     allowOfflinePay, baltopCacheSeconds, baltopEntriesPerPage, baltopExcludeZeroBalances,
                     baltopRespectVanish, sellProtectCustomItems, sellGuiEnabled, commandCostsEnabled,
                     commandCosts, enabledSigns, signUseCooldownMillis, signProtectFromExplosions,
-                    signRequireSneakToBreak
+                    signRequireSneakToBreak, enableCustomJoinQuitMessages, joinMessage, quitMessage,
+                    firstJoinMessage, staffChatEnabled, staffChatPrefix, staffChatFormat,
+                    autoBroadcastEnabled, autoBroadcastIntervalSeconds, autoBroadcastRandom,
+                    autoBroadcastPrefix, autoBroadcastMessages, commandCooldownsEnabled,
+                    commandCooldowns, chatRadius, groupChatFormats
             );
         }
 
@@ -919,6 +1027,18 @@ public final class EssentialsConfig {
                 for (Map.Entry<String, String> entry : input.entrySet()) {
                     if (entry.getKey() != null && !entry.getKey().isBlank() && entry.getValue() != null && !entry.getValue().isBlank()) {
                         clean.put(entry.getKey().trim().toLowerCase(Locale.ROOT), entry.getValue().trim());
+                    }
+                }
+            }
+            return Collections.unmodifiableMap(clean);
+        }
+
+        private static Map<String, Long> normalizeLongMap(Map<String, Long> input) {
+            Map<String, Long> clean = new LinkedHashMap<>();
+            if (input != null) {
+                for (Map.Entry<String, Long> entry : input.entrySet()) {
+                    if (entry.getKey() != null && !entry.getKey().isBlank() && entry.getValue() != null && entry.getValue() > 0L) {
+                        clean.put(entry.getKey().trim().toLowerCase(Locale.ROOT), entry.getValue());
                     }
                 }
             }

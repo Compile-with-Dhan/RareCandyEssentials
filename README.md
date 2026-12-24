@@ -13,10 +13,10 @@ Server-side EssentialsX-parity core utility mod for the RareCandy Mod Suite.
 ## Installation & Zero-JarJar Architecture
 
 1. Install `RareCandy API-Neoforge-1.21.1-2.2.6.jar` (owns shared `HikariCP`, `sqlite-jdbc`, and `mysql-connector-j`; zero `org.slf4j` embeds).
-2. Drop `RareCandyEssentials-NeoForge-1.21.1-1.0.0-rc.1.jar` into `mods/`.
+2. Drop `RareCandyEssentials-NeoForge-1.21.1-1.1.0-rc.1.jar` into `mods/`.
 3. `RareCandyEssentials` contains zero embedded `META-INF/jarjar/` dependencies.
 4. Configure database backend (SQLite default or MySQL) via `RareCandyAPI`.
-5. All mod configs generate under `config/rarecandyessentials/`: `config.json`, `messages.json`, `worth.json`, `motd.txt`, `rules.txt`, `info.txt`, and `customtext/`.
+5. All mod configs generate under `config/rarecandyessentials/`: `config.json`, `messages.json`, `worth.json`, `discord.json`, `motd.txt`, `rules.txt`, `info.txt`, and `customtext/`.
 
 ## Coexistence & Migration
 
@@ -45,7 +45,8 @@ Server-side EssentialsX-parity core utility mod for the RareCandy Mod Suite.
 | `utility` | `true` | `/heal`, `/feed`, `/fly` (`CREATIVE_FLIGHT`), `/god`, `/speed`, `/egamemode`, `/ext`, `/burn`, `/eexp`, `/rest`, `/repair`, `/hat`, `/rename`, `/lore`, `/eenchant`, `/egive`, `/item`, `/more`, `/skull`, `/condense`, `/book`, 7 portable workstations, `/disposal`, `/break`, `/compass`, `/depth`, `/getpos`, `/recipe`, `/powertool`, `/unlimited` |
 | `world` | `true` | `/etime`, `/day`, `/night`, `/eweather`, `/sun`, `/rain`, `/thunder`, `/ptime`, `/pweather`, Pixelmon-safe `/killall`/`/butcher`/`/remove`, `/spawnmob`, `/lightning`, zero-grief fun commands, `/spawner`, `/tree`, `/bigtree`, `/ice`, `/snow`, `/gc`, `/itemdb`, `/worlds`, `/world`, `keepinv`/`keepxp` |
 | `economy` | `true` | `/balance`, `/baltop` (async cached), `/pay` (transactional + confirm), `/paytoggle`, `/payconfirmtoggle`, `/worth`, `/setworth`, `/sell`, `/sellgui`, command costs |
-| `signs` | `true` | All 15 EssentialsX sign types with waxing, anti-forgery, break/support-block protection, and explosion protection |
+| `signs` | `true` | All 16 EssentialsX sign types (including `[Trade]`) with waxing, anti-forgery, break/support-block protection, and explosion protection |
+| `discord` | `false` | Pure JDK 21 Discord Gateway v10 + REST v10 + Webhook + Log4j2 console + account link bridge (`config/rarecandyessentials/discord.json`) |
 
 ## Pure Server-Side Vanish Notes
 
@@ -55,7 +56,7 @@ Server-side EssentialsX-parity core utility mod for the RareCandy Mod Suite.
 
 ## Placeholders (`PlaceholderRegistry` prefix: `ess`)
 
-- Player: `%ess_nick%`, `%ess_nick_stripped%`, `%ess_realname%`, `%ess_homes_used%`, `%ess_homes_max%`, `%ess_afk%`, `%ess_afk_tag%`, `%ess_vanished%`, `%ess_playtime%`, `%ess_playtime_hours%`, `%ess_mail_unread%`, `%ess_bal%`, `%ess_bal_formatted%`, `%ess_world%`, `%ess_jail%`, `%ess_muted%`, `%ess_god%`, `%ess_fly%`
+- Player: `%ess_nick%`, `%ess_nick_stripped%`, `%ess_realname%`, `%ess_homes_used%`, `%ess_homes_max%`, `%ess_afk%`, `%ess_afk_tag%`, `%ess_vanished%`, `%ess_playtime%`, `%ess_playtime_hours%`, `%ess_mail_unread%`, `%ess_bal%`, `%ess_bal_formatted%`, `%ess_world%`, `%ess_jail%`, `%ess_muted%`, `%ess_god%`, `%ess_fly%`, `%ess_discord_linked%`
 - Server: `%ess_online_visible%`, `%ess_warps_count%`
 
 ## Essentials Signs Quick Reference
@@ -77,3 +78,6 @@ Server-side EssentialsX-parity core utility mod for the RareCandy Mod Suite.
 | `[Enchant]` | `<item|any>` | `<enchant>:<level>` | `[cost]` |
 | `[Mail]` | (blank) | (blank) | (blank) |
 | `[Spawnmob]` | `<amount>` | `<entity_id>` | `[cost]` |
+| `[Trade]` | `<offered>` | `<requested>:<stock>` | `<owner>` (auto-filled) |
+
+See `MIGRATION.md` for FTB Essentials migration and FlectonePulse coexistence / full cutover steps.

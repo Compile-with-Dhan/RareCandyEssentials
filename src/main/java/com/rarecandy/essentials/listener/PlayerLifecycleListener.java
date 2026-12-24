@@ -5,7 +5,9 @@ import com.rarecandy.essentials.command.InfoCommands;
 import com.rarecandy.essentials.command.SpawnCommand;
 import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
+import com.rarecandy.essentials.discord.DiscordBridgeService;
 import com.rarecandy.essentials.service.AfkService;
+import com.rarecandy.essentials.service.CommandCooldownService;
 import com.rarecandy.essentials.service.DeathAndRespawnService;
 import com.rarecandy.essentials.service.EconomyService;
 import com.rarecandy.essentials.service.EssentialsSignService;
@@ -18,6 +20,7 @@ import com.rarecandy.essentials.service.MessagingService;
 import com.rarecandy.essentials.service.NicknameService;
 import com.rarecandy.essentials.service.PlayerUtilityService;
 import com.rarecandy.essentials.service.PunishmentService;
+import com.rarecandy.essentials.service.StaffChatAndBroadcastService;
 import com.rarecandy.essentials.service.TeleportService;
 import com.rarecandy.essentials.service.TpaService;
 import com.rarecandy.essentials.service.VanishService;
@@ -115,7 +118,10 @@ public final class PlayerLifecycleListener {
                         spawnOpt.ifPresent(spawn -> SpawnCommand.teleportToResolvedSpawn(player, spawn));
                     }
                     if (activeCfg.announceFirstJoin() && !(activeCfg.vanishSuppressJoinQuit() && VanishService.isVanished(uuid))) {
-                        String welcome = LocaleConfig.render(locale.firstJoinBroadcast(), Map.of("player", name));
+                        String welcomeTpl = activeCfg.enableCustomJoinQuitMessages()
+                                ? activeCfg.firstJoinMessage()
+                                : locale.firstJoinBroadcast();
+                        String welcome = LocaleConfig.render(welcomeTpl, Map.of("player", name));
                         MessageUtil.broadcast(welcome);
                     }
                     if (activeCfg.debug()) {
@@ -124,6 +130,14 @@ public final class PlayerLifecycleListener {
                     if (activeCfg.isModuleEnabled("kits")) {
                         KitService.tryGiveFirstJoinKit(player);
                     }
+                } else if (activeCfg.enableCustomJoinQuitMessages()
+                        && !(activeCfg.vanishSuppressJoinQuit() && VanishService.isVanished(uuid))) {
+                    String displayName = NicknameService.getFormattedDisplayName(uuid, name);
+                    String joinMsg = LocaleConfig.render(activeCfg.joinMessage(), Map.of(
+                            "player", name,
+                            "displayname", displayName
+                    ));
+                    MessageUtil.broadcast(joinMsg);
                 }
 
                 if (activeCfg.isModuleEnabled("info") && activeCfg.showMotdOnJoin()) {
@@ -131,6 +145,7 @@ public final class PlayerLifecycleListener {
                 }
 
                 MailService.notifyUnreadOnJoin(player);
+                DiscordBridgeService.relayJoin(player, userData.isFirstJoinSession());
             });
         });
     }
@@ -141,7 +156,19 @@ public final class PlayerLifecycleListener {
             return;
         }
         UUID uuid = player.getUUID();
+        EssentialsConfig.ConfigSnapshot config = EssentialsConfig.get();
+        if (config.enableCustomJoinQuitMessages()
+                && !(config.vanishSuppressJoinQuit() && VanishService.isVanished(uuid))) {
+            String name = player.getGameProfile().getName();
+            String displayName = NicknameService.getFormattedDisplayName(uuid, name);
+            String quitMsg = LocaleConfig.render(config.quitMessage(), Map.of(
+                    "player", name,
+                    "displayname", displayName
+            ));
+            MessageUtil.broadcast(quitMsg);
+        }
         UserRepository.recordQuit(uuid, TeleportService.captureLocation(player), System.currentTimeMillis());
+        DiscordBridgeService.relayQuit(player);
         HomeService.unloadPlayer(uuid);
         TpaService.cleanupPlayer(uuid);
         TeleportService.cleanupPlayer(uuid);
@@ -160,6 +187,8 @@ public final class PlayerLifecycleListener {
         EconomyService.unloadPlayer(uuid);
         EssentialsSignService.unloadPlayer(uuid);
         MailService.unloadPlayer(uuid);
+        CommandCooldownService.unloadPlayer(uuid);
+        StaffChatAndBroadcastService.unloadPlayer(uuid);
     }
 
     @SubscribeEvent

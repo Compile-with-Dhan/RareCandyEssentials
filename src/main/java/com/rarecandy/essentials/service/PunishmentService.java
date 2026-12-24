@@ -3,6 +3,7 @@ package com.rarecandy.essentials.service;
 import com.mojang.authlib.GameProfile;
 import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
+import com.rarecandy.essentials.discord.DiscordBridgeService;
 import com.rarecandy.essentials.storage.EssentialsDatabase;
 import com.rarecandy.rarecandyapi.database.DatabaseManager;
 import com.rarecandy.rarecandyapi.text.MessageUtil;
@@ -312,12 +313,19 @@ public final class PunishmentService {
             int colorRgb
     ) {
         EssentialsConfig.ConfigSnapshot config = EssentialsConfig.get();
-        if (!config.moderationWebhookEnabled() || !DiscordWebhookHelper.isValidHttpsUrl(config.moderationWebhookUrl())) {
+        String duration = expiresAtMs > 0L ? TimeUtil.formatDuration(Math.max(0L, expiresAtMs - nowMs)) : "Permanent/Instant";
+        if (DiscordBridgeService.relayModeration(action, target, actor, reason, duration, colorRgb)) {
             return;
         }
-        String duration = expiresAtMs > 0L ? TimeUtil.formatDuration(Math.max(0L, expiresAtMs - nowMs)) : "Permanent/Instant";
+        String webhookUrl = DiscordBridgeService.isBridgeEnabled()
+                && DiscordWebhookHelper.isValidHttpsUrl(com.rarecandy.essentials.config.DiscordConfig.get().moderationWebhookUrl())
+                ? com.rarecandy.essentials.config.DiscordConfig.get().moderationWebhookUrl()
+                : (config.moderationWebhookEnabled() ? config.moderationWebhookUrl() : "");
+        if (!DiscordWebhookHelper.isValidHttpsUrl(webhookUrl)) {
+            return;
+        }
         DiscordWebhookHelper.sendEmbedAsync(
-                config.moderationWebhookUrl(),
+                webhookUrl,
                 "RareCandyEssentials",
                 action,
                 "Moderation action recorded.",

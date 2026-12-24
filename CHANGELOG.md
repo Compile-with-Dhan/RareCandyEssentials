@@ -2,6 +2,23 @@
 
 All notable changes to `RareCandyEssentials` are documented here.
 
+## 1.1.0-rc.1 - Phase 9 (Pure JDK 21 Discord Bridge & PermissionNode Registration)
+
+- Registered all static `rarecandyessentials.*` permission nodes via NeoForge `PermissionGatherEvent.Nodes` (`EssentialsPermissionNodes`) for LuckPerms `/lp editor` auto-discovery.
+- Removed `ADMIN`/wildcard pre-check fallbacks in `EssentialsPermissions` so explicit LuckPerms negations are always respected even on OP 2 accounts.
+- Added pure JDK 21 DiscordSRV-style bridge (`com.rarecandy.essentials.discord.*`) behind `modules.discord` (default `false`) and `config/rarecandyessentials/discord.json` with zero external libraries and zero `jarJar` entries.
+- Added ANSI SQLite + MySQL migration `v16` (`rce_discord_links`), `DiscordRestClient` (REST v10 + webhooks + HTTP 429 retry + diagnostics), `DiscordGatewayClient` (WebSocket v10 + heartbeat + resume + exponential backoff + fatal close code guard `4004`/`4010`/`4013`/`4014`), `DiscordConsoleAppender` (Log4j2 bounded batcher with ANSI strip & secret redaction), `DiscordBridgeService` (2-way chat, staff chat, HelpOp, vanish-aware join/quit/death/advancement embeds, moderation embeds, 60s presence, account linking, optional LuckPerms role sync, remote console role gating), `DiscordCommands` (`/discord [status|link|unlink]`), `/ess discord <status|test|reload>`, and `%ess_discord_linked%`.
+- Updated `PERMISSIONS.md`, `MIGRATION.md` (SDLink / FlectonePulse Discord cutover), `README.md`, `ROADMAP.md`, and `Testing.md` (`P9-01`..`P9-06`).
+
+## 1.0.0-rc.2 - Parity Closure & FlectonePulse Cutover
+
+- Added `CommandCooldownService` (generic per-command cooldowns with namespace stripping and `commandcooldown.bypass[.<label>]`).
+- Added `StaffChatAndBroadcastService` (`/staffchat` `/sc` toggle & send, sequential/random scheduled auto-broadcasts).
+- Added group-specific chat formats (`groupChatFormats`), local chat radius (`chatRadius`) with `!` global shout prefix, and customizable vanish-aware join/quit/first-join messages (`enableCustomJoinQuitMessages`).
+- Added `/playtime [player]`, `/tpoffline <player>`, `/tpaall`, `/editsign <1-4> <text>` (protecting registered Essentials signs), `/nv` (`/nightvision`), and classic aliases `/showkit`, `/togglejail`, `/head`, `/flyspeed`, `/walkspeed`, `/tpacancel`.
+- Added 16th EssentialsX sign type `[Trade]` (player-to-player shop with stock tracking and atomic rollback).
+- Added `MIGRATION.md` covering FTB Essentials migration and FlectonePulse coexistence vs full cutover.
+
 ## 1.0.0-rc.1 - Phase 8 (Full EssentialsX Parity Release Candidate)
 
 - Added `EssentialsPlaceholders` registering 20 non-blocking `ess` placeholders with `RareCandyAPI` `PlaceholderRegistry` (including O(1) cached `%ess_mail_unread%`).

@@ -43,7 +43,13 @@ class EssentialsConfigAndLocaleTest {
         assertTrue(config.isModuleEnabled("signs"));
         assertEquals("dollars", config.defaultCurrency());
         assertEquals(60, config.baltopCacheSeconds());
-        assertEquals(15, config.enabledSigns().size());
+        assertEquals(16, config.enabledSigns().size());
+        assertTrue(config.enabledSigns().contains("trade"));
+        assertFalse(config.enableCustomJoinQuitMessages());
+        assertTrue(config.staffChatEnabled());
+        assertFalse(config.autoBroadcastEnabled());
+        assertFalse(config.commandCooldownsEnabled());
+        assertEquals(0, config.chatRadius());
         assertTrue(config.sellProtectCustomItems());
         assertTrue(config.signRequireSneakToBreak());
         assertFalse(config.overrideVanillaWorld());
@@ -64,6 +70,9 @@ class EssentialsConfigAndLocaleTest {
         assertFalse(config.overrideVanillaMessaging());
         assertFalse(config.overrideVanillaMe());
         assertFalse(config.overrideVanillaModeration());
+        assertFalse(config.enableCustomJoinQuitMessages());
+        assertFalse(config.commandCooldownsEnabled());
+        assertTrue(config.staffChatEnabled());
         assertFalse(config.enableChatFormatting());
         assertFalse(config.moderationWebhookEnabled());
         assertTrue(config.vanishHideFromTabList());
@@ -113,6 +122,9 @@ class EssentialsConfigAndLocaleTest {
         assertTrue(config.isModuleEnabled("economy"));
         assertTrue(config.isModuleEnabled("signs"));
         assertFalse(config.overrideVanillaModeration());
+        assertFalse(config.enableCustomJoinQuitMessages());
+        assertFalse(config.commandCooldownsEnabled());
+        assertTrue(config.staffChatEnabled());
         assertFalse(config.overrideVanillaUtility());
         assertFalse(config.overrideVanillaWorld());
         assertEquals(10, config.helpLinesPerPage());

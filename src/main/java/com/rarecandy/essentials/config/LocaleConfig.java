@@ -322,6 +322,29 @@ public final class LocaleConfig {
         public String signNoPermission;
         public String signProtected;
         public String signCooldown;
+        public String commandCooldownActive;
+        public String discordDisabled;
+        public String discordNotLinked;
+        public String discordAlreadyLinked;
+        public String discordLinkCodeCreated;
+        public String discordLinkSuccess;
+        public String discordUnlinked;
+        public String discordStatusHeader;
+        public String staffChatToggleOn;
+        public String staffChatToggleOff;
+        public String playtimeSelf;
+        public String playtimeOther;
+        public String tpOfflineMissing;
+        public String tpOfflineDone;
+        public String tpaAllSent;
+        public String editSignNotFound;
+        public String editSignProtected;
+        public String editSignDone;
+        public String nightVisionToggle;
+        public String tradeStocked;
+        public String tradeCollected;
+        public String tradeOutOfStock;
+        public String tradeSuccess;
 
         public static RawLocale defaults() {
             LocaleSnapshot d = LocaleSnapshot.defaults();
@@ -602,6 +625,29 @@ public final class LocaleConfig {
             raw.signNoPermission = d.signNoPermission();
             raw.signProtected = d.signProtected();
             raw.signCooldown = d.signCooldown();
+            raw.commandCooldownActive = d.commandCooldownActive();
+            raw.discordDisabled = d.discordDisabled();
+            raw.discordNotLinked = d.discordNotLinked();
+            raw.discordAlreadyLinked = d.discordAlreadyLinked();
+            raw.discordLinkCodeCreated = d.discordLinkCodeCreated();
+            raw.discordLinkSuccess = d.discordLinkSuccess();
+            raw.discordUnlinked = d.discordUnlinked();
+            raw.discordStatusHeader = d.discordStatusHeader();
+            raw.staffChatToggleOn = d.staffChatToggleOn();
+            raw.staffChatToggleOff = d.staffChatToggleOff();
+            raw.playtimeSelf = d.playtimeSelf();
+            raw.playtimeOther = d.playtimeOther();
+            raw.tpOfflineMissing = d.tpOfflineMissing();
+            raw.tpOfflineDone = d.tpOfflineDone();
+            raw.tpaAllSent = d.tpaAllSent();
+            raw.editSignNotFound = d.editSignNotFound();
+            raw.editSignProtected = d.editSignProtected();
+            raw.editSignDone = d.editSignDone();
+            raw.nightVisionToggle = d.nightVisionToggle();
+            raw.tradeStocked = d.tradeStocked();
+            raw.tradeCollected = d.tradeCollected();
+            raw.tradeOutOfStock = d.tradeOutOfStock();
+            raw.tradeSuccess = d.tradeSuccess();
             return raw;
         }
     }
@@ -883,6 +929,29 @@ public final class LocaleConfig {
         private final String signNoPermission;
         private final String signProtected;
         private final String signCooldown;
+        private final String commandCooldownActive;
+        private final String discordDisabled;
+        private final String discordNotLinked;
+        private final String discordAlreadyLinked;
+        private final String discordLinkCodeCreated;
+        private final String discordLinkSuccess;
+        private final String discordUnlinked;
+        private final String discordStatusHeader;
+        private final String staffChatToggleOn;
+        private final String staffChatToggleOff;
+        private final String playtimeSelf;
+        private final String playtimeOther;
+        private final String tpOfflineMissing;
+        private final String tpOfflineDone;
+        private final String tpaAllSent;
+        private final String editSignNotFound;
+        private final String editSignProtected;
+        private final String editSignDone;
+        private final String nightVisionToggle;
+        private final String tradeStocked;
+        private final String tradeCollected;
+        private final String tradeOutOfStock;
+        private final String tradeSuccess;
 
         private LocaleSnapshot(RawLocale src) {
             this.prefix = src.prefix;
@@ -1161,6 +1230,29 @@ public final class LocaleConfig {
             this.signNoPermission = src.signNoPermission;
             this.signProtected = src.signProtected;
             this.signCooldown = src.signCooldown;
+            this.commandCooldownActive = src.commandCooldownActive;
+            this.discordDisabled = src.discordDisabled;
+            this.discordNotLinked = src.discordNotLinked;
+            this.discordAlreadyLinked = src.discordAlreadyLinked;
+            this.discordLinkCodeCreated = src.discordLinkCodeCreated;
+            this.discordLinkSuccess = src.discordLinkSuccess;
+            this.discordUnlinked = src.discordUnlinked;
+            this.discordStatusHeader = src.discordStatusHeader;
+            this.staffChatToggleOn = src.staffChatToggleOn;
+            this.staffChatToggleOff = src.staffChatToggleOff;
+            this.playtimeSelf = src.playtimeSelf;
+            this.playtimeOther = src.playtimeOther;
+            this.tpOfflineMissing = src.tpOfflineMissing;
+            this.tpOfflineDone = src.tpOfflineDone;
+            this.tpaAllSent = src.tpaAllSent;
+            this.editSignNotFound = src.editSignNotFound;
+            this.editSignProtected = src.editSignProtected;
+            this.editSignDone = src.editSignDone;
+            this.nightVisionToggle = src.nightVisionToggle;
+            this.tradeStocked = src.tradeStocked;
+            this.tradeCollected = src.tradeCollected;
+            this.tradeOutOfStock = src.tradeOutOfStock;
+            this.tradeSuccess = src.tradeSuccess;
         }
 
         public String prefix() { return prefix; }
@@ -1439,6 +1531,29 @@ public final class LocaleConfig {
         public String signNoPermission() { return signNoPermission; }
         public String signProtected() { return signProtected; }
         public String signCooldown() { return signCooldown; }
+        public String commandCooldownActive() { return commandCooldownActive; }
+        public String discordDisabled() { return discordDisabled; }
+        public String discordNotLinked() { return discordNotLinked; }
+        public String discordAlreadyLinked() { return discordAlreadyLinked; }
+        public String discordLinkCodeCreated() { return discordLinkCodeCreated; }
+        public String discordLinkSuccess() { return discordLinkSuccess; }
+        public String discordUnlinked() { return discordUnlinked; }
+        public String discordStatusHeader() { return discordStatusHeader; }
+        public String staffChatToggleOn() { return staffChatToggleOn; }
+        public String staffChatToggleOff() { return staffChatToggleOff; }
+        public String playtimeSelf() { return playtimeSelf; }
+        public String playtimeOther() { return playtimeOther; }
+        public String tpOfflineMissing() { return tpOfflineMissing; }
+        public String tpOfflineDone() { return tpOfflineDone; }
+        public String tpaAllSent() { return tpaAllSent; }
+        public String editSignNotFound() { return editSignNotFound; }
+        public String editSignProtected() { return editSignProtected; }
+        public String editSignDone() { return editSignDone; }
+        public String nightVisionToggle() { return nightVisionToggle; }
+        public String tradeStocked() { return tradeStocked; }
+        public String tradeCollected() { return tradeCollected; }
+        public String tradeOutOfStock() { return tradeOutOfStock; }
+        public String tradeSuccess() { return tradeSuccess; }
 
         public static LocaleSnapshot defaults() {
             RawLocale d = new RawLocale();
@@ -1718,6 +1833,29 @@ public final class LocaleConfig {
             d.signNoPermission = "&cYou do not have permission for this sign.";
             d.signProtected = "&cSneak while breaking to remove a protected Essentials sign.";
             d.signCooldown = "&cPlease wait briefly before using that sign again.";
+            d.commandCooldownActive = "&cCommand /{command} is on cooldown for &f{remaining}&c.";
+            d.discordDisabled = "&cDiscord integration is currently disabled.";
+            d.discordNotLinked = "&7Your account is not linked to Discord. Use &e/discord link&7.";
+            d.discordAlreadyLinked = "&7Your account is already linked to Discord user &f{tag} &7({id}).";
+            d.discordLinkCodeCreated = "&aYour Discord link code is &e{code}&a. Post it in the Discord link channel within &f{seconds}s&a.";
+            d.discordLinkSuccess = "&aLinked your Minecraft account to Discord user &f{tag}&a.";
+            d.discordUnlinked = "&aUnlinked your Minecraft account from Discord.";
+            d.discordStatusHeader = "<#33CCFF>--- Discord Bridge Status ---";
+            d.staffChatToggleOn = "&bStaff chat mode: &aenabled&b.";
+            d.staffChatToggleOff = "&bStaff chat mode: &cdisabled&b.";
+            d.playtimeSelf = "&7Your total playtime: &a{duration}";
+            d.playtimeOther = "&7Playtime of &f{player}&7: &a{duration}";
+            d.tpOfflineMissing = "&cNo offline logout location found for &f{player}&c.";
+            d.tpOfflineDone = "&aTeleported to &f{player}&a's last offline location.";
+            d.tpaAllSent = "&aSent teleport-here request to &f{count} &aplayer(s).";
+            d.editSignNotFound = "&cLook directly at a sign block within 16 blocks.";
+            d.editSignProtected = "&cYou cannot edit a registered Essentials sign without break permission.";
+            d.editSignDone = "&aUpdated sign line &f{line}&a.";
+            d.nightVisionToggle = "&aNight vision for &f{player}&a: &f{state}&a.";
+            d.tradeStocked = "&aStocked trade sign (stock=&f{stock}&a).";
+            d.tradeCollected = "&aCollected earnings from trade sign.";
+            d.tradeOutOfStock = "&cThis trade sign is currently out of stock.";
+            d.tradeSuccess = "&aTrade completed!";
             return new LocaleSnapshot(d);
         }
 
@@ -2003,6 +2141,29 @@ public final class LocaleConfig {
             out.signNoPermission = nonBlank(raw.signNoPermission, d.signNoPermission);
             out.signProtected = nonBlank(raw.signProtected, d.signProtected);
             out.signCooldown = nonBlank(raw.signCooldown, d.signCooldown);
+            out.commandCooldownActive = nonBlank(raw.commandCooldownActive, d.commandCooldownActive);
+            out.discordDisabled = nonBlank(raw.discordDisabled, d.discordDisabled);
+            out.discordNotLinked = nonBlank(raw.discordNotLinked, d.discordNotLinked);
+            out.discordAlreadyLinked = nonBlank(raw.discordAlreadyLinked, d.discordAlreadyLinked);
+            out.discordLinkCodeCreated = nonBlank(raw.discordLinkCodeCreated, d.discordLinkCodeCreated);
+            out.discordLinkSuccess = nonBlank(raw.discordLinkSuccess, d.discordLinkSuccess);
+            out.discordUnlinked = nonBlank(raw.discordUnlinked, d.discordUnlinked);
+            out.discordStatusHeader = nonBlank(raw.discordStatusHeader, d.discordStatusHeader);
+            out.staffChatToggleOn = nonBlank(raw.staffChatToggleOn, d.staffChatToggleOn);
+            out.staffChatToggleOff = nonBlank(raw.staffChatToggleOff, d.staffChatToggleOff);
+            out.playtimeSelf = nonBlank(raw.playtimeSelf, d.playtimeSelf);
+            out.playtimeOther = nonBlank(raw.playtimeOther, d.playtimeOther);
+            out.tpOfflineMissing = nonBlank(raw.tpOfflineMissing, d.tpOfflineMissing);
+            out.tpOfflineDone = nonBlank(raw.tpOfflineDone, d.tpOfflineDone);
+            out.tpaAllSent = nonBlank(raw.tpaAllSent, d.tpaAllSent);
+            out.editSignNotFound = nonBlank(raw.editSignNotFound, d.editSignNotFound);
+            out.editSignProtected = nonBlank(raw.editSignProtected, d.editSignProtected);
+            out.editSignDone = nonBlank(raw.editSignDone, d.editSignDone);
+            out.nightVisionToggle = nonBlank(raw.nightVisionToggle, d.nightVisionToggle);
+            out.tradeStocked = nonBlank(raw.tradeStocked, d.tradeStocked);
+            out.tradeCollected = nonBlank(raw.tradeCollected, d.tradeCollected);
+            out.tradeOutOfStock = nonBlank(raw.tradeOutOfStock, d.tradeOutOfStock);
+            out.tradeSuccess = nonBlank(raw.tradeSuccess, d.tradeSuccess);
             return new LocaleSnapshot(out);
         }
 

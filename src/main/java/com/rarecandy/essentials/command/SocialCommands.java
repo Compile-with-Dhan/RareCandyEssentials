@@ -7,6 +7,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.logging.LogUtils;
 import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
+import com.rarecandy.essentials.discord.DiscordBridgeService;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.service.HomeService;
 import com.rarecandy.essentials.service.SocialUtilityService;
@@ -154,6 +155,7 @@ public final class SocialCommands {
         String senderName = source.getEntity() instanceof ServerPlayer sp ? sp.getGameProfile().getName() : "Console";
         String formatted = EssentialsConfig.get().helpopPrefix() + "&e" + senderName + "&7: &f" + message;
         LOGGER.info("[RareCandyEssentials] [HelpOp] {}: {}", senderName, message);
+        DiscordBridgeService.relayHelpOp(senderName, message);
         MinecraftServer server = source.getServer();
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (EssentialsPermissions.has(player, EssentialsPermissions.HELPOP_RECEIVE)) {

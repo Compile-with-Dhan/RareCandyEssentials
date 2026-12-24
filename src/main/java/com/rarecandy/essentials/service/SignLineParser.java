@@ -9,8 +9,21 @@ public final class SignLineParser {
 
     public static final Set<String> SUPPORTED_TYPES = Set.of(
             "buy", "sell", "balance", "free", "disposal", "kit", "warp",
-            "heal", "repair", "time", "weather", "gamemode", "enchant", "mail", "spawnmob"
+            "heal", "repair", "time", "weather", "gamemode", "enchant", "mail", "spawnmob", "trade"
     );
+
+    public record TradeSpec(
+            boolean offeredIsMoney,
+            BigDecimal offeredMoney,
+            int offeredAmount,
+            String offeredItemId,
+            boolean requestedIsMoney,
+            BigDecimal requestedMoney,
+            int requestedAmount,
+            String requestedItemId,
+            int stock
+    ) {
+    }
 
     public record CostSpec(BigDecimal amount, String currency) {
         public static final CostSpec FREE = new CostSpec(BigDecimal.ZERO, "");
@@ -74,6 +87,12 @@ public final class SignLineParser {
         String l2 = raw2 == null ? "" : raw2.trim();
         String l3 = raw3 == null ? "" : raw3.trim();
         String l4 = raw4 == null ? "" : raw4.trim();
+        if ("trade".equals(type)) {
+            if (parseTradeSpec(l2, l3).isEmpty()) {
+                return Optional.empty();
+            }
+            return Optional.of(new ParsedSign(type, raw1.trim(), l2, l3, l4, CostSpec.FREE));
+        }
         Optional<CostSpec> costOpt = parseOptionalCost(l4);
         if (costOpt.isEmpty()) {
             return Optional.empty();
@@ -95,6 +114,82 @@ public final class SignLineParser {
             return Optional.empty();
         }
         return Optional.of(new ParsedSign(type, raw1.trim(), l2, l3, l4, cost));
+    }
+
+    public static Optional<TradeSpec> parseTradeSpec(String rawLine2, String rawLine3) {
+        if (rawLine2 == null || rawLine2.isBlank() || rawLine3 == null || rawLine3.isBlank()) {
+            return Optional.empty();
+        }
+        String l2 = rawLine2.trim();
+        String l3 = rawLine3.trim();
+        int lastColon = l3.lastIndexOf(':');
+        if (lastColon <= 0 || lastColon == l3.length() - 1) {
+            return Optional.empty();
+        }
+        String stockStr = l3.substring(lastColon + 1).trim();
+        int stock;
+        try {
+            stock = Integer.parseInt(stockStr);
+            if (stock < 0) {
+                return Optional.empty();
+            }
+        } catch (NumberFormatException ex) {
+            return Optional.empty();
+        }
+        String reqPart = l3.substring(0, lastColon).trim();
+
+        boolean offeredMoney = l2.startsWith("$");
+        BigDecimal offAmt = BigDecimal.ZERO;
+        int offCount = 0;
+        String offItem = "";
+        if (offeredMoney) {
+            Optional<BigDecimal> parsed = EconomyService.parseAmount(l2.substring(1));
+            if (parsed.isEmpty()) {
+                return Optional.empty();
+            }
+            offAmt = parsed.get();
+        } else {
+            String[] p = l2.split("\\s+", 2);
+            if (p.length != 2) {
+                return Optional.empty();
+            }
+            offCount = parsePositiveInt(p[0]);
+            offItem = p[1].trim().toLowerCase(Locale.ROOT);
+            if (offCount <= 0 || offItem.isEmpty()) {
+                return Optional.empty();
+            }
+        }
+
+        boolean reqMoney = reqPart.startsWith("$");
+        BigDecimal reqAmt = BigDecimal.ZERO;
+        int reqCount = 0;
+        String reqItem = "";
+        if (reqMoney) {
+            Optional<BigDecimal> parsed = EconomyService.parseAmount(reqPart.substring(1));
+            if (parsed.isEmpty()) {
+                return Optional.empty();
+            }
+            reqAmt = parsed.get();
+        } else {
+            String[] p = reqPart.split("\\s+", 2);
+            if (p.length != 2) {
+                return Optional.empty();
+            }
+            reqCount = parsePositiveInt(p[0]);
+            reqItem = p[1].trim().toLowerCase(Locale.ROOT);
+            if (reqCount <= 0 || reqItem.isEmpty()) {
+                return Optional.empty();
+            }
+        }
+
+        return Optional.of(new TradeSpec(offeredMoney, offAmt, offCount, offItem, reqMoney, reqAmt, reqCount, reqItem, stock));
+    }
+
+    public static String formatTradeLine3(TradeSpec spec, int newStock) {
+        String reqPart = spec.requestedIsMoney()
+                ? "$" + spec.requestedMoney().stripTrailingZeros().toPlainString()
+                : spec.requestedAmount() + " " + spec.requestedItemId();
+        return reqPart + ":" + Math.max(0, newStock);
     }
 
     public static int parsePositiveInt(String raw) {

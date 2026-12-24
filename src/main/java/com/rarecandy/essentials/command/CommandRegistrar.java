@@ -161,7 +161,15 @@ public final class CommandRegistrar {
             new HelpEntry("economy", EssentialsPermissions.CMD_WORTH, "/worth [hand|item] [amount]", "Check item worth."),
             new HelpEntry("economy", EssentialsPermissions.CMD_SETWORTH, "/setworth <hand|item> <price|remove>", "Configure item worth price."),
             new HelpEntry("economy", EssentialsPermissions.CMD_SELL, "/sell <hand|all|blocks|item> [amount]", "Sell plain items for money."),
-            new HelpEntry("economy", EssentialsPermissions.CMD_SELLGUI, "/sellgui", "Open sell chest menu.")
+            new HelpEntry("economy", EssentialsPermissions.CMD_SELLGUI, "/sellgui", "Open sell chest menu."),
+            new HelpEntry("chat", EssentialsPermissions.CMD_STAFFCHAT, "/staffchat (/sc) [message]", "Toggle or send staff chat."),
+            new HelpEntry("core", EssentialsPermissions.CMD_PLAYTIME, "/playtime [player]", "Show total playtime."),
+            new HelpEntry("teleport", EssentialsPermissions.CMD_TPOFFLINE, "/tpoffline <player>", "Teleport to an offline player's logout location."),
+            new HelpEntry("teleport", EssentialsPermissions.CMD_TPAALL, "/tpaall", "Request all online players to teleport to you."),
+            new HelpEntry("core", EssentialsPermissions.CMD_EDITSIGN, "/editsign <1-4> <text>", "Edit a line on the sign you are looking at."),
+            new HelpEntry("utility", EssentialsPermissions.CMD_NIGHTVISION, "/nv (/nightvision) [player]", "Toggle infinite night vision."),
+            new HelpEntry("discord", EssentialsPermissions.CMD_DISCORD, "/discord [status|link|unlink]", "Check or link your Discord account."),
+            new HelpEntry("core", EssentialsPermissions.CMD_DISCORD_ADMIN, "/ess discord <status|test|reload>", "Inspect, test, or reload the Discord bridge.")
     );
 
     private CommandRegistrar() {
@@ -220,6 +228,10 @@ public final class CommandRegistrar {
             EconomyCommands.register(dispatcher);
             WorthAndSellCommands.register(dispatcher);
         }
+        if (config.isModuleEnabled("discord")) {
+            DiscordCommands.register(dispatcher);
+        }
+        CutoverAndParityCommands.register(dispatcher);
     }
 
     public static List<HelpEntry> buildVisibleHelpEntries(CommandSourceStack source) {

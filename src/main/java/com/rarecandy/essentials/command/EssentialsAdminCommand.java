@@ -5,10 +5,13 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.logging.LogUtils;
 import com.rarecandy.essentials.RareCandyEssentialsMod;
+import com.rarecandy.essentials.config.DiscordConfig;
 import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.config.TextFileStore;
 import com.rarecandy.essentials.config.WorthConfig;
+import com.rarecandy.essentials.discord.DiscordBridgeService;
+import com.rarecandy.essentials.discord.DiscordRestClient;
 import com.rarecandy.essentials.migration.FtbEssentialsImporter;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.service.EssentialsSignService;
@@ -55,7 +58,8 @@ public final class EssentialsAdminCommand {
                 .requires(source -> EssentialsPermissions.has(source, EssentialsPermissions.ADMIN)
                         || EssentialsPermissions.has(source, EssentialsPermissions.CMD_RELOAD)
                         || EssentialsPermissions.has(source, EssentialsPermissions.CMD_MODULE)
-                        || EssentialsPermissions.has(source, EssentialsPermissions.CMD_DEBUG))
+                        || EssentialsPermissions.has(source, EssentialsPermissions.CMD_DEBUG)
+                        || EssentialsPermissions.has(source, EssentialsPermissions.CMD_DISCORD_ADMIN))
                 .executes(ctx -> showInfo(ctx.getSource()))
                 .then(Commands.literal("info")
                         .requires(EssentialsPermissions.require(EssentialsPermissions.ADMIN))
@@ -95,7 +99,16 @@ public final class EssentialsAdminCommand {
                                                 .then(Commands.argument("path", StringArgumentType.greedyString())
                                                         .executes(ctx -> runFtbImport(ctx.getSource(), true, true, StringArgumentType.getString(ctx, "path")))))
                                         .then(Commands.argument("path", StringArgumentType.greedyString())
-                                                .executes(ctx -> runFtbImport(ctx.getSource(), true, false, StringArgumentType.getString(ctx, "path")))))));
+                                                .executes(ctx -> runFtbImport(ctx.getSource(), true, false, StringArgumentType.getString(ctx, "path")))))))
+                .then(Commands.literal("discord")
+                        .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_DISCORD_ADMIN))
+                        .executes(ctx -> showDiscordStatus(ctx.getSource()))
+                        .then(Commands.literal("status")
+                                .executes(ctx -> showDiscordStatus(ctx.getSource())))
+                        .then(Commands.literal("test")
+                                .executes(ctx -> testDiscord(ctx.getSource())))
+                        .then(Commands.literal("reload")
+                                .executes(ctx -> reloadDiscord(ctx.getSource()))));
     }
 
     private static int showInfo(CommandSourceStack source) {
@@ -172,6 +185,14 @@ public final class EssentialsAdminCommand {
         } catch (Exception ex) {
             issues.add("worth.json");
             LOGGER.error("[RareCandyEssentials] Failed to reload worth.json: {}", ex.getMessage(), ex);
+        }
+
+        try {
+            DiscordConfig.load(configRoot);
+            DiscordBridgeService.reload();
+        } catch (Exception ex) {
+            issues.add("discord.json");
+            LOGGER.error("[RareCandyEssentials] Failed to reload discord.json: {}", ex.getMessage(), ex);
         }
 
         try {
@@ -289,6 +310,52 @@ public final class EssentialsAdminCommand {
             });
         });
         return 1;
+    }
+
+    private static int showDiscordStatus(CommandSourceStack source) {
+        LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
+        DiscordBridgeService.StatusSnapshot status = DiscordBridgeService.getStatusSnapshot();
+        CommandHelper.sendSuccess(source, locale.discordStatusHeader());
+        CommandHelper.sendSuccess(source, "&7Module Enabled: &f" + status.moduleEnabled()
+                + " &7| Config Enabled: &f" + status.configEnabled()
+                + " &7| Token Set: &f" + status.tokenConfigured());
+        CommandHelper.sendSuccess(source, "&7Gateway State: &f" + status.gatewayState()
+                + " &7| Last Close Code: &f" + status.lastCloseCode());
+        CommandHelper.sendSuccess(source, "&7Diagnostic: &f" + status.lastDiagnostic());
+        CommandHelper.sendSuccess(source, "&7Linked Accounts: &f" + status.linkedCount()
+                + " &7| Console Appender: &f" + status.consoleAttached());
+        return 1;
+    }
+
+    private static int testDiscord(CommandSourceStack source) {
+        LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
+        CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale, "&7Testing Discord REST token, channels, and webhooks..."));
+        DiscordBridgeService.runDiagnosticsAsync().whenComplete((report, error) -> Scheduler.sync(() -> {
+            if (error != null) {
+                CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, "&cDiscord diagnostic failed: " + error.getMessage()));
+                return;
+            }
+            CommandHelper.sendSuccess(source, locale.discordStatusHeader());
+            for (DiscordRestClient.RestCheckResult check : report.checks()) {
+                String tag = check.ok() ? "&a[OK]" : "&c[FAIL]";
+                CommandHelper.sendSuccess(source, tag + " &7" + check.label() + ": &f" + check.detail());
+            }
+        }));
+        return 1;
+    }
+
+    private static int reloadDiscord(CommandSourceStack source) {
+        LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
+        try {
+            DiscordConfig.load(FMLPaths.CONFIGDIR.get());
+            DiscordBridgeService.reload();
+            CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale, "&aReloaded discord.json and restarted Discord bridge."));
+            return 1;
+        } catch (Exception ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to reload discord.json: {}", ex.getMessage(), ex);
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, "&cFailed to reload discord.json: " + ex.getMessage()));
+            return 0;
+        }
     }
 
     private static String resolveModVersion(String modId) {
