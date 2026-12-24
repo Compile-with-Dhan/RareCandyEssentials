@@ -50,6 +50,16 @@ class EssentialsConfigAndLocaleTest {
         assertFalse(config.autoBroadcastEnabled());
         assertFalse(config.commandCooldownsEnabled());
         assertEquals(0, config.chatRadius());
+        assertTrue(config.rtpEnabled());
+        assertEquals(250, config.rtpMinRadius());
+        assertEquals(5000, config.rtpMaxRadius());
+        assertEquals(16, config.rtpMaxAttempts());
+        assertEquals(120, config.rtpCooldownSeconds());
+        assertEquals(3, config.rtpWarmupSeconds());
+        assertFalse(config.homesGuiDefault());
+        assertFalse(config.warpsGuiDefault());
+        assertTrue(config.staffGuiEnabled());
+        assertTrue(config.splitBackPermissions());
         assertTrue(config.sellProtectCustomItems());
         assertTrue(config.signRequireSneakToBreak());
         assertFalse(config.overrideVanillaWorld());

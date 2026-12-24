@@ -27,9 +27,15 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public final class TeleportService {
 
+    public enum BackReason {
+        TELEPORT,
+        DEATH
+    }
+
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final CooldownManager<UUID> COOLDOWNS = CooldownManager.create();
     private static final ConcurrentHashMap<UUID, StoredLocation> BACK_LOCATIONS = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<UUID, BackReason> BACK_REASONS = new ConcurrentHashMap<>();
 
     private TeleportService() {
     }
@@ -63,10 +69,22 @@ public final class TeleportService {
     }
 
     public static void recordBackLocation(UUID uuid, StoredLocation location) {
+        recordBackLocation(uuid, location, BackReason.TELEPORT);
+    }
+
+    public static void recordBackLocation(UUID uuid, StoredLocation location, BackReason reason) {
         if (uuid != null && location != null && location.isValid()) {
             BACK_LOCATIONS.put(uuid, location);
+            BACK_REASONS.put(uuid, reason != null ? reason : BackReason.TELEPORT);
             UserRepository.getCached(uuid).ifPresent(user -> user.setLastLocation(location));
         }
+    }
+
+    public static BackReason getBackReason(UUID uuid) {
+        if (uuid == null) {
+            return BackReason.TELEPORT;
+        }
+        return BACK_REASONS.getOrDefault(uuid, BackReason.TELEPORT);
     }
 
     public static Optional<StoredLocation> getBackLocation(UUID uuid) {
@@ -242,10 +260,12 @@ public final class TeleportService {
             WarmupManager.cancel(uuid, WarmupManager.CancelReason.LOGGED_OUT);
             COOLDOWNS.resetCooldown(uuid);
             BACK_LOCATIONS.remove(uuid);
+            BACK_REASONS.remove(uuid);
         }
     }
 
     public static void clearAll() {
         BACK_LOCATIONS.clear();
+        BACK_REASONS.clear();
     }
 }

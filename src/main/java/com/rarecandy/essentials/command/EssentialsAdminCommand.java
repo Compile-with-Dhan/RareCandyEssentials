@@ -14,6 +14,7 @@ import com.rarecandy.essentials.discord.DiscordBridgeService;
 import com.rarecandy.essentials.discord.DiscordRestClient;
 import com.rarecandy.essentials.migration.FtbEssentialsImporter;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
+import com.rarecandy.essentials.service.DiagnosticsDumpService;
 import com.rarecandy.essentials.service.EssentialsSignService;
 import com.rarecandy.essentials.service.JailService;
 import com.rarecandy.essentials.service.KitService;
@@ -85,6 +86,9 @@ public final class EssentialsAdminCommand {
                                 .executes(ctx -> setDebug(ctx.getSource(), true)))
                         .then(Commands.literal("off")
                                 .executes(ctx -> setDebug(ctx.getSource(), false))))
+                .then(Commands.literal("dump")
+                        .requires(EssentialsPermissions.require(EssentialsPermissions.ADMIN))
+                        .executes(ctx -> createDiagnosticDump(ctx.getSource())))
                 .then(Commands.literal("import")
                         .requires(EssentialsPermissions.require(EssentialsPermissions.ADMIN))
                         .then(Commands.literal("ftb")
@@ -281,6 +285,21 @@ public final class EssentialsAdminCommand {
         CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale, msg));
         LOGGER.info("[RareCandyEssentials] Debug logging set to {}.", state);
         return 1;
+    }
+
+    private static int createDiagnosticDump(CommandSourceStack source) {
+        LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
+        String content = DiagnosticsDumpService.buildDumpContent(source.getServer(), RareCandyEssentialsMod.VERSION);
+        try {
+            Path file = DiagnosticsDumpService.writeDumpFile(FMLPaths.CONFIGDIR.get(), content);
+            CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale,
+                    LocaleConfig.render(locale.dumpCreated(), Map.of("path", file.toString()))));
+            return 1;
+        } catch (Exception ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to write diagnostic dump: {}", ex.getMessage(), ex);
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, "&cFailed to write diagnostic dump: " + ex.getMessage()));
+            return 0;
+        }
     }
 
     private static int runFtbImport(CommandSourceStack source, boolean apply, boolean overwrite, String customPath) {

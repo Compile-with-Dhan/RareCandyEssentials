@@ -262,6 +262,20 @@ public final class EssentialsPermissions {
     public static final String CMD_DISCORD_LINK = "rarecandyessentials.discord.link";
     public static final String CMD_DISCORD_ADMIN = "rarecandyessentials.command.discord.admin";
 
+    public static final String CMD_RTP = "rarecandyessentials.rtp";
+    public static final String RTP_ANYWORLD = "rarecandyessentials.rtp.anyworld";
+    public static final String RTP_COOLDOWN_BYPASS = "rarecandyessentials.rtp.cooldown.bypass";
+    public static final String CMD_SET_TPR = "rarecandyessentials.settpr";
+    public static final String CMD_RENAMEHOME = "rarecandyessentials.renamehome";
+    public static final String CMD_HOME_BED = "rarecandyessentials.home.bed";
+    public static final String BACK_ON_TELEPORT = "rarecandyessentials.back.onteleport";
+    public static final String BACK_ON_DEATH = "rarecandyessentials.back.ondeath";
+    public static final String CMD_CI_CONFIRM_TOGGLE = "rarecandyessentials.clearinventoryconfirmtoggle";
+    public static final String CMD_STAFFGUI = "rarecandyessentials.staffgui";
+    public static final String DISCORD_BROADCAST = "rarecandyessentials.discord.broadcast";
+    public static final String DISCORD_RESYNC = "rarecandyessentials.discord.resync";
+    public static final String DISCORD_LINK_BYPASS = "rarecandyessentials.discord.linkbypass";
+
     private static final Map<String, Integer> FALLBACK_LEVELS = Map.ofEntries(
             Map.entry(CMD_SPAWN, OP_PLAYER),
             Map.entry(CMD_MOTD, OP_PLAYER),
@@ -485,7 +499,20 @@ public final class EssentialsPermissions {
             Map.entry(COMMANDCOOLDOWN_BYPASS, OP_ADMIN),
             Map.entry(CMD_DISCORD, OP_PLAYER),
             Map.entry(CMD_DISCORD_LINK, OP_PLAYER),
-            Map.entry(CMD_DISCORD_ADMIN, OP_ADMIN)
+            Map.entry(CMD_DISCORD_ADMIN, OP_ADMIN),
+            Map.entry(CMD_RTP, OP_PLAYER),
+            Map.entry(RTP_ANYWORLD, OP_ADMIN),
+            Map.entry(RTP_COOLDOWN_BYPASS, OP_ADMIN),
+            Map.entry(CMD_SET_TPR, OP_ADMIN),
+            Map.entry(CMD_RENAMEHOME, OP_PLAYER),
+            Map.entry(CMD_HOME_BED, OP_PLAYER),
+            Map.entry(BACK_ON_TELEPORT, OP_PLAYER),
+            Map.entry(BACK_ON_DEATH, OP_ADMIN),
+            Map.entry(CMD_CI_CONFIRM_TOGGLE, OP_PLAYER),
+            Map.entry(CMD_STAFFGUI, OP_ADMIN),
+            Map.entry(DISCORD_BROADCAST, OP_ADMIN),
+            Map.entry(DISCORD_RESYNC, OP_ADMIN),
+            Map.entry(DISCORD_LINK_BYPASS, OP_ADMIN)
     );
 
     private EssentialsPermissions() {

@@ -13,6 +13,7 @@ import com.rarecandy.essentials.service.EconomyService;
 import com.rarecandy.essentials.service.EssentialsSignService;
 import com.rarecandy.essentials.service.HomeService;
 import com.rarecandy.essentials.service.IgnoreService;
+import com.rarecandy.essentials.service.InventoryInspectionService;
 import com.rarecandy.essentials.service.JailService;
 import com.rarecandy.essentials.service.KitService;
 import com.rarecandy.essentials.service.MailService;
@@ -20,6 +21,7 @@ import com.rarecandy.essentials.service.MessagingService;
 import com.rarecandy.essentials.service.NicknameService;
 import com.rarecandy.essentials.service.PlayerUtilityService;
 import com.rarecandy.essentials.service.PunishmentService;
+import com.rarecandy.essentials.service.RtpService;
 import com.rarecandy.essentials.service.StaffChatAndBroadcastService;
 import com.rarecandy.essentials.service.TeleportService;
 import com.rarecandy.essentials.service.TpaService;
@@ -68,7 +70,14 @@ public final class PlayerLifecycleListener {
             PunishmentService.loadMuteOnJoin(uuid, nowMs);
             JailService.loadJailOnJoin(player, nowMs);
             VanishService.loadVanishOnJoin(player);
+            InventoryInspectionService.loadCiConfirmOnJoin(uuid);
         }
+        Optional<String> linkGateKick = DiscordBridgeService.checkLinkToJoin(player);
+        if (linkGateKick.isPresent()) {
+            player.connection.disconnect(ColorUtils.format(linkGateKick.get()));
+            return;
+        }
+        DiscordBridgeService.verifyRequiredDiscordRolesAsync(player);
         if (config.isModuleEnabled("homes")) {
             HomeService.loadUserHomesAsync(uuid);
         }
@@ -172,6 +181,8 @@ public final class PlayerLifecycleListener {
         HomeService.unloadPlayer(uuid);
         TpaService.cleanupPlayer(uuid);
         TeleportService.cleanupPlayer(uuid);
+        RtpService.cleanupPlayer(uuid);
+        InventoryInspectionService.unloadPlayer(uuid);
         IgnoreService.unloadPlayer(uuid);
         MessagingService.unloadPlayer(uuid);
         NicknameService.unloadPlayer(uuid);
@@ -201,7 +212,7 @@ public final class PlayerLifecycleListener {
             return;
         }
         StoredLocation deathLoc = TeleportService.captureLocation(player);
-        TeleportService.recordBackLocation(player.getUUID(), deathLoc);
+        TeleportService.recordBackLocation(player.getUUID(), deathLoc, TeleportService.BackReason.DEATH);
         LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
         CommandHelper.sendSuccess(player.createCommandSourceStack(), LocaleConfig.withPrefix(locale, locale.backDeathSaved()));
     }

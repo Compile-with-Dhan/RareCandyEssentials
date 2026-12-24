@@ -24,6 +24,7 @@ import com.rarecandy.essentials.service.EconomyService;
 import com.rarecandy.essentials.service.EssentialsSignService;
 import com.rarecandy.essentials.service.HomeService;
 import com.rarecandy.essentials.service.IgnoreService;
+import com.rarecandy.essentials.service.InventoryInspectionService;
 import com.rarecandy.essentials.service.JailService;
 import com.rarecandy.essentials.service.KitService;
 import com.rarecandy.essentials.service.MailService;
@@ -61,7 +62,7 @@ import java.nio.file.Path;
 public class RareCandyEssentialsMod {
 
     public static final String MOD_ID = "rarecandyessentials";
-    public static final String VERSION = "1.1.0-rc.1";
+    public static final String VERSION = "1.2.0-rc.1";
     private static final Logger LOGGER = LogUtils.getLogger();
 
     public RareCandyEssentialsMod(IEventBus modEventBus) {
@@ -173,6 +174,7 @@ public class RareCandyEssentialsMod {
         MailService.clearAll();
         CommandCooldownService.clearAll();
         StaffChatAndBroadcastService.clearAll();
+        InventoryInspectionService.clearAll();
         DiscordBridgeService.clearAll();
     }
 }

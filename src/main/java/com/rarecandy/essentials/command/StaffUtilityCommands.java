@@ -7,6 +7,7 @@ import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.service.InventoryInspectionService;
+import com.rarecandy.essentials.ui.StaffPlayerBrowserGui;
 import com.rarecandy.rarecandyapi.command.CommandHelper;
 import com.rarecandy.rarecandyapi.player.PlayerUtil;
 import com.rarecandy.rarecandyapi.text.MessageUtil;
@@ -37,6 +38,17 @@ public final class StaffUtilityCommands {
         if (EssentialsConfig.get().overrideVanillaModeration()) {
             dispatcher.register(buildClearTree("clear"));
         }
+
+        dispatcher.register(Commands.literal("clearinventoryconfirmtoggle")
+                .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_CI_CONFIRM_TOGGLE))
+                .executes(ctx -> executeCiConfirmToggle(ctx.getSource())));
+        dispatcher.register(Commands.literal("ciconfirmtoggle")
+                .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_CI_CONFIRM_TOGGLE))
+                .executes(ctx -> executeCiConfirmToggle(ctx.getSource())));
+
+        dispatcher.register(Commands.literal("staffgui")
+                .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_STAFFGUI))
+                .executes(ctx -> executeStaffGui(ctx.getSource())));
 
         dispatcher.register(Commands.literal("sudo")
                 .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_SUDO))
@@ -124,6 +136,31 @@ public final class StaffUtilityCommands {
         return 1;
     }
 
+    private static int executeCiConfirmToggle(CommandSourceStack source) {
+        LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
+        Optional<ServerPlayer> playerOpt = CommandHelper.requirePlayerOrSendError(source, LocaleConfig.withPrefix(locale, locale.playerOnly()));
+        if (playerOpt.isEmpty()) {
+            return 0;
+        }
+        boolean enabled = InventoryInspectionService.toggleCiConfirm(playerOpt.get().getUUID());
+        CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale, enabled ? locale.ciConfirmOn() : locale.ciConfirmOff()));
+        return 1;
+    }
+
+    private static int executeStaffGui(CommandSourceStack source) {
+        LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
+        if (!EssentialsConfig.get().staffGuiEnabled()) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, "&cStaff GUI is currently disabled."));
+            return 0;
+        }
+        Optional<ServerPlayer> playerOpt = CommandHelper.requirePlayerOrSendError(source, LocaleConfig.withPrefix(locale, locale.playerOnly()));
+        if (playerOpt.isEmpty()) {
+            return 0;
+        }
+        StaffPlayerBrowserGui.open(playerOpt.get());
+        return 1;
+    }
+
     private static int executeClearSelf(CommandSourceStack source) {
         LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
         Optional<ServerPlayer> playerOpt = CommandHelper.requirePlayerOrSendError(source, LocaleConfig.withPrefix(locale, locale.playerOnly()));
@@ -131,6 +168,10 @@ public final class StaffUtilityCommands {
             return 0;
         }
         ServerPlayer player = playerOpt.get();
+        if (!InventoryInspectionService.consumeOrArmCiConfirm(player.getUUID(), System.currentTimeMillis())) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, locale.ciConfirmRequired()));
+            return 0;
+        }
         int removed = InventoryInspectionService.clearInventory(player, null);
         CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale,
                 LocaleConfig.render(locale.clearDone(), Map.of("count", String.valueOf(removed), "player", player.getGameProfile().getName()))));

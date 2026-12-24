@@ -67,3 +67,11 @@ When ready to replace `FlectonePulse` completely:
 4. Confirm `"consoleRelayEnabled"` stays `false` until `"consoleAdminRoleIds"` contains only trusted admin role IDs.
 5. Disable Discord relay handlers in `FlectonePulse` or remove the `SDLink` JAR to avoid duplicate messages.
 6. Test `/discord link` and `/ess discord status` live.
+
+## 6. Cutover from BetterRTP to Native `/rtp`
+
+1. Configure `rtpAllowedWorlds`, `rtpBlockedBiomes`, `rtpMinRadius`, `rtpMaxRadius`, `rtpCooldownSeconds`, `rtpWarmupSeconds`, and optional `rtpCost` in `config/rarecandyessentials/config.json`.
+2. Optionally set per-world centers and radii live with `/settpr <minRadius> <maxRadius>`.
+3. Grant `rarecandyessentials.rtp` to `default` (and optionally `rarecandyessentials.rtp.anyworld` / `rarecandyessentials.rtp.cooldown.bypass` to staff/VIP).
+4. Stop the server, remove the `BetterRTP` jar from `mods/`, and restart cleanly.
+5. Verify `/rtp` inside Overworld (world border clamp, ocean/river avoidance, and Nether ceiling safety if enabled).

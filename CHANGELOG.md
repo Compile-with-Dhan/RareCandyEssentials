@@ -2,6 +2,14 @@
 
 All notable changes to `RareCandyEssentials` are documented here.
 
+## 1.2.0-rc.1 - Phase 10 (RTP, Final Core Parity, Visual GUIs, and DiscordSRV Power-User Pack)
+
+- Added native random teleport (`RtpService`, `RtpCommands`): `/rtp [world]`, `/tpr [world]`, `/settpr <minRadius> <maxRadius>` with world allowlist, biome denylist, world border clamping, Nether ceiling guard, battle guard, warmup/cooldown, and optional economy charge with refund on failure or cancel.
+- Added final EssentialsX core parity: `/renamehome <old> <new>`, `/home bed`, split `/back` permissions (`splitBackPermissions`, `back.onteleport` OP 0 / `back.ondeath` OP 2), `/clearinventoryconfirmtoggle` (`/ciconfirmtoggle`, migration `v18` `rce_user_ci_confirm`), and `/ess dump` (`DiagnosticsDumpService` with secret redaction).
+- Added visual `RareCandyGui` browsers: `HomeBrowserGui` (`/homes gui`), `WarpBrowserGui` (`/warps gui`), and `StaffPlayerBrowserGui` (`/staffgui`), with configurable `homesGuiDefault`, `warpsGuiDefault`, and `staffGuiEnabled`.
+- Added pure JDK 21 DiscordSRV Power-User Pack: migration `v17` (`rce_discord_link_rewards`, permanent anti-farming table keyed by UUID + unique Discord ID), one-time link rewards (currency + optional kit), offline link-code redemption, Discord chat commands (`!list`/`!online`, `!tps`/`!status`, `!whois`), `/discord broadcast <chat|staff|channelId> <message>`, `/discord resync [player]`, rate-limited channel topic updater (clamped `>=600s`, skips unchanged text), opt-in Discord nickname sync, opt-in MC <-> Discord ban sync, and opt-in link-to-join gate with async role check.
+- Registered all 13 new static `PermissionNode<Boolean>` entries via `EssentialsPermissionNodes` and updated `PERMISSIONS.md`, `MIGRATION.md` (BetterRTP cutover), `README.md`, `ROADMAP.md`, and `Testing.md` (`P10-01`..`P10-08`).
+
 ## 1.1.0-rc.1 - Phase 9 (Pure JDK 21 Discord Bridge & PermissionNode Registration)
 
 - Registered all static `rarecandyessentials.*` permission nodes via NeoForge `PermissionGatherEvent.Nodes` (`EssentialsPermissionNodes`) for LuckPerms `/lp editor` auto-discovery.

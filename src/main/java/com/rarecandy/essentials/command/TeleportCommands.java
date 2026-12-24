@@ -155,6 +155,18 @@ public final class TeleportCommands {
                         .executes(ctx -> executeBring(ctx.getSource(), StringArgumentType.getString(ctx, "player"))));
     }
 
+    public static boolean canUseBack(
+            boolean splitBackPermissions,
+            TeleportService.BackReason reason,
+            boolean hasTeleportBackPerm,
+            boolean hasDeathBackPerm
+    ) {
+        if (!splitBackPermissions) {
+            return true;
+        }
+        return reason == TeleportService.BackReason.DEATH ? hasDeathBackPerm : hasTeleportBackPerm;
+    }
+
     private static int executeBack(CommandSourceStack source) {
         LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
         Optional<ServerPlayer> playerOpt = CommandHelper.requirePlayerOrSendError(source, LocaleConfig.withPrefix(locale, locale.playerOnly()));
@@ -165,6 +177,13 @@ public final class TeleportCommands {
         Optional<StoredLocation> backOpt = TeleportService.getBackLocation(player.getUUID());
         if (backOpt.isEmpty()) {
             CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, locale.backEmpty()));
+            return 0;
+        }
+        TeleportService.BackReason reason = TeleportService.getBackReason(player.getUUID());
+        boolean hasTpBack = EssentialsPermissions.has(player, EssentialsPermissions.BACK_ON_TELEPORT);
+        boolean hasDeathBack = EssentialsPermissions.has(player, EssentialsPermissions.BACK_ON_DEATH);
+        if (!canUseBack(EssentialsConfig.get().splitBackPermissions(), reason, hasTpBack, hasDeathBack)) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, locale.backNoDeathPerm()));
             return 0;
         }
         boolean ok = TeleportService.requestTeleport(player, backOpt.get(), false, true, () -> {

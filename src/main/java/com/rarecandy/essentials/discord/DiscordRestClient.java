@@ -125,6 +125,75 @@ public final class DiscordRestClient {
         sendBotRequestAsync("DELETE", path, cfg.botToken(), "", 0);
     }
 
+    public void updateGuildMemberNickname(String guildId, String discordUserId, String nickname) {
+        DiscordConfig.DiscordSnapshot cfg = DiscordConfig.get();
+        if (!cfg.isConnectable() || isBlank(guildId) || isBlank(discordUserId)) {
+            return;
+        }
+        JsonObject payload = new JsonObject();
+        String safeNick = nickname != null ? DiscordSanitizer.truncate(nickname.trim(), 32) : "";
+        payload.addProperty("nick", safeNick);
+        String path = "/guilds/" + guildId.trim() + "/members/" + discordUserId.trim();
+        sendBotRequestAsync("PATCH", path, cfg.botToken(), GSON.toJson(payload), 0);
+    }
+
+    public void updateChannelTopic(String channelId, String topic) {
+        DiscordConfig.DiscordSnapshot cfg = DiscordConfig.get();
+        if (!cfg.isConnectable() || isBlank(channelId)) {
+            return;
+        }
+        JsonObject payload = new JsonObject();
+        String safeTopic = topic != null ? DiscordSanitizer.truncate(topic.trim(), 1024) : "";
+        payload.addProperty("topic", safeTopic);
+        sendBotRequestAsync("PATCH", "/channels/" + channelId.trim(), cfg.botToken(), GSON.toJson(payload), 0);
+    }
+
+    public void banGuildMember(String guildId, String discordUserId, String reason) {
+        DiscordConfig.DiscordSnapshot cfg = DiscordConfig.get();
+        if (!cfg.isConnectable() || isBlank(guildId) || isBlank(discordUserId)) {
+            return;
+        }
+        JsonObject payload = new JsonObject();
+        payload.addProperty("delete_message_seconds", 0);
+        String path = "/guilds/" + guildId.trim() + "/bans/" + discordUserId.trim();
+        sendBotRequestAsync("PUT", path, cfg.botToken(), GSON.toJson(payload), 0);
+    }
+
+    public void unbanGuildMember(String guildId, String discordUserId) {
+        DiscordConfig.DiscordSnapshot cfg = DiscordConfig.get();
+        if (!cfg.isConnectable() || isBlank(guildId) || isBlank(discordUserId)) {
+            return;
+        }
+        String path = "/guilds/" + guildId.trim() + "/bans/" + discordUserId.trim();
+        sendBotRequestAsync("DELETE", path, cfg.botToken(), "", 0);
+    }
+
+    public List<String> getGuildMemberRoles(String guildId, String discordUserId) {
+        DiscordConfig.DiscordSnapshot cfg = DiscordConfig.get();
+        if (!cfg.isConnectable() || isBlank(guildId) || isBlank(discordUserId)) {
+            return null;
+        }
+        String path = "/guilds/" + guildId.trim() + "/members/" + discordUserId.trim();
+        HttpResponse<String> resp = executeSync("GET", API_BASE + path, cfg.botToken(), null);
+        if (resp == null || resp.statusCode() < 200 || resp.statusCode() >= 300 || resp.body() == null || resp.body().isBlank()) {
+            return null;
+        }
+        List<String> roles = new ArrayList<>();
+        try {
+            JsonObject obj = JsonParser.parseString(resp.body()).getAsJsonObject();
+            if (obj.has("roles") && obj.get("roles").isJsonArray()) {
+                JsonArray arr = obj.getAsJsonArray("roles");
+                for (int i = 0; i < arr.size(); i++) {
+                    roles.add(arr.get(i).getAsString());
+                }
+            }
+        } catch (Exception ex) {
+            LOGGER.warn("[RareCandyEssentials] Failed parsing member roles for {}: {}", discordUserId, ex.getMessage());
+            return null;
+        }
+        return roles;
+    }
+
     public CompletableFuture<ValidationReport> validateBotTokenAndChannels(DiscordConfig.DiscordSnapshot cfg) {
         return CompletableFuture.supplyAsync(() -> {
             List<RestCheckResult> checks = new ArrayList<>();
@@ -229,16 +298,24 @@ public final class DiscordRestClient {
             HttpRequest.Builder builder = HttpRequest.newBuilder()
                     .uri(URI.create(fullUrl))
                     .timeout(TIMEOUT)
-                    .header("User-Agent", "RareCandyEssentials/1.1.0-rc.1");
+                    .header("User-Agent", "RareCandyEssentials/1.2.0-rc.1");
             if (botToken != null && !botToken.isBlank()) {
                 builder.header("Authorization", "Bot " + botToken.trim());
             }
             if ("POST".equals(method)) {
                 builder.header("Content-Type", "application/json")
                         .POST(HttpRequest.BodyPublishers.ofString(jsonBody != null ? jsonBody : "{}"));
+            } else if ("PATCH".equals(method)) {
+                builder.header("Content-Type", "application/json")
+                        .method("PATCH", HttpRequest.BodyPublishers.ofString(jsonBody != null ? jsonBody : "{}"));
             } else if ("PUT".equals(method)) {
-                builder.header("Content-Length", "0")
-                        .PUT(HttpRequest.BodyPublishers.noBody());
+                if (jsonBody != null && !jsonBody.isBlank()) {
+                    builder.header("Content-Type", "application/json")
+                            .PUT(HttpRequest.BodyPublishers.ofString(jsonBody));
+                } else {
+                    builder.header("Content-Length", "0")
+                            .PUT(HttpRequest.BodyPublishers.noBody());
+                }
             } else if ("DELETE".equals(method)) {
                 builder.DELETE();
             } else {

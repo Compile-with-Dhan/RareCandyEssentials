@@ -13,7 +13,7 @@ Server-side EssentialsX-parity core utility mod for the RareCandy Mod Suite.
 ## Installation & Zero-JarJar Architecture
 
 1. Install `RareCandy API-Neoforge-1.21.1-2.2.6.jar` (owns shared `HikariCP`, `sqlite-jdbc`, and `mysql-connector-j`; zero `org.slf4j` embeds).
-2. Drop `RareCandyEssentials-NeoForge-1.21.1-1.1.0-rc.1.jar` into `mods/`.
+2. Drop `RareCandyEssentials-NeoForge-1.21.1-1.2.0-rc.1.jar` into `mods/`.
 3. `RareCandyEssentials` contains zero embedded `META-INF/jarjar/` dependencies.
 4. Configure database backend (SQLite default or MySQL) via `RareCandyAPI`.
 5. All mod configs generate under `config/rarecandyessentials/`: `config.json`, `messages.json`, `worth.json`, `discord.json`, `motd.txt`, `rules.txt`, `info.txt`, and `customtext/`.
@@ -31,12 +31,12 @@ Server-side EssentialsX-parity core utility mod for the RareCandy Mod Suite.
 
 | Module | Default | Highlights |
 | --- | --- | --- |
-| `core` | `true` (locked) | `/ess info`, `/ess reload`, `/ess module`, `/ess debug`, `/ess import ftb` |
+| `core` | `true` (locked) | `/ess info`, `/ess reload`, `/ess module`, `/ess debug`, `/ess dump`, `/ess import ftb` |
 | `spawn` | `true` | `/setspawn [group]`, `/spawn [player] [group]`, first-join spawn, `respawnPriority` |
 | `info` | `true` | `/motd`, `/rules`, `/info [page]`, `/ehelp [page]` |
-| `teleport` | `true` | Warmups, cooldowns, battle guard, `/back`, TPA suite, admin TP, `/top`, `/jump`, `/thru`, `/ascend`, `/descend` |
-| `homes` | `true` | `/sethome`, `/home`, `/delhome`, `/homes`, permission-scaled limits, `player:home` |
-| `warps` | `true` | `/setwarp`, `/warp`, `/delwarp`, `/warps`, optional per-warp permissions |
+| `teleport` | `true` | Warmups, cooldowns, battle guard, `/back` (optional split perm), `/rtp`/`/tpr`/`/settpr`, TPA suite, admin TP, `/top`, `/jump`, `/thru`, `/ascend`, `/descend` |
+| `homes` | `true` | `/sethome`, `/home [name|bed]`, `/renamehome`, `/delhome`, `/homes [gui|list|player]`, permission-scaled limits, `player:home` |
+| `warps` | `true` | `/setwarp`, `/warp`, `/delwarp`, `/warps [gui|list]`, optional per-warp permissions |
 | `chat` | `true` | `/emsg`, `/r`, `/msgtoggle`, `/ignore`, `/socialspy`, `/nick`, `/realname`, `/broadcast`, `/helpop`, `/seen`, `/list`, `/whois`, `/ping`, `/near`, `/suicide` |
 | `mail` | `true` | `/mail send|read|clear|sendall`, offline delivery, clickable join notice, O(1) unread cache |
 | `afk` | `true` | `/afk [reason]`, 20-tick sweep, head-turn tolerance, optional auto-kick, vanish-aware broadcasts |
@@ -46,7 +46,7 @@ Server-side EssentialsX-parity core utility mod for the RareCandy Mod Suite.
 | `world` | `true` | `/etime`, `/day`, `/night`, `/eweather`, `/sun`, `/rain`, `/thunder`, `/ptime`, `/pweather`, Pixelmon-safe `/killall`/`/butcher`/`/remove`, `/spawnmob`, `/lightning`, zero-grief fun commands, `/spawner`, `/tree`, `/bigtree`, `/ice`, `/snow`, `/gc`, `/itemdb`, `/worlds`, `/world`, `keepinv`/`keepxp` |
 | `economy` | `true` | `/balance`, `/baltop` (async cached), `/pay` (transactional + confirm), `/paytoggle`, `/payconfirmtoggle`, `/worth`, `/setworth`, `/sell`, `/sellgui`, command costs |
 | `signs` | `true` | All 16 EssentialsX sign types (including `[Trade]`) with waxing, anti-forgery, break/support-block protection, and explosion protection |
-| `discord` | `false` | Pure JDK 21 Discord Gateway v10 + REST v10 + Webhook + Log4j2 console + account link bridge (`config/rarecandyessentials/discord.json`) |
+| `discord` | `false` | Pure JDK 21 Discord Gateway v10 + REST v10 + Webhook + Log4j2 console + account link, anti-farming link rewards, `!list`/`!tps`/`!whois`, topic updater, nick/ban sync, and link-to-join gate (`config/rarecandyessentials/discord.json`) |
 
 ## Pure Server-Side Vanish Notes
 

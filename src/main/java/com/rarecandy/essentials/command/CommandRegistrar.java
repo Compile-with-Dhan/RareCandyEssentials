@@ -169,7 +169,18 @@ public final class CommandRegistrar {
             new HelpEntry("core", EssentialsPermissions.CMD_EDITSIGN, "/editsign <1-4> <text>", "Edit a line on the sign you are looking at."),
             new HelpEntry("utility", EssentialsPermissions.CMD_NIGHTVISION, "/nv (/nightvision) [player]", "Toggle infinite night vision."),
             new HelpEntry("discord", EssentialsPermissions.CMD_DISCORD, "/discord [status|link|unlink]", "Check or link your Discord account."),
-            new HelpEntry("core", EssentialsPermissions.CMD_DISCORD_ADMIN, "/ess discord <status|test|reload>", "Inspect, test, or reload the Discord bridge.")
+            new HelpEntry("discord", EssentialsPermissions.DISCORD_BROADCAST, "/discord broadcast <chat|staff|channelId> <message>", "Send an announcement to Discord."),
+            new HelpEntry("discord", EssentialsPermissions.DISCORD_RESYNC, "/discord resync [player]", "Resync Discord roles and nicknames."),
+            new HelpEntry("core", EssentialsPermissions.CMD_DISCORD_ADMIN, "/ess discord <status|test|reload>", "Inspect, test, or reload the Discord bridge."),
+            new HelpEntry("core", EssentialsPermissions.ADMIN, "/ess dump", "Create a redacted diagnostic dump file."),
+            new HelpEntry("teleport", EssentialsPermissions.CMD_RTP, "/rtp [world] (/tpr)", "Randomly teleport to a safe spot."),
+            new HelpEntry("teleport", EssentialsPermissions.CMD_SET_TPR, "/settpr <minRadius> <maxRadius>", "Set the RTP center and radius for your world."),
+            new HelpEntry("homes", EssentialsPermissions.CMD_RENAMEHOME, "/renamehome <old> <new>", "Rename one of your saved homes."),
+            new HelpEntry("homes", EssentialsPermissions.CMD_HOME_BED, "/home bed", "Teleport to your bed or respawn anchor."),
+            new HelpEntry("homes", EssentialsPermissions.CMD_HOMES, "/homes gui", "Browse your homes in a visual menu."),
+            new HelpEntry("warps", EssentialsPermissions.CMD_WARPS, "/warps gui", "Browse server warps in a visual menu."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_CI_CONFIRM_TOGGLE, "/clearinventoryconfirmtoggle", "Require double-confirm before /ci."),
+            new HelpEntry("moderation", EssentialsPermissions.CMD_STAFFGUI, "/staffgui", "Open the staff player browser menu.")
     );
 
     private CommandRegistrar() {
@@ -193,6 +204,7 @@ public final class CommandRegistrar {
         if (config.isModuleEnabled("teleport")) {
             TeleportCommands.register(dispatcher);
             NavigationCommands.register(dispatcher);
+            RtpCommands.register(dispatcher);
         }
         if (config.isModuleEnabled("chat")) {
             MessagingCommands.register(dispatcher);

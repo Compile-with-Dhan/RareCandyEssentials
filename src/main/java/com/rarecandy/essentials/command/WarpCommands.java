@@ -8,6 +8,7 @@ import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.service.TeleportService;
 import com.rarecandy.essentials.service.WarpService;
 import com.rarecandy.essentials.storage.StoredLocation;
+import com.rarecandy.essentials.ui.WarpBrowserGui;
 import com.rarecandy.rarecandyapi.command.CommandHelper;
 import com.rarecandy.rarecandyapi.player.PlayerUtil;
 import net.minecraft.commands.CommandSourceStack;
@@ -37,7 +38,11 @@ public final class WarpCommands {
 
         dispatcher.register(Commands.literal("warps")
                 .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_WARPS))
-                .executes(ctx -> executeListWarps(ctx.getSource())));
+                .executes(ctx -> executeWarpsDefault(ctx.getSource()))
+                .then(Commands.literal("gui")
+                        .executes(ctx -> executeWarpsGui(ctx.getSource())))
+                .then(Commands.literal("list")
+                        .executes(ctx -> executeListWarps(ctx.getSource()))));
 
         dispatcher.register(Commands.literal("warp")
                 .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_WARP))
@@ -94,6 +99,24 @@ public final class WarpCommands {
         }
         String msg = LocaleConfig.render(locale.warpDeleted(), Map.of("name", name));
         CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale, msg));
+        return 1;
+    }
+
+    private static int executeWarpsDefault(CommandSourceStack source) {
+        if (EssentialsConfig.get().warpsGuiDefault() && source.getEntity() instanceof ServerPlayer sp) {
+            WarpBrowserGui.open(sp);
+            return 1;
+        }
+        return executeListWarps(source);
+    }
+
+    private static int executeWarpsGui(CommandSourceStack source) {
+        LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
+        Optional<ServerPlayer> playerOpt = CommandHelper.requirePlayerOrSendError(source, LocaleConfig.withPrefix(locale, locale.playerOnly()));
+        if (playerOpt.isEmpty()) {
+            return 0;
+        }
+        WarpBrowserGui.open(playerOpt.get());
         return 1;
     }
 

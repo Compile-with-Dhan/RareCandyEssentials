@@ -172,6 +172,7 @@ public final class PunishmentService {
             }
         }
         sendWebhookAudit(type, profile.getName(), actorName, safeReason, expiresAtMs, now, 0xFF5555);
+        DiscordBridgeService.syncBanToDiscord(profile.getId(), safeReason);
     }
 
     public static void unbanPlayer(MinecraftServer server, GameProfile profile, String actorName) {
@@ -181,6 +182,7 @@ public final class PunishmentService {
             server.getPlayerList().getBans().remove(profile);
         }
         sendWebhookAudit("UNBAN", profile.getName(), actorName, "Unbanned", 0L, now, 0x55FF55);
+        DiscordBridgeService.syncUnbanToDiscord(profile.getId());
     }
 
     public static void banIp(

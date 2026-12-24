@@ -330,6 +330,23 @@ public final class LocaleConfig {
         public String discordLinkSuccess;
         public String discordUnlinked;
         public String discordStatusHeader;
+        public String rtpStart;
+        public String rtpSuccess;
+        public String rtpFailed;
+        public String rtpCooldown;
+        public String rtpWorldDisallowed;
+        public String rtpInsufficientFunds;
+        public String rtpCenterSet;
+        public String homeRenamed;
+        public String homeBedNotSet;
+        public String homeBedTeleport;
+        public String backNoDeathPerm;
+        public String ciConfirmOn;
+        public String ciConfirmOff;
+        public String ciConfirmRequired;
+        public String dumpCreated;
+        public String discordBroadcastSent;
+        public String discordResyncDone;
         public String staffChatToggleOn;
         public String staffChatToggleOff;
         public String playtimeSelf;
@@ -633,6 +650,23 @@ public final class LocaleConfig {
             raw.discordLinkSuccess = d.discordLinkSuccess();
             raw.discordUnlinked = d.discordUnlinked();
             raw.discordStatusHeader = d.discordStatusHeader();
+            raw.rtpStart = d.rtpStart();
+            raw.rtpSuccess = d.rtpSuccess();
+            raw.rtpFailed = d.rtpFailed();
+            raw.rtpCooldown = d.rtpCooldown();
+            raw.rtpWorldDisallowed = d.rtpWorldDisallowed();
+            raw.rtpInsufficientFunds = d.rtpInsufficientFunds();
+            raw.rtpCenterSet = d.rtpCenterSet();
+            raw.homeRenamed = d.homeRenamed();
+            raw.homeBedNotSet = d.homeBedNotSet();
+            raw.homeBedTeleport = d.homeBedTeleport();
+            raw.backNoDeathPerm = d.backNoDeathPerm();
+            raw.ciConfirmOn = d.ciConfirmOn();
+            raw.ciConfirmOff = d.ciConfirmOff();
+            raw.ciConfirmRequired = d.ciConfirmRequired();
+            raw.dumpCreated = d.dumpCreated();
+            raw.discordBroadcastSent = d.discordBroadcastSent();
+            raw.discordResyncDone = d.discordResyncDone();
             raw.staffChatToggleOn = d.staffChatToggleOn();
             raw.staffChatToggleOff = d.staffChatToggleOff();
             raw.playtimeSelf = d.playtimeSelf();
@@ -937,6 +971,23 @@ public final class LocaleConfig {
         private final String discordLinkSuccess;
         private final String discordUnlinked;
         private final String discordStatusHeader;
+        private final String rtpStart;
+        private final String rtpSuccess;
+        private final String rtpFailed;
+        private final String rtpCooldown;
+        private final String rtpWorldDisallowed;
+        private final String rtpInsufficientFunds;
+        private final String rtpCenterSet;
+        private final String homeRenamed;
+        private final String homeBedNotSet;
+        private final String homeBedTeleport;
+        private final String backNoDeathPerm;
+        private final String ciConfirmOn;
+        private final String ciConfirmOff;
+        private final String ciConfirmRequired;
+        private final String dumpCreated;
+        private final String discordBroadcastSent;
+        private final String discordResyncDone;
         private final String staffChatToggleOn;
         private final String staffChatToggleOff;
         private final String playtimeSelf;
@@ -1238,6 +1289,23 @@ public final class LocaleConfig {
             this.discordLinkSuccess = src.discordLinkSuccess;
             this.discordUnlinked = src.discordUnlinked;
             this.discordStatusHeader = src.discordStatusHeader;
+            this.rtpStart = src.rtpStart;
+            this.rtpSuccess = src.rtpSuccess;
+            this.rtpFailed = src.rtpFailed;
+            this.rtpCooldown = src.rtpCooldown;
+            this.rtpWorldDisallowed = src.rtpWorldDisallowed;
+            this.rtpInsufficientFunds = src.rtpInsufficientFunds;
+            this.rtpCenterSet = src.rtpCenterSet;
+            this.homeRenamed = src.homeRenamed;
+            this.homeBedNotSet = src.homeBedNotSet;
+            this.homeBedTeleport = src.homeBedTeleport;
+            this.backNoDeathPerm = src.backNoDeathPerm;
+            this.ciConfirmOn = src.ciConfirmOn;
+            this.ciConfirmOff = src.ciConfirmOff;
+            this.ciConfirmRequired = src.ciConfirmRequired;
+            this.dumpCreated = src.dumpCreated;
+            this.discordBroadcastSent = src.discordBroadcastSent;
+            this.discordResyncDone = src.discordResyncDone;
             this.staffChatToggleOn = src.staffChatToggleOn;
             this.staffChatToggleOff = src.staffChatToggleOff;
             this.playtimeSelf = src.playtimeSelf;
@@ -1539,6 +1607,23 @@ public final class LocaleConfig {
         public String discordLinkSuccess() { return discordLinkSuccess; }
         public String discordUnlinked() { return discordUnlinked; }
         public String discordStatusHeader() { return discordStatusHeader; }
+        public String rtpStart() { return rtpStart; }
+        public String rtpSuccess() { return rtpSuccess; }
+        public String rtpFailed() { return rtpFailed; }
+        public String rtpCooldown() { return rtpCooldown; }
+        public String rtpWorldDisallowed() { return rtpWorldDisallowed; }
+        public String rtpInsufficientFunds() { return rtpInsufficientFunds; }
+        public String rtpCenterSet() { return rtpCenterSet; }
+        public String homeRenamed() { return homeRenamed; }
+        public String homeBedNotSet() { return homeBedNotSet; }
+        public String homeBedTeleport() { return homeBedTeleport; }
+        public String backNoDeathPerm() { return backNoDeathPerm; }
+        public String ciConfirmOn() { return ciConfirmOn; }
+        public String ciConfirmOff() { return ciConfirmOff; }
+        public String ciConfirmRequired() { return ciConfirmRequired; }
+        public String dumpCreated() { return dumpCreated; }
+        public String discordBroadcastSent() { return discordBroadcastSent; }
+        public String discordResyncDone() { return discordResyncDone; }
         public String staffChatToggleOn() { return staffChatToggleOn; }
         public String staffChatToggleOff() { return staffChatToggleOff; }
         public String playtimeSelf() { return playtimeSelf; }
@@ -1841,6 +1926,23 @@ public final class LocaleConfig {
             d.discordLinkSuccess = "&aLinked your Minecraft account to Discord user &f{tag}&a.";
             d.discordUnlinked = "&aUnlinked your Minecraft account from Discord.";
             d.discordStatusHeader = "<#33CCFF>--- Discord Bridge Status ---";
+            d.rtpStart = "&7Searching for a safe random location in &f{world}&7...";
+            d.rtpSuccess = "&aTeleported to &f{x}, {y}, {z} &ain &f{world}&a.";
+            d.rtpFailed = "&cCould not find a safe random location after {attempts} attempts.";
+            d.rtpCooldown = "&cYou must wait &f{remaining} &cbefore using /rtp again.";
+            d.rtpWorldDisallowed = "&cRandom teleport is disabled in &f{world}&c.";
+            d.rtpInsufficientFunds = "&cYou need &e{cost} &cto use /rtp.";
+            d.rtpCenterSet = "&aSet RTP center for &f{world} &ato &f{x}, {z} &a(radius {min}..{max}).";
+            d.homeRenamed = "&aRenamed home &f{old} &ato &f{new}&a.";
+            d.homeBedNotSet = "&cYou do not have a valid bed or respawn anchor set.";
+            d.homeBedTeleport = "&aTeleported to your bed spawn.";
+            d.backNoDeathPerm = "&cYou do not have permission to /back to your death location.";
+            d.ciConfirmOn = "&aInventory clear confirmation enabled.";
+            d.ciConfirmOff = "&eInventory clear confirmation disabled.";
+            d.ciConfirmRequired = "&eRun &f/clearinventory &eagain within &f30s &eto confirm clearing your inventory.";
+            d.dumpCreated = "&aDiagnostic dump written to &f{path}&a.";
+            d.discordBroadcastSent = "&aSent Discord broadcast to &f{target}&a.";
+            d.discordResyncDone = "&aResynced Discord roles/nicknames for &f{count} &alinked player(s).";
             d.staffChatToggleOn = "&bStaff chat mode: &aenabled&b.";
             d.staffChatToggleOff = "&bStaff chat mode: &cdisabled&b.";
             d.playtimeSelf = "&7Your total playtime: &a{duration}";
@@ -2149,6 +2251,23 @@ public final class LocaleConfig {
             out.discordLinkSuccess = nonBlank(raw.discordLinkSuccess, d.discordLinkSuccess);
             out.discordUnlinked = nonBlank(raw.discordUnlinked, d.discordUnlinked);
             out.discordStatusHeader = nonBlank(raw.discordStatusHeader, d.discordStatusHeader);
+            out.rtpStart = nonBlank(raw.rtpStart, d.rtpStart);
+            out.rtpSuccess = nonBlank(raw.rtpSuccess, d.rtpSuccess);
+            out.rtpFailed = nonBlank(raw.rtpFailed, d.rtpFailed);
+            out.rtpCooldown = nonBlank(raw.rtpCooldown, d.rtpCooldown);
+            out.rtpWorldDisallowed = nonBlank(raw.rtpWorldDisallowed, d.rtpWorldDisallowed);
+            out.rtpInsufficientFunds = nonBlank(raw.rtpInsufficientFunds, d.rtpInsufficientFunds);
+            out.rtpCenterSet = nonBlank(raw.rtpCenterSet, d.rtpCenterSet);
+            out.homeRenamed = nonBlank(raw.homeRenamed, d.homeRenamed);
+            out.homeBedNotSet = nonBlank(raw.homeBedNotSet, d.homeBedNotSet);
+            out.homeBedTeleport = nonBlank(raw.homeBedTeleport, d.homeBedTeleport);
+            out.backNoDeathPerm = nonBlank(raw.backNoDeathPerm, d.backNoDeathPerm);
+            out.ciConfirmOn = nonBlank(raw.ciConfirmOn, d.ciConfirmOn);
+            out.ciConfirmOff = nonBlank(raw.ciConfirmOff, d.ciConfirmOff);
+            out.ciConfirmRequired = nonBlank(raw.ciConfirmRequired, d.ciConfirmRequired);
+            out.dumpCreated = nonBlank(raw.dumpCreated, d.dumpCreated);
+            out.discordBroadcastSent = nonBlank(raw.discordBroadcastSent, d.discordBroadcastSent);
+            out.discordResyncDone = nonBlank(raw.discordResyncDone, d.discordResyncDone);
             out.staffChatToggleOn = nonBlank(raw.staffChatToggleOn, d.staffChatToggleOn);
             out.staffChatToggleOff = nonBlank(raw.staffChatToggleOff, d.staffChatToggleOff);
             out.playtimeSelf = nonBlank(raw.playtimeSelf, d.playtimeSelf);

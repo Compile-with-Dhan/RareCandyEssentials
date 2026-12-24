@@ -32,6 +32,19 @@ class PermissionNodesAuditTest {
         assertTrue(registered.containsKey(EssentialsPermissions.CMD_DISCORD));
         assertTrue(registered.containsKey(EssentialsPermissions.CMD_DISCORD_LINK));
         assertTrue(registered.containsKey(EssentialsPermissions.CMD_DISCORD_ADMIN));
+        assertTrue(registered.containsKey(EssentialsPermissions.CMD_RTP));
+        assertTrue(registered.containsKey(EssentialsPermissions.RTP_ANYWORLD));
+        assertTrue(registered.containsKey(EssentialsPermissions.RTP_COOLDOWN_BYPASS));
+        assertTrue(registered.containsKey(EssentialsPermissions.CMD_SET_TPR));
+        assertTrue(registered.containsKey(EssentialsPermissions.CMD_RENAMEHOME));
+        assertTrue(registered.containsKey(EssentialsPermissions.CMD_HOME_BED));
+        assertTrue(registered.containsKey(EssentialsPermissions.BACK_ON_TELEPORT));
+        assertTrue(registered.containsKey(EssentialsPermissions.BACK_ON_DEATH));
+        assertTrue(registered.containsKey(EssentialsPermissions.CMD_CI_CONFIRM_TOGGLE));
+        assertTrue(registered.containsKey(EssentialsPermissions.CMD_STAFFGUI));
+        assertTrue(registered.containsKey(EssentialsPermissions.DISCORD_BROADCAST));
+        assertTrue(registered.containsKey(EssentialsPermissions.DISCORD_RESYNC));
+        assertTrue(registered.containsKey(EssentialsPermissions.DISCORD_LINK_BYPASS));
         assertEquals(registered.size(), EssentialsPermissionNodes.size());
     }
 

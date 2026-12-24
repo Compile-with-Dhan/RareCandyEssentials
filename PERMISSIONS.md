@@ -1,6 +1,6 @@
 # RareCandyEssentials Permissions Guide
 
-Complete permission reference and LuckPerms NeoForge setup guide for `RareCandyEssentials` (`1.1.0-rc.1`) backed by `RareCandyAPI` (`2.2.6`).
+Complete permission reference and LuckPerms NeoForge setup guide for `RareCandyEssentials` (`1.2.0-rc.1`) backed by `RareCandyAPI` (`2.2.6`).
 
 ## How Permission Resolution Works
 
@@ -305,6 +305,24 @@ Admin sign types (`signs.use.<type>` defaults to OP `2`):
 | `rarecandyessentials.discord.link` | `0` | Generate a link code or unlink via `/discord link` and `/discord unlink`. |
 | `rarecandyessentials.command.discord.admin` | `2` | Run `/ess discord status`, `/ess discord test`, and `/ess discord reload`. |
 
+### Phase 10 (RTP, Core Parity, Visual GUIs, and Discord Power Pack)
+
+| Node | Default OP | Description |
+| --- | --- | --- |
+| `rarecandyessentials.rtp` | `0` | Randomly teleport to a safe location via `/rtp` or `/tpr`. |
+| `rarecandyessentials.rtp.anyworld` | `2` | Bypass `rtpAllowedWorlds` allowlist. |
+| `rarecandyessentials.rtp.cooldown.bypass` | `2` | Bypass `rtpCooldownSeconds`. |
+| `rarecandyessentials.settpr` | `2` | Set RTP center and radius per world via `/settpr`. |
+| `rarecandyessentials.renamehome` | `0` | Rename a saved home via `/renamehome`. |
+| `rarecandyessentials.home.bed` | `0` | Teleport to bed or respawn anchor via `/home bed`. |
+| `rarecandyessentials.back.onteleport` | `0` | Return to prior teleport location when `splitBackPermissions` is `true`. |
+| `rarecandyessentials.back.ondeath` | `2` | Return to death location when `splitBackPermissions` is `true`. |
+| `rarecandyessentials.clearinventoryconfirmtoggle` | `0` | Toggle 30-second double-confirm before `/ci`. |
+| `rarecandyessentials.staffgui` | `2` | Open the visual staff player browser via `/staffgui`. |
+| `rarecandyessentials.discord.broadcast` | `2` | Send announcements via `/discord broadcast`. |
+| `rarecandyessentials.discord.resync` | `2` | Resync Discord roles and nicknames via `/discord resync`. |
+| `rarecandyessentials.discord.linkbypass` | `2` | Bypass opt-in `requireLinkToJoin` Discord gate. |
+
 ## Copy-Paste LuckPerms Group Setup
 
 Run these commands in order from console after creating your groups. Adjust prefix strings, home limits, and kit names to match your server.
@@ -346,6 +364,11 @@ Run these commands in order from console after creating your groups. Adjust pref
 /lp group default permission set rarecandyessentials.playtime true
 /lp group default permission set rarecandyessentials.command.discord true
 /lp group default permission set rarecandyessentials.discord.link true
+/lp group default permission set rarecandyessentials.rtp true
+/lp group default permission set rarecandyessentials.renamehome true
+/lp group default permission set rarecandyessentials.home.bed true
+/lp group default permission set rarecandyessentials.back.onteleport true
+/lp group default permission set rarecandyessentials.clearinventoryconfirmtoggle true
 /lp group default permission set rarecandyessentials.kit true
 /lp group default permission set rarecandyessentials.kits true
 /lp group default permission set rarecandyessentials.kits.starter true
@@ -430,6 +453,8 @@ Run these commands in order from console after creating your groups. Adjust pref
 /lp group mod permission set rarecandyessentials.command.vanish true
 /lp group mod permission set rarecandyessentials.vanish.see true
 /lp group mod permission set rarecandyessentials.command.invsee true
+/lp group mod permission set rarecandyessentials.staffgui true
+/lp group mod permission set rarecandyessentials.back.ondeath true
 /lp group mod permission set rarecandyessentials.enderchest.others true
 /lp group mod permission set rarecandyessentials.command.tp true
 /lp group mod permission set rarecandyessentials.command.tpo true

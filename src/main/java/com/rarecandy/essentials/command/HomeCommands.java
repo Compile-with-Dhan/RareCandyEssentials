@@ -2,14 +2,17 @@ package com.rarecandy.essentials.command;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.service.HomeService;
 import com.rarecandy.essentials.service.TeleportService;
 import com.rarecandy.essentials.storage.StoredLocation;
+import com.rarecandy.essentials.ui.HomeBrowserGui;
 import com.rarecandy.rarecandyapi.command.CommandHelper;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.ArrayList;
@@ -34,6 +37,9 @@ public final class HomeCommands {
         dispatcher.register(Commands.literal("home")
                 .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_HOME))
                 .executes(ctx -> executeHome(ctx.getSource(), HomeService.DEFAULT_HOME))
+                .then(Commands.literal("bed")
+                        .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_HOME_BED))
+                        .executes(ctx -> executeHomeBed(ctx.getSource())))
                 .then(Commands.argument("name", StringArgumentType.word())
                         .suggests((ctx, builder) -> {
                             if (ctx.getSource().getEntity() instanceof ServerPlayer sp) {
@@ -44,6 +50,24 @@ public final class HomeCommands {
                             return builder.buildFuture();
                         })
                         .executes(ctx -> executeHome(ctx.getSource(), StringArgumentType.getString(ctx, "name")))));
+
+        dispatcher.register(Commands.literal("renamehome")
+                .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_RENAMEHOME))
+                .then(Commands.argument("oldName", StringArgumentType.word())
+                        .suggests((ctx, builder) -> {
+                            if (ctx.getSource().getEntity() instanceof ServerPlayer sp) {
+                                List<String> names = new ArrayList<>(HomeService.getHomes(sp.getUUID()).keySet());
+                                Collections.sort(names);
+                                return CommandHelper.suggest(names).getSuggestions(ctx, builder);
+                            }
+                            return builder.buildFuture();
+                        })
+                        .then(Commands.argument("newName", StringArgumentType.word())
+                                .executes(ctx -> executeRenameHome(
+                                        ctx.getSource(),
+                                        StringArgumentType.getString(ctx, "oldName"),
+                                        StringArgumentType.getString(ctx, "newName")
+                                )))));
 
         dispatcher.register(Commands.literal("delhome")
                 .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_DELHOME))
@@ -60,7 +84,11 @@ public final class HomeCommands {
 
         dispatcher.register(Commands.literal("homes")
                 .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_HOMES))
-                .executes(ctx -> executeListHomesSelf(ctx.getSource()))
+                .executes(ctx -> executeHomesDefault(ctx.getSource()))
+                .then(Commands.literal("gui")
+                        .executes(ctx -> executeHomesGui(ctx.getSource())))
+                .then(Commands.literal("list")
+                        .executes(ctx -> executeListHomesSelf(ctx.getSource())))
                 .then(Commands.argument("player", StringArgumentType.word())
                         .requires(EssentialsPermissions.require(EssentialsPermissions.HOMES_OTHERS))
                         .suggests(CommandHelper.suggestOnlinePlayers())
@@ -180,6 +208,81 @@ public final class HomeCommands {
         }
         String msg = LocaleConfig.render(locale.homeDeleted(), Map.of("name", displayLabel));
         CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale, msg));
+        return 1;
+    }
+
+    private static int executeHomesDefault(CommandSourceStack source) {
+        if (EssentialsConfig.get().homesGuiDefault()) {
+            return executeHomesGui(source);
+        }
+        return executeListHomesSelf(source);
+    }
+
+    private static int executeHomesGui(CommandSourceStack source) {
+        LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
+        Optional<ServerPlayer> playerOpt = CommandHelper.requirePlayerOrSendError(source, LocaleConfig.withPrefix(locale, locale.playerOnly()));
+        if (playerOpt.isEmpty()) {
+            return 0;
+        }
+        HomeBrowserGui.open(playerOpt.get());
+        return 1;
+    }
+
+    private static int executeHomeBed(CommandSourceStack source) {
+        LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
+        Optional<ServerPlayer> playerOpt = CommandHelper.requirePlayerOrSendError(source, LocaleConfig.withPrefix(locale, locale.playerOnly()));
+        if (playerOpt.isEmpty()) {
+            return 0;
+        }
+        ServerPlayer player = playerOpt.get();
+        BlockPos respawnPos = player.getRespawnPosition();
+        if (respawnPos == null) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, locale.homeBedNotSet()));
+            return 0;
+        }
+        String worldId = player.getRespawnDimension().location().toString();
+        StoredLocation dest = new StoredLocation(worldId, respawnPos.getX() + 0.5, respawnPos.getY() + 0.1, respawnPos.getZ() + 0.5, player.getRespawnAngle(), 0.0f);
+        boolean ok = TeleportService.requestTeleport(player, dest, false, true, () ->
+                CommandHelper.sendSuccess(player.createCommandSourceStack(),
+                        LocaleConfig.withPrefix(LocaleConfig.get(), LocaleConfig.get().homeBedTeleport())));
+        return ok ? 1 : 0;
+    }
+
+    private static int executeRenameHome(CommandSourceStack source, String oldName, String newName) {
+        LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
+        Optional<ServerPlayer> playerOpt = CommandHelper.requirePlayerOrSendError(source, LocaleConfig.withPrefix(locale, locale.playerOnly()));
+        if (playerOpt.isEmpty()) {
+            return 0;
+        }
+        if (!HomeService.isValidName(oldName)) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
+                    LocaleConfig.render(locale.homeInvalidName(), Map.of("name", oldName))));
+            return 0;
+        }
+        if (!HomeService.isValidName(newName)) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
+                    LocaleConfig.render(locale.homeInvalidName(), Map.of("name", newName))));
+            return 0;
+        }
+        ServerPlayer player = playerOpt.get();
+        String normOld = HomeService.normalizeName(oldName);
+        String normNew = HomeService.normalizeName(newName);
+        if (HomeService.getHome(player.getUUID(), normOld).isEmpty()) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
+                    LocaleConfig.render(locale.homeNotFound(), Map.of("name", normOld))));
+            return 0;
+        }
+        if (HomeService.getHome(player.getUUID(), normNew).isPresent()) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
+                    "&cA home named '" + normNew + "' already exists."));
+            return 0;
+        }
+        if (!HomeService.renameHome(player.getUUID(), normOld, normNew)) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, "&cCould not rename home."));
+            return 0;
+        }
+        CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale,
+                LocaleConfig.render(locale.homeRenamed(), Map.of("old", normOld, "new", normNew))));
         return 1;
     }
 

@@ -5,6 +5,7 @@ import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.storage.EssentialsDatabase;
 import com.rarecandy.essentials.storage.StoredLocation;
+import com.rarecandy.rarecandyapi.database.DatabaseManager;
 import com.rarecandy.rarecandyapi.permission.PermissionHelper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -154,6 +155,36 @@ public final class HomeService {
             return true;
         }
         return EssentialsDatabase.deleteHomeSync(uuid, normalized);
+    }
+
+    public static boolean renameHome(UUID uuid, String oldName, String newName) {
+        if (uuid == null || !isValidName(oldName) || !isValidName(newName)) {
+            return false;
+        }
+        String normOld = normalizeName(oldName);
+        String normNew = normalizeName(newName);
+        if (normOld.equals(normNew)) {
+            return false;
+        }
+        ConcurrentHashMap<String, StoredLocation> map = CACHE.get(uuid);
+        if (map != null) {
+            if (!map.containsKey(normOld) || map.containsKey(normNew)) {
+                return false;
+            }
+            StoredLocation loc = map.remove(normOld);
+            if (loc == null) {
+                return false;
+            }
+            map.put(normNew, loc);
+            long now = System.currentTimeMillis();
+            DatabaseManager.runAsyncDbTask(() -> EssentialsDatabase.renameHomeSync(uuid, normOld, normNew, now));
+            return true;
+        }
+        Map<String, StoredLocation> loaded = EssentialsDatabase.loadHomesForUserSync(uuid);
+        if (!loaded.containsKey(normOld) || loaded.containsKey(normNew)) {
+            return false;
+        }
+        return EssentialsDatabase.renameHomeSync(uuid, normOld, normNew, System.currentTimeMillis());
     }
 
     public static Optional<UUID> resolvePlayerUuid(MinecraftServer server, String nameOrUuid) {

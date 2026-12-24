@@ -60,6 +60,25 @@ public final class EssentialsConfig {
             "&7Need help? Message online staff with &e/helpop <message>&7."
     );
 
+    public static final List<String> DEFAULT_RTP_ALLOWED_WORLDS = List.of("minecraft:overworld");
+
+    public static final List<String> DEFAULT_RTP_BLOCKED_BIOMES = List.of(
+            "minecraft:ocean",
+            "minecraft:deep_ocean",
+            "minecraft:warm_ocean",
+            "minecraft:lukewarm_ocean",
+            "minecraft:cold_ocean",
+            "minecraft:frozen_ocean",
+            "minecraft:deep_cold_ocean",
+            "minecraft:deep_frozen_ocean",
+            "minecraft:deep_lukewarm_ocean",
+            "minecraft:river",
+            "minecraft:frozen_river"
+    );
+
+    public record RtpCenter(double x, double z, int minRadius, int maxRadius) {
+    }
+
     private static final AtomicReference<ConfigSnapshot> SNAPSHOT = new AtomicReference<>(ConfigSnapshot.defaults());
 
     private EssentialsConfig() {
@@ -263,6 +282,20 @@ public final class EssentialsConfig {
         public Map<String, Long> commandCooldowns;
         public Integer chatRadius;
         public Map<String, String> groupChatFormats;
+        public Boolean rtpEnabled;
+        public List<String> rtpAllowedWorlds;
+        public List<String> rtpBlockedBiomes;
+        public Integer rtpMinRadius;
+        public Integer rtpMaxRadius;
+        public Integer rtpMaxAttempts;
+        public Integer rtpCooldownSeconds;
+        public Integer rtpWarmupSeconds;
+        public String rtpCost;
+        public Map<String, RtpCenter> rtpCenterByWorld;
+        public Boolean homesGuiDefault;
+        public Boolean warpsGuiDefault;
+        public Boolean staffGuiEnabled;
+        public Boolean splitBackPermissions;
 
         public static RawConfig defaults() {
             return fromSnapshot(ConfigSnapshot.defaults());
@@ -407,6 +440,20 @@ public final class EssentialsConfig {
             raw.commandCooldowns = new LinkedHashMap<>(s.commandCooldowns());
             raw.chatRadius = s.chatRadius();
             raw.groupChatFormats = new LinkedHashMap<>(s.groupChatFormats());
+            raw.rtpEnabled = s.rtpEnabled();
+            raw.rtpAllowedWorlds = new ArrayList<>(s.rtpAllowedWorlds());
+            raw.rtpBlockedBiomes = new ArrayList<>(s.rtpBlockedBiomes());
+            raw.rtpMinRadius = s.rtpMinRadius();
+            raw.rtpMaxRadius = s.rtpMaxRadius();
+            raw.rtpMaxAttempts = s.rtpMaxAttempts();
+            raw.rtpCooldownSeconds = s.rtpCooldownSeconds();
+            raw.rtpWarmupSeconds = s.rtpWarmupSeconds();
+            raw.rtpCost = s.rtpCost();
+            raw.rtpCenterByWorld = new LinkedHashMap<>(s.rtpCenterByWorld());
+            raw.homesGuiDefault = s.homesGuiDefault();
+            raw.warpsGuiDefault = s.warpsGuiDefault();
+            raw.staffGuiEnabled = s.staffGuiEnabled();
+            raw.splitBackPermissions = s.splitBackPermissions();
             return raw;
         }
     }
@@ -548,7 +595,21 @@ public final class EssentialsConfig {
             boolean commandCooldownsEnabled,
             Map<String, Long> commandCooldowns,
             int chatRadius,
-            Map<String, String> groupChatFormats
+            Map<String, String> groupChatFormats,
+            boolean rtpEnabled,
+            List<String> rtpAllowedWorlds,
+            List<String> rtpBlockedBiomes,
+            int rtpMinRadius,
+            int rtpMaxRadius,
+            int rtpMaxAttempts,
+            int rtpCooldownSeconds,
+            int rtpWarmupSeconds,
+            String rtpCost,
+            Map<String, RtpCenter> rtpCenterByWorld,
+            boolean homesGuiDefault,
+            boolean warpsGuiDefault,
+            boolean staffGuiEnabled,
+            boolean splitBackPermissions
     ) {
         public ConfigSnapshot {
             Map<String, Boolean> normalized = defaultModules();
@@ -643,6 +704,15 @@ public final class EssentialsConfig {
             commandCooldowns = normalizeLongMap(commandCooldowns);
             chatRadius = Math.max(0, Math.min(10000, chatRadius));
             groupChatFormats = normalizeStringMap(groupChatFormats);
+            rtpAllowedWorlds = normalizeList(rtpAllowedWorlds, DEFAULT_RTP_ALLOWED_WORLDS);
+            rtpBlockedBiomes = normalizeList(rtpBlockedBiomes, DEFAULT_RTP_BLOCKED_BIOMES);
+            rtpMinRadius = Math.max(0, Math.min(100_000, rtpMinRadius));
+            rtpMaxRadius = Math.max(rtpMinRadius + 16, Math.min(500_000, rtpMaxRadius));
+            rtpMaxAttempts = Math.max(1, Math.min(64, rtpMaxAttempts));
+            rtpCooldownSeconds = Math.max(0, Math.min(86400, rtpCooldownSeconds));
+            rtpWarmupSeconds = Math.max(0, Math.min(60, rtpWarmupSeconds));
+            rtpCost = nonBlank(rtpCost, "0");
+            rtpCenterByWorld = normalizeRtpCenters(rtpCenterByWorld);
         }
 
         public static ConfigSnapshot defaults() {
@@ -739,7 +809,21 @@ public final class EssentialsConfig {
                     false,
                     Map.of(),
                     0,
-                    Map.of()
+                    Map.of(),
+                    true,
+                    DEFAULT_RTP_ALLOWED_WORLDS,
+                    DEFAULT_RTP_BLOCKED_BIOMES,
+                    250,
+                    5000,
+                    16,
+                    120,
+                    3,
+                    "0",
+                    Map.of(),
+                    false,
+                    false,
+                    true,
+                    true
             );
         }
 
@@ -885,7 +969,21 @@ public final class EssentialsConfig {
                     raw.commandCooldownsEnabled != null ? raw.commandCooldownsEnabled : d.commandCooldownsEnabled,
                     raw.commandCooldowns != null ? raw.commandCooldowns : d.commandCooldowns,
                     raw.chatRadius != null ? raw.chatRadius : d.chatRadius,
-                    raw.groupChatFormats != null ? raw.groupChatFormats : d.groupChatFormats
+                    raw.groupChatFormats != null ? raw.groupChatFormats : d.groupChatFormats,
+                    raw.rtpEnabled != null ? raw.rtpEnabled : d.rtpEnabled,
+                    raw.rtpAllowedWorlds != null ? raw.rtpAllowedWorlds : d.rtpAllowedWorlds,
+                    raw.rtpBlockedBiomes != null ? raw.rtpBlockedBiomes : d.rtpBlockedBiomes,
+                    raw.rtpMinRadius != null ? raw.rtpMinRadius : d.rtpMinRadius,
+                    raw.rtpMaxRadius != null ? raw.rtpMaxRadius : d.rtpMaxRadius,
+                    raw.rtpMaxAttempts != null ? raw.rtpMaxAttempts : d.rtpMaxAttempts,
+                    raw.rtpCooldownSeconds != null ? raw.rtpCooldownSeconds : d.rtpCooldownSeconds,
+                    raw.rtpWarmupSeconds != null ? raw.rtpWarmupSeconds : d.rtpWarmupSeconds,
+                    raw.rtpCost != null ? raw.rtpCost : d.rtpCost,
+                    raw.rtpCenterByWorld != null ? raw.rtpCenterByWorld : d.rtpCenterByWorld,
+                    raw.homesGuiDefault != null ? raw.homesGuiDefault : d.homesGuiDefault,
+                    raw.warpsGuiDefault != null ? raw.warpsGuiDefault : d.warpsGuiDefault,
+                    raw.staffGuiEnabled != null ? raw.staffGuiEnabled : d.staffGuiEnabled,
+                    raw.splitBackPermissions != null ? raw.splitBackPermissions : d.splitBackPermissions
             );
         }
 
@@ -940,7 +1038,10 @@ public final class EssentialsConfig {
                     firstJoinMessage, staffChatEnabled, staffChatPrefix, staffChatFormat,
                     autoBroadcastEnabled, autoBroadcastIntervalSeconds, autoBroadcastRandom,
                     autoBroadcastPrefix, autoBroadcastMessages, commandCooldownsEnabled,
-                    commandCooldowns, chatRadius, groupChatFormats
+                    commandCooldowns, chatRadius, groupChatFormats,
+                    rtpEnabled, rtpAllowedWorlds, rtpBlockedBiomes, rtpMinRadius, rtpMaxRadius,
+                    rtpMaxAttempts, rtpCooldownSeconds, rtpWarmupSeconds, rtpCost, rtpCenterByWorld,
+                    homesGuiDefault, warpsGuiDefault, staffGuiEnabled, splitBackPermissions
             );
         }
 
@@ -981,8 +1082,75 @@ public final class EssentialsConfig {
                     firstJoinMessage, staffChatEnabled, staffChatPrefix, staffChatFormat,
                     autoBroadcastEnabled, autoBroadcastIntervalSeconds, autoBroadcastRandom,
                     autoBroadcastPrefix, autoBroadcastMessages, commandCooldownsEnabled,
-                    commandCooldowns, chatRadius, groupChatFormats
+                    commandCooldowns, chatRadius, groupChatFormats,
+                    rtpEnabled, rtpAllowedWorlds, rtpBlockedBiomes, rtpMinRadius, rtpMaxRadius,
+                    rtpMaxAttempts, rtpCooldownSeconds, rtpWarmupSeconds, rtpCost, rtpCenterByWorld,
+                    homesGuiDefault, warpsGuiDefault, staffGuiEnabled, splitBackPermissions
             );
+        }
+
+        public ConfigSnapshot withRtpCenter(String worldId, RtpCenter center) {
+            Map<String, RtpCenter> copy = new LinkedHashMap<>(rtpCenterByWorld);
+            if (worldId != null && !worldId.isBlank() && center != null) {
+                copy.put(worldId.trim().toLowerCase(Locale.ROOT), center);
+            }
+            return new ConfigSnapshot(
+                    modules,
+                    respectEcoBridge, enableRootEcoCommands, teleportToSpawnOnFirstJoin, respawnAtSpawn,
+                    announceFirstJoin, firstJoinSpawnGroup, showMotdOnJoin, helpLinesPerPage, debug,
+                    teleportWarmupSeconds, teleportCooldownSeconds, cancelWarmupOnMove, cancelWarmupOnDamage,
+                    warmupMoveThresholdBlocks, safeTeleportEnabled, safeTeleportSearchRadius, blockTeleportInBattle,
+                    tpaExpireSeconds, defaultMaxHomes, perWarpPermission, saveBackOnTeleport, saveBackOnDeath,
+                    overrideVanillaTp, maxJumpDistance, maxThruDistance, overrideVanillaMessaging,
+                    overrideVanillaMe, enableChatFormatting, chatFormat, nicknamePrefix, nicknameMinLength,
+                    nicknameMaxLength, nicknameAllowFormatting, nicknameBlacklist, afkAutoSeconds,
+                    afkAutoKickSeconds, afkFreezeOnAfk, afkCancelOnMove, afkCancelOnChat, afkCancelOnCommand,
+                    afkBroadcast, mailMaxLength, mailMaxInboxPerPlayer, mailNotifyOnJoin, nearDefaultRadius,
+                    nearMaxRadius, broadcastPrefix, helpopPrefix, socialSpyPrefix,
+                    overrideVanillaModeration, defaultBanReason, defaultKickReason, defaultMuteReason,
+                    defaultJailReason, muteBlockedCommands, jailAllowedCommands, jailMaxEscapeRadius,
+                    jailInvulnerable, vanishHideFromTabList, vanishSuppressJoinQuit, vanishPreventPickup,
+                    vanishPreventMobAggro, vanishSilentContainerPeek, vanishPersistAcrossRelog,
+                    moderationWebhookEnabled, moderationWebhookUrl, broadcastPunishments, historyEntriesPerPage,
+                    overrideVanillaUtility, firstJoinKit, kitGuiPreviewEnabled, maxSpeedMultiplier,
+                    defaultWalkSpeed, defaultFlySpeed, godModeDisableOnWorldChange, godModePreventHungerLoss,
+                    healClearsNegativeEffects, healCooldownSeconds, feedCooldownSeconds, repairCooldownSeconds,
+                    unsafeEnchantmentsAllowed, maxUnsafeEnchantLevel, renameMaxLength, loreMaxLines,
+                    loreMaxLineLength, powerToolEnabled, powerToolCooldownMillis, maxBreakDistance,
+                    allowUnlimitedItems, defaultGiveAmount,
+                    overrideVanillaWorld, protectPixelmonOnKillAll, protectNamedEntitiesOnKillAll,
+                    protectTamedAndLeashedOnKillAll, protectDisplayAndHologramsOnKillAll,
+                    maxKillAllRadius, maxSpawnMobCount, funCommandsBreakBlocks, iceSnowMaxRadius,
+                    keepInvPermissionEnabled, keepXpPermissionEnabled, respawnPriority,
+                    defaultCurrency, minPayAmount, maxPayAmount, payCooldownSeconds, payConfirmThreshold,
+                    allowOfflinePay, baltopCacheSeconds, baltopEntriesPerPage, baltopExcludeZeroBalances,
+                    baltopRespectVanish, sellProtectCustomItems, sellGuiEnabled, commandCostsEnabled,
+                    commandCosts, enabledSigns, signUseCooldownMillis, signProtectFromExplosions,
+                    signRequireSneakToBreak, enableCustomJoinQuitMessages, joinMessage, quitMessage,
+                    firstJoinMessage, staffChatEnabled, staffChatPrefix, staffChatFormat,
+                    autoBroadcastEnabled, autoBroadcastIntervalSeconds, autoBroadcastRandom,
+                    autoBroadcastPrefix, autoBroadcastMessages, commandCooldownsEnabled,
+                    commandCooldowns, chatRadius, groupChatFormats,
+                    rtpEnabled, rtpAllowedWorlds, rtpBlockedBiomes, rtpMinRadius, rtpMaxRadius,
+                    rtpMaxAttempts, rtpCooldownSeconds, rtpWarmupSeconds, rtpCost, copy,
+                    homesGuiDefault, warpsGuiDefault, staffGuiEnabled, splitBackPermissions
+            );
+        }
+
+        private static Map<String, RtpCenter> normalizeRtpCenters(Map<String, RtpCenter> input) {
+            Map<String, RtpCenter> clean = new LinkedHashMap<>();
+            if (input != null) {
+                for (Map.Entry<String, RtpCenter> entry : input.entrySet()) {
+                    RtpCenter c = entry.getValue();
+                    if (entry.getKey() != null && !entry.getKey().isBlank() && c != null
+                            && Double.isFinite(c.x()) && Double.isFinite(c.z())) {
+                        int minR = Math.max(0, c.minRadius());
+                        int maxR = Math.max(minR + 16, c.maxRadius());
+                        clean.put(entry.getKey().trim().toLowerCase(Locale.ROOT), new RtpCenter(c.x(), c.z(), minR, maxR));
+                    }
+                }
+            }
+            return Collections.unmodifiableMap(clean);
         }
 
         private static List<String> normalizeList(List<String> input, List<String> fallback) {

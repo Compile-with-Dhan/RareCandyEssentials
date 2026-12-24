@@ -97,6 +97,21 @@ public final class DiscordConfig {
         public Integer linkCodeExpireSeconds;
         public Map<String, String> luckPermsGroupToDiscordRoleMap;
         public Boolean sanitizeEveryoneHereMentions;
+        public String discordCommandPrefix;
+        public Boolean discordChatCommandsEnabled;
+        public Boolean linkRewardsEnabled;
+        public String linkRewardCurrency;
+        public String linkRewardAmount;
+        public String linkRewardKit;
+        public Boolean syncDiscordNicknames;
+        public String discordNicknameFormat;
+        public Boolean channelTopicUpdaterEnabled;
+        public Integer channelTopicIntervalSeconds;
+        public String channelTopicTemplate;
+        public Boolean syncBansToDiscord;
+        public Boolean requireLinkToJoin;
+        public List<String> requiredDiscordRoleIds;
+        public String linkToJoinKickMessage;
 
         public static RawDiscordConfig defaults() {
             return fromSnapshot(DiscordSnapshot.defaults());
@@ -135,6 +150,21 @@ public final class DiscordConfig {
             raw.linkCodeExpireSeconds = s.linkCodeExpireSeconds();
             raw.luckPermsGroupToDiscordRoleMap = new LinkedHashMap<>(s.luckPermsGroupToDiscordRoleMap());
             raw.sanitizeEveryoneHereMentions = s.sanitizeEveryoneHereMentions();
+            raw.discordCommandPrefix = s.discordCommandPrefix();
+            raw.discordChatCommandsEnabled = s.discordChatCommandsEnabled();
+            raw.linkRewardsEnabled = s.linkRewardsEnabled();
+            raw.linkRewardCurrency = s.linkRewardCurrency();
+            raw.linkRewardAmount = s.linkRewardAmount();
+            raw.linkRewardKit = s.linkRewardKit();
+            raw.syncDiscordNicknames = s.syncDiscordNicknames();
+            raw.discordNicknameFormat = s.discordNicknameFormat();
+            raw.channelTopicUpdaterEnabled = s.channelTopicUpdaterEnabled();
+            raw.channelTopicIntervalSeconds = s.channelTopicIntervalSeconds();
+            raw.channelTopicTemplate = s.channelTopicTemplate();
+            raw.syncBansToDiscord = s.syncBansToDiscord();
+            raw.requireLinkToJoin = s.requireLinkToJoin();
+            raw.requiredDiscordRoleIds = new ArrayList<>(s.requiredDiscordRoleIds());
+            raw.linkToJoinKickMessage = s.linkToJoinKickMessage();
             return raw;
         }
     }
@@ -170,7 +200,22 @@ public final class DiscordConfig {
             int botPresenceUpdateSeconds,
             int linkCodeExpireSeconds,
             Map<String, String> luckPermsGroupToDiscordRoleMap,
-            boolean sanitizeEveryoneHereMentions
+            boolean sanitizeEveryoneHereMentions,
+            String discordCommandPrefix,
+            boolean discordChatCommandsEnabled,
+            boolean linkRewardsEnabled,
+            String linkRewardCurrency,
+            String linkRewardAmount,
+            String linkRewardKit,
+            boolean syncDiscordNicknames,
+            String discordNicknameFormat,
+            boolean channelTopicUpdaterEnabled,
+            int channelTopicIntervalSeconds,
+            String channelTopicTemplate,
+            boolean syncBansToDiscord,
+            boolean requireLinkToJoin,
+            List<String> requiredDiscordRoleIds,
+            String linkToJoinKickMessage
     ) {
         public DiscordSnapshot {
             botToken = safeTrim(botToken);
@@ -192,6 +237,15 @@ public final class DiscordConfig {
             botPresenceUpdateSeconds = Math.max(15, Math.min(600, botPresenceUpdateSeconds));
             linkCodeExpireSeconds = Math.max(60, Math.min(1800, linkCodeExpireSeconds));
             luckPermsGroupToDiscordRoleMap = normalizeLowerKeyMap(luckPermsGroupToDiscordRoleMap);
+            discordCommandPrefix = nonBlank(discordCommandPrefix, "!");
+            linkRewardCurrency = nonBlank(linkRewardCurrency, "tokens");
+            linkRewardAmount = nonBlank(linkRewardAmount, "0");
+            linkRewardKit = safeTrim(linkRewardKit).toLowerCase(Locale.ROOT);
+            discordNicknameFormat = nonBlank(discordNicknameFormat, "{player}");
+            channelTopicIntervalSeconds = Math.max(600, Math.min(86400, channelTopicIntervalSeconds));
+            channelTopicTemplate = nonBlank(channelTopicTemplate, "Online: {online}/{max} | TPS: {tps} | Uptime: {uptime}");
+            requiredDiscordRoleIds = normalizeList(requiredDiscordRoleIds, List.of());
+            linkToJoinKickMessage = nonBlank(linkToJoinKickMessage, "Link your Discord account to join! Post this code in #link: {code}");
         }
 
         public boolean isTokenConfigured() {
@@ -234,7 +288,22 @@ public final class DiscordConfig {
                     60,
                     300,
                     Map.of(),
-                    true
+                    true,
+                    "!",
+                    true,
+                    false,
+                    "tokens",
+                    "0",
+                    "",
+                    false,
+                    "{player}",
+                    false,
+                    600,
+                    "Online: {online}/{max} | TPS: {tps} | Uptime: {uptime}",
+                    false,
+                    false,
+                    List.of(),
+                    "Link your Discord account to join! Post this code in #link: {code}"
             );
         }
 
@@ -274,7 +343,22 @@ public final class DiscordConfig {
                     raw.botPresenceUpdateSeconds != null ? raw.botPresenceUpdateSeconds : d.botPresenceUpdateSeconds,
                     raw.linkCodeExpireSeconds != null ? raw.linkCodeExpireSeconds : d.linkCodeExpireSeconds,
                     raw.luckPermsGroupToDiscordRoleMap != null ? raw.luckPermsGroupToDiscordRoleMap : d.luckPermsGroupToDiscordRoleMap,
-                    raw.sanitizeEveryoneHereMentions != null ? raw.sanitizeEveryoneHereMentions : d.sanitizeEveryoneHereMentions
+                    raw.sanitizeEveryoneHereMentions != null ? raw.sanitizeEveryoneHereMentions : d.sanitizeEveryoneHereMentions,
+                    raw.discordCommandPrefix != null ? raw.discordCommandPrefix : d.discordCommandPrefix,
+                    raw.discordChatCommandsEnabled != null ? raw.discordChatCommandsEnabled : d.discordChatCommandsEnabled,
+                    raw.linkRewardsEnabled != null ? raw.linkRewardsEnabled : d.linkRewardsEnabled,
+                    raw.linkRewardCurrency != null ? raw.linkRewardCurrency : d.linkRewardCurrency,
+                    raw.linkRewardAmount != null ? raw.linkRewardAmount : d.linkRewardAmount,
+                    raw.linkRewardKit != null ? raw.linkRewardKit : d.linkRewardKit,
+                    raw.syncDiscordNicknames != null ? raw.syncDiscordNicknames : d.syncDiscordNicknames,
+                    raw.discordNicknameFormat != null ? raw.discordNicknameFormat : d.discordNicknameFormat,
+                    raw.channelTopicUpdaterEnabled != null ? raw.channelTopicUpdaterEnabled : d.channelTopicUpdaterEnabled,
+                    raw.channelTopicIntervalSeconds != null ? raw.channelTopicIntervalSeconds : d.channelTopicIntervalSeconds,
+                    raw.channelTopicTemplate != null ? raw.channelTopicTemplate : d.channelTopicTemplate,
+                    raw.syncBansToDiscord != null ? raw.syncBansToDiscord : d.syncBansToDiscord,
+                    raw.requireLinkToJoin != null ? raw.requireLinkToJoin : d.requireLinkToJoin,
+                    raw.requiredDiscordRoleIds != null ? raw.requiredDiscordRoleIds : d.requiredDiscordRoleIds,
+                    raw.linkToJoinKickMessage != null ? raw.linkToJoinKickMessage : d.linkToJoinKickMessage
             );
         }
 

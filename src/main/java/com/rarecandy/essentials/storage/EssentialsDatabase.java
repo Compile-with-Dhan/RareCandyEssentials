@@ -40,6 +40,8 @@ public final class EssentialsDatabase {
     public static final String USER_ECONOMY_TABLE = "rce_user_economy";
     public static final String SIGNS_TABLE = "rce_signs";
     public static final String DISCORD_LINKS_TABLE = "rce_discord_links";
+    public static final String DISCORD_LINK_REWARDS_TABLE = "rce_discord_link_rewards";
+    public static final String USER_CI_CONFIRM_TABLE = "rce_user_ci_confirm";
 
     private static final AtomicBoolean MIGRATIONS_REGISTERED = new AtomicBoolean(false);
     private static final AtomicBoolean INITIALIZED = new AtomicBoolean(false);
@@ -249,6 +251,18 @@ public final class EssentialsDatabase {
     public record DiscordLinkRow(UUID uuid, String discordId, String discordTag, long linkedAtMs) {
     }
 
+    private static final String DDL_DISCORD_LINK_REWARDS = "CREATE TABLE IF NOT EXISTS " + DISCORD_LINK_REWARDS_TABLE + " ("
+            + "uuid VARCHAR(36) PRIMARY KEY, "
+            + "discord_id VARCHAR(32) NOT NULL UNIQUE, "
+            + "claimed_at_ms BIGINT NOT NULL"
+            + ");";
+
+    private static final String DDL_USER_CI_CONFIRM = "CREATE TABLE IF NOT EXISTS " + USER_CI_CONFIRM_TABLE + " ("
+            + "uuid VARCHAR(36) PRIMARY KEY, "
+            + "ci_confirm INT NOT NULL DEFAULT 0, "
+            + "updated_at_ms BIGINT NOT NULL"
+            + ");";
+
     public record UserEconomyRow(UUID uuid, boolean payToggle, boolean payConfirm, long updatedAtMs) {
     }
 
@@ -317,6 +331,8 @@ public final class EssentialsDatabase {
             DatabaseManager.registerMigration(MOD_ID, 14, "create_rce_user_economy", DDL_USER_ECONOMY);
             DatabaseManager.registerMigration(MOD_ID, 15, "create_rce_signs", DDL_SIGNS);
             DatabaseManager.registerMigration(MOD_ID, 16, "create_rce_discord_links", DDL_DISCORD_LINKS);
+            DatabaseManager.registerMigration(MOD_ID, 17, "create_rce_discord_link_rewards", DDL_DISCORD_LINK_REWARDS);
+            DatabaseManager.registerMigration(MOD_ID, 18, "create_rce_user_ci_confirm", DDL_USER_CI_CONFIRM);
         }
         try {
             boolean applied = DatabaseManager.applyMigrations(MOD_ID);
@@ -2020,6 +2036,102 @@ public final class EssentialsDatabase {
             return stmt.executeUpdate() > 0;
         } catch (SQLException ex) {
             LOGGER.error("[RareCandyEssentials] Failed to delete discord link for {}: {}", uuid, ex.getMessage());
+            return false;
+        }
+    }
+
+    public static boolean hasClaimedDiscordLinkRewardSync(UUID uuid, String discordId) {
+        if (!DatabaseManager.isAvailable() || (uuid == null && (discordId == null || discordId.isBlank()))) {
+            return false;
+        }
+        String sql = "SELECT 1 FROM " + DISCORD_LINK_REWARDS_TABLE + " WHERE uuid = ? OR discord_id = ? LIMIT 1";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, uuid != null ? uuid.toString() : "");
+            stmt.setString(2, discordId != null ? discordId.trim() : "");
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to check discord link reward for {}: {}", uuid, ex.getMessage());
+            return true;
+        }
+    }
+
+    public static boolean tryClaimDiscordLinkRewardSync(UUID uuid, String discordId, long claimedAtMs) {
+        if (uuid == null || discordId == null || discordId.isBlank() || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        if (hasClaimedDiscordLinkRewardSync(uuid, discordId)) {
+            return false;
+        }
+        String sql = "INSERT INTO " + DISCORD_LINK_REWARDS_TABLE + " (uuid, discord_id, claimed_at_ms) VALUES (?,?,?)";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, uuid.toString());
+            stmt.setString(2, truncate(discordId.trim(), 32));
+            stmt.setLong(3, claimedAtMs);
+            return stmt.executeUpdate() > 0;
+        } catch (SQLException ex) {
+            LOGGER.debug("[RareCandyEssentials] Discord link reward claim rejected for {} ({}): {}",
+                    uuid, discordId, ex.getMessage());
+            return false;
+        }
+    }
+
+    public static boolean loadCiConfirmSync(UUID uuid) {
+        if (uuid == null || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String sql = "SELECT ci_confirm FROM " + USER_CI_CONFIRM_TABLE + " WHERE uuid = ?";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, uuid.toString());
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next() && rs.getInt("ci_confirm") != 0;
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to load ci_confirm for {}: {}", uuid, ex.getMessage());
+            return false;
+        }
+    }
+
+    public static boolean saveCiConfirmSync(UUID uuid, boolean enabled, long updatedAtMs) {
+        if (uuid == null || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String sql = DatabaseManager.isSQLite()
+                ? "INSERT INTO " + USER_CI_CONFIRM_TABLE + " (uuid, ci_confirm, updated_at_ms) VALUES (?,?,?) "
+                + "ON CONFLICT(uuid) DO UPDATE SET ci_confirm=excluded.ci_confirm, updated_at_ms=excluded.updated_at_ms"
+                : "INSERT INTO " + USER_CI_CONFIRM_TABLE + " (uuid, ci_confirm, updated_at_ms) VALUES (?,?,?) "
+                + "ON DUPLICATE KEY UPDATE ci_confirm=VALUES(ci_confirm), updated_at_ms=VALUES(updated_at_ms)";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, uuid.toString());
+            stmt.setInt(2, enabled ? 1 : 0);
+            stmt.setLong(3, updatedAtMs);
+            stmt.executeUpdate();
+            return true;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to save ci_confirm for {}: {}", uuid, ex.getMessage());
+            return false;
+        }
+    }
+
+    public static boolean renameHomeSync(UUID uuid, String oldName, String newName, long updatedAtMs) {
+        if (uuid == null || oldName == null || newName == null || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String sql = "UPDATE " + HOMES_TABLE + " SET home_name = ?, updated_at_ms = ? WHERE uuid = ? AND home_name = ?";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, newName);
+            stmt.setLong(2, updatedAtMs);
+            stmt.setString(3, uuid.toString());
+            stmt.setString(4, oldName);
+            return stmt.executeUpdate() > 0;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to rename home '{}' -> '{}' for {}: {}", oldName, newName, uuid, ex.getMessage());
             return false;
         }
     }

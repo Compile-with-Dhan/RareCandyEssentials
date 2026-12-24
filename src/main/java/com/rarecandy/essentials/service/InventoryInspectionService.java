@@ -1,5 +1,7 @@
 package com.rarecandy.essentials.service;
 
+import com.rarecandy.essentials.storage.EssentialsDatabase;
+import com.rarecandy.rarecandyapi.database.DatabaseManager;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -15,10 +17,74 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 public final class InventoryInspectionService {
 
+    private static final long CI_CONFIRM_WINDOW_MS = 30_000L;
+    private static final ConcurrentHashMap<UUID, Boolean> CI_CONFIRM_ENABLED = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<UUID, Long> CI_CONFIRM_EXPIRES = new ConcurrentHashMap<>();
+
     private InventoryInspectionService() {
+    }
+
+    public static void loadCiConfirmOnJoin(UUID uuid) {
+        if (uuid == null || !DatabaseManager.isAvailable()) {
+            return;
+        }
+        DatabaseManager.runAsyncDbTask(() -> {
+            boolean enabled = EssentialsDatabase.loadCiConfirmSync(uuid);
+            CI_CONFIRM_ENABLED.put(uuid, enabled);
+        });
+    }
+
+    public static boolean isCiConfirmEnabled(UUID uuid) {
+        return uuid != null && Boolean.TRUE.equals(CI_CONFIRM_ENABLED.get(uuid));
+    }
+
+    public static boolean toggleCiConfirm(UUID uuid) {
+        boolean next = !isCiConfirmEnabled(uuid);
+        CI_CONFIRM_ENABLED.put(uuid, next);
+        if (!next) {
+            CI_CONFIRM_EXPIRES.remove(uuid);
+        }
+        long now = System.currentTimeMillis();
+        DatabaseManager.runAsyncDbTask(() -> EssentialsDatabase.saveCiConfirmSync(uuid, next, now));
+        return next;
+    }
+
+    public static boolean consumeOrArmCiConfirm(UUID uuid, long nowMs) {
+        if (uuid == null || !isCiConfirmEnabled(uuid)) {
+            return true;
+        }
+        Long expires = CI_CONFIRM_EXPIRES.get(uuid);
+        if (expires != null && nowMs < expires) {
+            CI_CONFIRM_EXPIRES.remove(uuid);
+            return true;
+        }
+        CI_CONFIRM_EXPIRES.put(uuid, nowMs + CI_CONFIRM_WINDOW_MS);
+        return false;
+    }
+
+    public static boolean isCiConfirmArmed(UUID uuid, long nowMs) {
+        if (uuid == null) {
+            return false;
+        }
+        Long expires = CI_CONFIRM_EXPIRES.get(uuid);
+        return expires != null && nowMs < expires;
+    }
+
+    public static void unloadPlayer(UUID uuid) {
+        if (uuid != null) {
+            CI_CONFIRM_ENABLED.remove(uuid);
+            CI_CONFIRM_EXPIRES.remove(uuid);
+        }
+    }
+
+    public static void clearAll() {
+        CI_CONFIRM_ENABLED.clear();
+        CI_CONFIRM_EXPIRES.clear();
     }
 
     public static boolean isSudoChat(String input) {
