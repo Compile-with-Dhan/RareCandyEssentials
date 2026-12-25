@@ -1,5 +1,6 @@
 package com.rarecandy.essentials.service;
 
+import com.rarecandy.essentials.chat.TablistService;
 import com.rarecandy.essentials.config.DiscordConfig;
 import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.discord.DiscordBridgeService;
@@ -42,7 +43,7 @@ public final class DiagnosticsDumpService {
                 discord.moderationWebhookUrl(),
                 main.moderationWebhookUrl()
         );
-        return out.replaceAll("(?i)(password|passwd|secret|token)\\s*[=:]\\s*\\S+", "$1=[REDACTED]");
+        return out.replaceAll("(?i)(password|passwd|secret|token|bot_token)\\s*[=:]\\s*\\S+", "$1=[REDACTED]");
     }
 
     public static String buildDumpContent(MinecraftServer server, String essentialsVersion) {
@@ -79,6 +80,7 @@ public final class DiagnosticsDumpService {
                 .append(" impactor=").append(OptionalMods.isImpactorPresent())
                 .append(" ecobridge=").append(OptionalMods.isEcoBridgePresent())
                 .append(" pixelmon=").append(OptionalMods.isPixelmonPresent()).append('\n');
+        sb.append("Tablist: ").append(TablistService.getStatusSummary()).append('\n');
         sb.append("Counts: users=").append(UserRepository.getLoadedCount())
                 .append(" spawns=").append(SpawnService.size())
                 .append(" warps=").append(WarpService.size())

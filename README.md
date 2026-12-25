@@ -13,10 +13,25 @@ Server-side EssentialsX-parity core utility mod for the RareCandy Mod Suite.
 ## Installation & Zero-JarJar Architecture
 
 1. Install `RareCandy API-Neoforge-1.21.1-2.2.6.jar` (owns shared `HikariCP`, `sqlite-jdbc`, and `mysql-connector-j`; zero `org.slf4j` embeds).
-2. Drop `RareCandyEssentials-NeoForge-1.21.1-1.2.0-rc.1.jar` into `mods/`.
-3. `RareCandyEssentials` contains zero embedded `META-INF/jarjar/` dependencies.
+2. Drop `RareCandyEssentials-NeoForge-1.21.1-1.2.0-rc.4.jar` into `mods/`.
+3. `RareCandyEssentials` contains zero embedded `META-INF/jarjar/` dependencies and uses NeoForge's built-in NightConfig TOML parser.
 4. Configure database backend (SQLite default or MySQL) via `RareCandyAPI`.
-5. All mod configs generate under `config/rarecandyessentials/`: `config.json`, `messages.json`, `worth.json`, `discord.json`, `motd.txt`, `rules.txt`, `info.txt`, and `customtext/`.
+5. All mod configs generate cleanly inside `config/rarecandyessentials/`:
+   - `config/`: `core.toml`, `gameplay.toml`, `social.toml`, `economy.toml` (includes `[worth_prices]`), `discord.toml` (isolated for secret safety), `kits.toml`, and `custom_commands.toml`.
+   - `kits/`: per-kit TOML definitions (`starter.toml`, `rank_vip.toml`, `gym_badge_1.toml` seeded when empty).
+   - `lang/`: `messages.toml`.
+   - `data/`, `dumps/`, and `backups/` (created on demand for corrupt `.toml` backups).
+
+## Documentation
+
+- [Getting Started](docs/getting-started.md)
+- [Configuration Reference](docs/configuration.md)
+- [Discord Bridge Setup](docs/discord-setup.md)
+- [Categorized Kits](docs/kits.md)
+- [Custom Commands Bridge](docs/custom-commands.md)
+- [Signs and Economy](docs/signs-and-economy.md)
+- [Permissions Reference](docs/permissions.md)
+- [Migration and Coexistence](docs/migration.md)
 
 ## Coexistence & Migration
 

@@ -1,0 +1,29 @@
+# Gym badge reward kit example. One-time claim once permission is granted.
+config_version = 1
+display_name = "&bBadge 1 Reward"
+category = "gym"
+icon = "minecraft:emerald"
+display_order = 1
+description = [
+  "&7One-time celebration kit for earning Badge 1.",
+  "&7Grant permission via your gym reward command."
+]
+permission = "rarecandyessentials.kit.gym_badge_1"
+cooldown_seconds = 0
+one_time = true
+first_join = false
+cost = "0"
+currency = "dollars"
+require_inventory_space = true
+drop_overflow_items = false
+items = [
+  "minecraft:emerald x4",
+  "pixelmon:great_ball x15",
+  "pixelmon:rare_candy x2"
+]
+commands = [
+  "eco give {player} 1000"
+]
+command_descriptions = [
+  "&a$1,000 Gym Badge bonus"
+]

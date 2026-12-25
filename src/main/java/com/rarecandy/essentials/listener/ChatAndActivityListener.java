@@ -1,5 +1,7 @@
 package com.rarecandy.essentials.listener;
 
+import com.rarecandy.essentials.chat.RankPlaceholderResolver;
+import com.rarecandy.essentials.chat.TablistService;
 import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
@@ -33,7 +35,7 @@ public final class ChatAndActivityListener {
 
     private int tickCounter = 0;
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.HIGH)
     public void onServerChat(ServerChatEvent event) {
         ServerPlayer player = event.getPlayer();
         if (player == null) {
@@ -44,12 +46,26 @@ public final class ChatAndActivityListener {
             AfkService.recordActivity(player, System.currentTimeMillis(), false);
         }
 
-        if (config.isModuleEnabled("chat")
-                && config.staffChatEnabled()
-                && StaffChatAndBroadcastService.isInStaffChat(player.getUUID())) {
-            event.setCanceled(true);
-            StaffChatAndBroadcastService.sendStaffChat(player.getServer(), player, event.getRawText());
-            return;
+        if (config.isModuleEnabled("chat") && config.staffChatEnabled()) {
+            boolean hasStaffPerm = EssentialsPermissions.has(player, EssentialsPermissions.CMD_STAFFCHAT);
+            if (StaffChatAndBroadcastService.isInStaffChat(player.getUUID())) {
+                if (!hasStaffPerm) {
+                    StaffChatAndBroadcastService.clearToggle(player.getUUID());
+                } else {
+                    event.setCanceled(true);
+                    StaffChatAndBroadcastService.sendStaffChat(player.getServer(), player, event.getRawText());
+                    return;
+                }
+            }
+            if (hasStaffPerm) {
+                String triggered = StaffChatAndBroadcastService.extractStaffTriggerMessage(
+                        event.getRawText(), config.staffChatTriggerPrefix());
+                if (!triggered.isEmpty()) {
+                    event.setCanceled(true);
+                    StaffChatAndBroadcastService.sendStaffChat(player.getServer(), player, triggered);
+                    return;
+                }
+            }
         }
 
         if (!config.isModuleEnabled("chat") || !config.enableChatFormatting()) {
@@ -76,12 +92,15 @@ public final class ChatAndActivityListener {
             formatTemplate = "&6[Global] &r" + formatTemplate;
         }
 
-        String formatted = formatTemplate
-                .replace("{prefix}", prefix != null ? prefix : "")
-                .replace("{suffix}", suffix != null ? suffix : "")
-                .replace("{displayname}", displayName)
-                .replace("{player}", player.getGameProfile().getName())
-                .replace("{message}", messageText);
+        String formatted = RankPlaceholderResolver.formatTemplate(
+                formatTemplate,
+                prefix,
+                suffix,
+                primaryGroup,
+                player.getGameProfile().getName(),
+                displayName,
+                messageText
+        );
         Component component = ColorUtils.format(formatted, player);
 
         MinecraftServer server = player.getServer();
@@ -166,7 +185,7 @@ public final class ChatAndActivityListener {
 
     @SubscribeEvent
     public void onTabListNameFormat(PlayerEvent.TabListNameFormat event) {
-        if (!EssentialsConfig.get().isModuleEnabled("chat")) {
+        if (!EssentialsConfig.get().isModuleEnabled("chat") || TablistService.isActive()) {
             return;
         }
         if (event.getEntity() instanceof ServerPlayer player) {

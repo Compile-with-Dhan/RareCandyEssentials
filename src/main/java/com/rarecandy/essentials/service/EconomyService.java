@@ -5,12 +5,16 @@ import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.storage.EssentialsDatabase;
 import com.rarecandy.rarecandyapi.cooldown.CooldownManager;
 import com.rarecandy.rarecandyapi.economy.EconomyHelper;
+import com.rarecandy.rarecandyapi.economy.EconomyProvider;
+import com.rarecandy.rarecandyapi.economy.EconomyRegistry;
 import com.rarecandy.rarecandyapi.scheduler.Scheduler;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import org.slf4j.Logger;
 
+import java.lang.reflect.Method;
 import java.math.BigDecimal;
+import java.util.Collection;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -19,10 +23,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 public final class EconomyService {
@@ -58,7 +63,7 @@ public final class EconomyService {
     private static final ConcurrentHashMap<UUID, PendingPayConfirm> PENDING_CONFIRMS = new ConcurrentHashMap<>();
     private static final CooldownManager<UUID> PAY_COOLDOWNS = CooldownManager.create();
     private static final AtomicReference<BaltopSnapshot> BALTOP_CACHE = new AtomicReference<>();
-    private static final AtomicBoolean BALTOP_REFRESHING = new AtomicBoolean(false);
+    private static final AtomicReference<CompletableFuture<BaltopSnapshot>> BALTOP_IN_FLIGHT = new AtomicReference<>();
 
     private EconomyService() {
     }
@@ -124,6 +129,51 @@ public final class EconomyService {
             return requested.trim().toLowerCase(Locale.ROOT);
         }
         return EssentialsConfig.get().defaultCurrency();
+    }
+
+    public static String normalizeCurrencyMatch(String requested, Set<String> registeredKeys, String primaryKey) {
+        String candidate = requested != null ? requested.trim().toLowerCase(Locale.ROOT) : "";
+        if (registeredKeys != null && !registeredKeys.isEmpty()) {
+            if (!candidate.isEmpty()) {
+                for (String key : registeredKeys) {
+                    if (key != null && key.equalsIgnoreCase(candidate)) {
+                        return key;
+                    }
+                }
+                String shortCandidate = stripNamespace(candidate);
+                for (String key : registeredKeys) {
+                    if (key != null && stripNamespace(key).equalsIgnoreCase(shortCandidate)) {
+                        return key;
+                    }
+                }
+            }
+        }
+        if (!candidate.isEmpty()) {
+            return candidate;
+        }
+        return (primaryKey != null && !primaryKey.isBlank()) ? primaryKey : "dollars";
+    }
+
+    private static String stripNamespace(String key) {
+        int colon = key.indexOf(':');
+        return colon >= 0 && colon + 1 < key.length() ? key.substring(colon + 1) : key;
+    }
+
+    public static String resolveEffectiveCurrency(String requested) {
+        String base = resolveCurrency(requested);
+        try {
+            EconomyProvider provider = EconomyRegistry.get("impactor")
+                    .filter(EconomyProvider::isAvailable)
+                    .orElseGet(EconomyRegistry::getDefault);
+            if (provider != null && provider.isAvailable()) {
+                Set<String> keys = provider.getCurrencyIds();
+                String primary = provider.getPrimaryCurrencyId().orElse(base);
+                return normalizeCurrencyMatch(base, keys, primary);
+            }
+        } catch (Throwable ex) {
+            LOGGER.debug("[RareCandyEssentials] Currency resolution fell back to '{}': {}", base, ex.getMessage());
+        }
+        return base;
     }
 
     public static BigDecimal getBalance(UUID uuid, String currency) {
@@ -304,15 +354,21 @@ public final class EconomyService {
     }
 
     public static CompletableFuture<BaltopSnapshot> getOrRefreshBaltopAsync(MinecraftServer server, String currency) {
-        String resolved = resolveCurrency(currency);
+        return getOrRefreshBaltopAsync(server, currency, false);
+    }
+
+    public static CompletableFuture<BaltopSnapshot> getOrRefreshBaltopAsync(MinecraftServer server, String currency, boolean forceRefresh) {
+        String resolved = resolveEffectiveCurrency(currency);
         long now = System.currentTimeMillis();
         long cacheMs = EssentialsConfig.get().baltopCacheSeconds() * 1000L;
         BaltopSnapshot cached = BALTOP_CACHE.get();
-        if (cached != null && cached.currency().equalsIgnoreCase(resolved) && (now - cached.computedAtMs()) < cacheMs) {
+        if (!forceRefresh && cached != null && cached.currency().equalsIgnoreCase(resolved)
+                && (now - cached.computedAtMs()) < cacheMs) {
             return CompletableFuture.completedFuture(cached);
         }
-        if (!BALTOP_REFRESHING.compareAndSet(false, true)) {
-            return CompletableFuture.completedFuture(cached != null ? cached : new BaltopSnapshot(resolved, now, BigDecimal.ZERO, List.of()));
+        CompletableFuture<BaltopSnapshot> existing = BALTOP_IN_FLIGHT.get();
+        if (!forceRefresh && existing != null && !existing.isDone()) {
+            return existing;
         }
         Map<UUID, String> onlineSnapshot = new LinkedHashMap<>();
         if (server != null) {
@@ -323,32 +379,113 @@ public final class EconomyService {
                 onlineSnapshot.put(p.getUUID(), p.getGameProfile().getName());
             }
         }
-        return Scheduler.asyncSupply(() -> {
-            try {
-                Map<UUID, String> names = new LinkedHashMap<>(onlineSnapshot);
-                for (EssentialsDatabase.KnownUserEntry known : EssentialsDatabase.loadAllKnownUsersSync()) {
-                    if (EssentialsConfig.get().baltopRespectVanish() && VanishService.isVanished(known.uuid())) {
-                        continue;
-                    }
+        CompletableFuture<BaltopSnapshot> future = Scheduler.asyncSupply(() -> {
+            Map<UUID, String> names = new LinkedHashMap<>(onlineSnapshot);
+            for (EssentialsDatabase.KnownUserEntry known : EssentialsDatabase.loadAllKnownUsersSync()) {
+                if (known.uuid() == null) {
+                    continue;
+                }
+                if (EssentialsConfig.get().baltopRespectVanish() && VanishService.isVanished(known.uuid())) {
+                    continue;
+                }
+                if (known.username() != null && !known.username().isBlank()) {
                     names.putIfAbsent(known.uuid(), known.username());
                 }
-                Map<UUID, BigDecimal> balances = new LinkedHashMap<>();
-                for (UUID uuid : names.keySet()) {
-                    balances.put(uuid, EconomyHelper.getBalance(uuid, resolved));
-                }
-                BaltopSnapshot snap = buildBaltopSnapshot(
-                        resolved,
-                        names,
-                        balances,
-                        EssentialsConfig.get().baltopExcludeZeroBalances(),
-                        System.currentTimeMillis()
-                );
-                BALTOP_CACHE.set(snap);
-                return snap;
-            } finally {
-                BALTOP_REFRESHING.set(false);
             }
+            for (UUID impactorId : queryImpactorAccountUuidsSafe()) {
+                if (impactorId == null) {
+                    continue;
+                }
+                if (EssentialsConfig.get().baltopRespectVanish() && VanishService.isVanished(impactorId)) {
+                    continue;
+                }
+                if (!names.containsKey(impactorId)) {
+                    String resolvedName = resolveOfflineName(server, impactorId);
+                    names.put(impactorId, resolvedName);
+                }
+            }
+            Map<UUID, BigDecimal> balances = new LinkedHashMap<>();
+            for (UUID uuid : names.keySet()) {
+                try {
+                    BigDecimal bal = EconomyHelper.getBalance(uuid, resolved);
+                    if (bal == null) {
+                        bal = BigDecimal.ZERO;
+                    }
+                    balances.put(uuid, bal);
+                } catch (Throwable ex) {
+                    LOGGER.warn("[RareCandyEssentials] Failed balance query for {} ({}): {}", uuid, resolved, ex.getMessage());
+                }
+            }
+            BaltopSnapshot snap = buildBaltopSnapshot(
+                    resolved,
+                    names,
+                    balances,
+                    EssentialsConfig.get().baltopExcludeZeroBalances(),
+                    System.currentTimeMillis()
+            );
+            BALTOP_CACHE.set(snap);
+            return snap;
         });
+        BALTOP_IN_FLIGHT.set(future);
+        future.whenComplete((res, err) -> {
+            if (err != null) {
+                LOGGER.error("[RareCandyEssentials] Baltop refresh failed for '{}': {}", resolved, err.getMessage(), err);
+            }
+            BALTOP_IN_FLIGHT.compareAndSet(future, null);
+        });
+        return future;
+    }
+
+    private static String resolveOfflineName(MinecraftServer server, UUID uuid) {
+        if (server != null && server.getProfileCache() != null) {
+            Optional<String> cached = server.getProfileCache().get(uuid).map(p -> p.getName());
+            if (cached.isPresent() && !cached.get().isBlank()) {
+                return cached.get();
+            }
+        }
+        EssentialsDatabase.UserLoadResult loaded = EssentialsDatabase.loadUserSync(uuid);
+        if (loaded.status() == EssentialsDatabase.LoadStatus.FOUND && loaded.userData() != null
+                && loaded.userData().getUsername() != null && !loaded.userData().getUsername().isBlank()) {
+            return loaded.userData().getUsername();
+        }
+        return uuid.toString().substring(0, 8);
+    }
+
+    private static List<UUID> queryImpactorAccountUuidsSafe() {
+        List<UUID> out = new ArrayList<>();
+        try {
+            Class<?> serviceClass = Class.forName("net.impactdev.impactor.api.economy.EconomyService");
+            Method instanceMethod = serviceClass.getMethod("instance");
+            Object service = instanceMethod.invoke(null);
+            if (service == null) {
+                return out;
+            }
+            Object accountsFutureObj = service.getClass().getMethod("accounts").invoke(service);
+            Object accountsObj = accountsFutureObj;
+            if (accountsFutureObj instanceof CompletableFuture<?> cf) {
+                accountsObj = cf.get(5L, TimeUnit.SECONDS);
+            }
+            if (accountsObj instanceof Collection<?> accounts) {
+                for (Object account : accounts) {
+                    if (account == null) {
+                        continue;
+                    }
+                    try {
+                        Object ownerObj = account.getClass().getMethod("owner").invoke(account);
+                        if (ownerObj instanceof UUID uuid) {
+                            out.add(uuid);
+                        }
+                    } catch (ReflectiveOperationException ex) {
+                        LOGGER.debug("[RareCandyEssentials] Skipping Impactor account without owner(): {}", ex.getMessage());
+                    }
+                }
+            }
+        } catch (ClassNotFoundException ex) {
+            return out;
+        } catch (Throwable ex) {
+            LOGGER.debug("[RareCandyEssentials] Impactor bulk account listing unavailable; using rce_users fallback: {}", ex.getMessage());
+        }
+        return out;
     }
 
     public static void unloadPlayer(UUID uuid) {
@@ -363,6 +500,6 @@ public final class EconomyService {
         PREFS.clear();
         PENDING_CONFIRMS.clear();
         BALTOP_CACHE.set(null);
-        BALTOP_REFRESHING.set(false);
+        BALTOP_IN_FLIGHT.set(null);
     }
 }

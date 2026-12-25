@@ -1,0 +1,72 @@
+# Wrap Pixelmon or third-party commands behind LuckPerms nodes, cooldowns, battle guards, and costs. Docs: docs/custom-commands.md
+# Args: "name:player", "name:int(min..max)", "name:word", "name:greedy". Placeholders: {player}, {uuid}, {world}, {x}, {y}, {z}, {arg1}..{argN}, {args}.
+config_version = 1
+
+[settings]
+enabled = true
+# Log every console-run custom command execution for staff auditing.
+audit_console_executions = true
+
+[commands.endbattle]
+# Ends the executing player's active Pokemon battle mid-battle.
+enabled = false
+aliases = ["eb"]
+permission = "rarecandyessentials.custom.endbattle"
+run_as = "CONSOLE"
+cooldown_seconds = 30
+cost = "0"
+currency = "dollars"
+block_in_battle = false
+allow_selectors = false
+forward_output = false
+args = []
+execute = ["endbattle {player}"]
+success_message = "&aYour active Pokemon battle has been ended."
+
+[commands.pokehealme]
+# Heals the executing player's party outside of battle.
+enabled = false
+aliases = ["pheal"]
+permission = "rarecandyessentials.custom.pokehealme"
+run_as = "CONSOLE"
+cooldown_seconds = 120
+cost = "0"
+currency = "dollars"
+block_in_battle = true
+allow_selectors = false
+forward_output = false
+args = []
+execute = ["pokeheal {player}"]
+success_message = "&aYour Pokemon party has been healed."
+
+[commands.openpc]
+# Opens the executing player's PC outside of battle.
+enabled = false
+aliases = ["mypc"]
+permission = "rarecandyessentials.custom.openpc"
+run_as = "CONSOLE"
+cooldown_seconds = 10
+cost = "0"
+currency = "dollars"
+block_in_battle = true
+allow_selectors = false
+forward_output = false
+args = []
+execute = ["pc {player}"]
+success_message = ""
+
+[commands.checkslot]
+# Runs IV and EV checks for a specific party slot (1-6).
+enabled = false
+aliases = []
+permission = "rarecandyessentials.custom.checkslot"
+run_as = "CONSOLE"
+cooldown_seconds = 15
+cost = "0"
+currency = "dollars"
+block_in_battle = false
+allow_selectors = false
+forward_output = true
+args = ["slot:int(1..6)"]
+execute = ["ivs {player} {arg1}", "evs {player} {arg1}"]
+success_message = ""

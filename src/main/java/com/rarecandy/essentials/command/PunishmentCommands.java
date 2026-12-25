@@ -12,6 +12,7 @@ import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.service.HomeService;
 import com.rarecandy.essentials.service.PunishmentService;
 import com.rarecandy.essentials.storage.EssentialsDatabase;
+import com.rarecandy.essentials.util.PlayerLookupService;
 import com.rarecandy.rarecandyapi.command.CommandHelper;
 import com.rarecandy.rarecandyapi.database.DatabaseManager;
 import com.rarecandy.rarecandyapi.player.PlayerUtil;
@@ -47,6 +48,7 @@ public final class PunishmentCommands {
         dispatcher.register(buildTempBanTree("etempban"));
 
         dispatcher.register(buildUnbanTree("eunban"));
+        dispatcher.register(buildUnbanTree("unban"));
         if (override) {
             dispatcher.register(buildUnbanTree("pardon"));
         }
@@ -143,6 +145,17 @@ public final class PunishmentCommands {
         return Commands.literal(literal)
                 .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_UNBAN))
                 .then(Commands.argument("player", StringArgumentType.word())
+                        .suggests((ctx, builder) -> {
+                            MinecraftServer server = ctx.getSource().getServer();
+                            if (server != null) {
+                                for (String name : server.getPlayerList().getBans().getUserList()) {
+                                    if (name != null && !name.isBlank()) {
+                                        builder.suggest(name);
+                                    }
+                                }
+                            }
+                            return builder.buildFuture();
+                        })
                         .executes(ctx -> executeUnban(ctx.getSource(), StringArgumentType.getString(ctx, "player"))));
     }
 
@@ -242,16 +255,39 @@ public final class PunishmentCommands {
 
     private static int executeUnban(CommandSourceStack source, String targetName) {
         LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
-        Optional<GameProfile> profileOpt = resolveProfile(source.getServer(), targetName);
-        if (profileOpt.isEmpty()) {
+        MinecraftServer server = source.getServer();
+        String trimmed = targetName != null ? targetName.trim() : "";
+
+        List<PunishmentService.UnbanTarget> dbBans = new ArrayList<>();
+        for (EssentialsDatabase.PunishmentRecord rec : EssentialsDatabase.findActiveBansByNameSync(trimmed)) {
+            dbBans.add(new PunishmentService.UnbanTarget(rec.targetUuid(), rec.targetName()));
+        }
+
+        List<PunishmentService.UnbanTarget> vanillaBans = server != null
+                ? PunishmentService.readVanillaBanTargets(server.getPlayerList().getBans())
+                : List.of();
+
+        List<PunishmentService.UnbanTarget> knownUsers = new ArrayList<>();
+        PlayerLookupService.LookupResult lookup = PlayerLookupService.resolve(server, trimmed);
+        if (lookup.isFound()) {
+            knownUsers.add(new PunishmentService.UnbanTarget(lookup.uuid(), lookup.name()));
+        }
+        resolveProfile(server, trimmed).ifPresent(p -> knownUsers.add(new PunishmentService.UnbanTarget(p.getId(), p.getName())));
+
+        Optional<PunishmentService.UnbanTarget> targetOpt =
+                PunishmentService.resolveUnbanTarget(trimmed, dbBans, vanillaBans, knownUsers);
+        if (targetOpt.isEmpty()) {
             CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
-                    LocaleConfig.render(locale.unknownPlayer(), Map.of("player", targetName))));
+                    LocaleConfig.render(locale.player_never_joined(), Map.of("player", trimmed))));
             return 0;
         }
+
+        PunishmentService.UnbanTarget target = targetOpt.get();
+        String displayName = (target.name() != null && !target.name().isBlank()) ? target.name() : trimmed;
         String actorName = source.getEntity() instanceof ServerPlayer sp ? sp.getGameProfile().getName() : "Console";
-        PunishmentService.unbanPlayer(source.getServer(), profileOpt.get(), actorName);
+        PunishmentService.unbanPlayer(server, displayName, target.uuid(), actorName);
         CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale,
-                LocaleConfig.render(locale.unbanSuccess(), Map.of("target", profileOpt.get().getName()))));
+                LocaleConfig.render(locale.unbanSuccess(), Map.of("target", displayName))));
         return 1;
     }
 

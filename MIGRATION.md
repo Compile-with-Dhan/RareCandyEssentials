@@ -20,7 +20,7 @@ Step-by-step instructions for migrating from FTB Essentials, coexisting with Fle
 
 By default, `RareCandyEssentials 1.0.0-rc.2` uses safe settings so it can run side by side with `FlectonePulse` with zero chat or broadcast conflicts:
 
-| Setting (`config/rarecandyessentials/config.json`) | Coexistence Value | Reason |
+| Setting (`config/rarecandyessentials/chat_and_broadcasts.json` / `modules.json`) | Coexistence Value | Reason |
 | --- | --- | --- |
 | `enableChatFormatting` | `false` | Leaves public chat formatting owned by `FlectonePulse`. |
 | `enableCustomJoinQuitMessages` | `false` | Leaves join/quit/first-join formatting owned by `FlectonePulse`. |
@@ -36,7 +36,7 @@ If `FlectonePulse` handles AFK, set `"afk": false` under `modules` in `config.js
 When ready to replace `FlectonePulse` completely:
 
 1. Back up `config/rarecandyessentials/config.json` and your `FlectonePulse` config folder.
-2. In `config/rarecandyessentials/config.json`, enable the desired takeover flags:
+2. In `config/rarecandyessentials/chat_and_broadcasts.json` and `modules.json`, enable the desired takeover flags:
    - `"enableChatFormatting": true`
    - `"enableCustomJoinQuitMessages": true`
    - `"autoBroadcastEnabled": true` (optional; review `autoBroadcastIntervalSeconds` and `autoBroadcastMessages`)
@@ -58,11 +58,11 @@ When ready to replace `FlectonePulse` completely:
 
 ## 5. Cutover from SDLink / FlectonePulse Discord Relay
 
-1. Enable `"discord": true` under `modules` in `config/rarecandyessentials/config.json`.
-2. Fill `config/rarecandyessentials/discord.json`:
-   - Set `"enabled": true` and `"botToken": "<your-bot-token>"`.
+1. Enable `"discord": true` under `modules.values` in `config/rarecandyessentials/modules.json`.
+2. Fill `config/rarecandyessentials/discord.json` (following the 6 steps inside `_setup_steps`):
+   - Set `connection.enabled` to `true` and `connection.botToken` to your bot token.
    - Enable the Message Content Intent in the Discord Developer Portal (otherwise Gateway stops cleanly with close code `4014`).
-   - Set `"guildId"`, `"chatChannelId"`, and optionally `"chatWebhookUrl"`, `"staffChatChannelId"`, `"moderationChannelId"`, `"moderationWebhookUrl"`, `"linkChannelId"`, `"consoleChannelId"`, and `"consoleAdminRoleIds"`.
+   - Set `connection.guildId`, `channels.chatChannelId`, and optional webhook/channel IDs.
 3. Run `/ess discord test` from console or OP to verify token validity, channel access, and webhook URLs without printing your token.
 4. Confirm `"consoleRelayEnabled"` stays `false` until `"consoleAdminRoleIds"` contains only trusted admin role IDs.
 5. Disable Discord relay handlers in `FlectonePulse` or remove the `SDLink` JAR to avoid duplicate messages.
@@ -70,7 +70,7 @@ When ready to replace `FlectonePulse` completely:
 
 ## 6. Cutover from BetterRTP to Native `/rtp`
 
-1. Configure `rtpAllowedWorlds`, `rtpBlockedBiomes`, `rtpMinRadius`, `rtpMaxRadius`, `rtpCooldownSeconds`, `rtpWarmupSeconds`, and optional `rtpCost` in `config/rarecandyessentials/config.json`.
+1. Configure `random_teleport_rtp` (`rtpAllowedWorlds`, `rtpBlockedBiomes`, `rtpMinRadius`, `rtpMaxRadius`, `rtpCooldownSeconds`, `rtpWarmupSeconds`, `rtpCost`) in `config/rarecandyessentials/teleport_and_homes.json`.
 2. Optionally set per-world centers and radii live with `/settpr <minRadius> <maxRadius>`.
 3. Grant `rarecandyessentials.rtp` to `default` (and optionally `rarecandyessentials.rtp.anyworld` / `rarecandyessentials.rtp.cooldown.bypass` to staff/VIP).
 4. Stop the server, remove the `BetterRTP` jar from `mods/`, and restart cleanly.

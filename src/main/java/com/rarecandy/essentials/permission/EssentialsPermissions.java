@@ -1,11 +1,13 @@
 package com.rarecandy.essentials.permission;
 
-import com.rarecandy.rarecandyapi.command.CommandHelper;
+import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.rarecandyapi.permission.PermissionHelper;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.level.ServerPlayer;
 
+import java.lang.reflect.Method;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.Predicate;
 
 public final class EssentialsPermissions {
@@ -100,6 +102,7 @@ public final class EssentialsPermissions {
     public static final String IGNORE_EXEMPT = "rarecandyessentials.ignore.exempt";
     public static final String NICK_COLOR = "rarecandyessentials.nick.color";
     public static final String NICK_RGB = "rarecandyessentials.nick.rgb";
+    public static final String NICK_HEX = "rarecandyessentials.nick.hex";
     public static final String NICK_FORMAT = "rarecandyessentials.nick.format";
     public static final String NICK_IMPERSONATE = "rarecandyessentials.nick.impersonate";
     public static final String AFK_KICKEXEMPT = "rarecandyessentials.afk.kickexempt";
@@ -143,10 +146,17 @@ public final class EssentialsPermissions {
     public static final String CMD_KIT_OTHERS = "rarecandyessentials.kit.others";
     public static final String CMD_CREATEKIT = "rarecandyessentials.command.createkit";
     public static final String CMD_DELKIT = "rarecandyessentials.command.delkit";
+    public static final String KIT_ADMIN = "rarecandyessentials.kit.admin";
+    public static final String KIT_SINGLE_NODE_PREFIX = "rarecandyessentials.kit.";
+    public static final String KIT_COOLDOWN_BYPASS_NEW = "rarecandyessentials.kit.cooldown.bypass";
+    public static final String KIT_COST_BYPASS = "rarecandyessentials.kit.cost.bypass";
     public static final String KITS_WILDCARD = "rarecandyessentials.kits.*";
     public static final String KIT_NODE_PREFIX = "rarecandyessentials.kits.";
     public static final String KIT_BYPASS = "rarecandyessentials.kits.bypass";
     public static final String KIT_COOLDOWN_BYPASS = "rarecandyessentials.kits.cooldown.bypass";
+    public static final String CUSTOM_NODE_PREFIX = "rarecandyessentials.custom.";
+    public static final String CUSTOM_COOLDOWN_BYPASS = "rarecandyessentials.custom.cooldown.bypass";
+    public static final String CUSTOM_COST_BYPASS = "rarecandyessentials.custom.cost.bypass";
 
     public static final String CMD_COMPASS = "rarecandyessentials.compass";
     public static final String CMD_DEPTH = "rarecandyessentials.depth";
@@ -275,6 +285,11 @@ public final class EssentialsPermissions {
     public static final String DISCORD_BROADCAST = "rarecandyessentials.discord.broadcast";
     public static final String DISCORD_RESYNC = "rarecandyessentials.discord.resync";
     public static final String DISCORD_LINK_BYPASS = "rarecandyessentials.discord.linkbypass";
+    public static final String SETHOME_UNSAFE = "rarecandyessentials.sethome.unsafe";
+    public static final String HOME_UNSAFE = "rarecandyessentials.home.unsafe";
+    public static final String CMD_TPOFF = "rarecandyessentials.tpoff";
+    public static final String CMD_TELL = "rarecandyessentials.tell";
+    public static final String CMD_SAY = "rarecandyessentials.say";
 
     private static final Map<String, Integer> FALLBACK_LEVELS = Map.ofEntries(
             Map.entry(CMD_SPAWN, OP_PLAYER),
@@ -353,6 +368,7 @@ public final class EssentialsPermissions {
             Map.entry(IGNORE_EXEMPT, OP_ADMIN),
             Map.entry(NICK_COLOR, OP_ADMIN),
             Map.entry(NICK_RGB, OP_ADMIN),
+            Map.entry(NICK_HEX, OP_ADMIN),
             Map.entry(NICK_FORMAT, OP_ADMIN),
             Map.entry(NICK_IMPERSONATE, OP_ADMIN),
             Map.entry(AFK_KICKEXEMPT, OP_ADMIN),
@@ -402,9 +418,14 @@ public final class EssentialsPermissions {
             Map.entry(CMD_KIT_OTHERS, OP_ADMIN),
             Map.entry(CMD_CREATEKIT, OP_ADMIN),
             Map.entry(CMD_DELKIT, OP_ADMIN),
+            Map.entry(KIT_ADMIN, OP_ADMIN),
+            Map.entry(KIT_COOLDOWN_BYPASS_NEW, OP_ADMIN),
+            Map.entry(KIT_COST_BYPASS, OP_ADMIN),
             Map.entry(KITS_WILDCARD, OP_ADMIN),
             Map.entry(KIT_BYPASS, OP_ADMIN),
             Map.entry(KIT_COOLDOWN_BYPASS, OP_ADMIN),
+            Map.entry(CUSTOM_COOLDOWN_BYPASS, OP_ADMIN),
+            Map.entry(CUSTOM_COST_BYPASS, OP_ADMIN),
             Map.entry(CMD_ANVIL, OP_ADMIN),
             Map.entry(CMD_CARTOGRAPHY, OP_ADMIN),
             Map.entry(CMD_GRINDSTONE, OP_ADMIN),
@@ -512,10 +533,122 @@ public final class EssentialsPermissions {
             Map.entry(CMD_STAFFGUI, OP_ADMIN),
             Map.entry(DISCORD_BROADCAST, OP_ADMIN),
             Map.entry(DISCORD_RESYNC, OP_ADMIN),
-            Map.entry(DISCORD_LINK_BYPASS, OP_ADMIN)
+            Map.entry(DISCORD_LINK_BYPASS, OP_ADMIN),
+            Map.entry(SETHOME_UNSAFE, OP_ADMIN),
+            Map.entry(HOME_UNSAFE, OP_ADMIN),
+            Map.entry(CMD_TPOFF, OP_ADMIN),
+            Map.entry(CMD_TELL, OP_PLAYER),
+            Map.entry(CMD_SAY, OP_ADMIN)
     );
 
     private EssentialsPermissions() {
+    }
+
+    public static boolean evaluateStrictPermission(
+            boolean luckPermsPresent,
+            boolean strictMode,
+            boolean opBypass,
+            Boolean tristateValue,
+            boolean playerHasRequiredOp,
+            int playerOpLevel,
+            int fallbackOpLevel
+    ) {
+        if (tristateValue != null) {
+            return tristateValue;
+        }
+        if (strictMode && luckPermsPresent) {
+            if (!opBypass) {
+                return false;
+            }
+            return playerOpLevel >= Math.max(2, fallbackOpLevel) || playerOpLevel >= 4;
+        }
+        return playerHasRequiredOp;
+    }
+
+    private static boolean checkNode(ServerPlayer player, String node, int fallbackOpLevel) {
+        if (player == null) {
+            return false;
+        }
+        EssentialsConfig.ConfigSnapshot config = EssentialsConfig.get();
+        boolean lpPresent = isLuckPermsProviderAvailable();
+        if (config.strictLuckPermsMode() && lpPresent) {
+            Boolean lpResult = queryLuckPermsTristate(player.getUUID(), node);
+            int opLevel = resolvePlayerOpLevel(player);
+            return evaluateStrictPermission(
+                    true,
+                    true,
+                    config.strictLuckPermsOpBypass(),
+                    lpResult,
+                    player.hasPermissions(fallbackOpLevel),
+                    opLevel,
+                    fallbackOpLevel
+            );
+        }
+        return PermissionHelper.hasPermission(player, node, fallbackOpLevel);
+    }
+
+    private static boolean isLuckPermsProviderAvailable() {
+        for (String id : PermissionHelper.getAvailableProviders()) {
+            if ("luckperms".equalsIgnoreCase(id)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static int resolvePlayerOpLevel(ServerPlayer player) {
+        if (player.hasPermissions(4)) {
+            return 4;
+        }
+        if (player.hasPermissions(3)) {
+            return 3;
+        }
+        if (player.hasPermissions(2)) {
+            return 2;
+        }
+        if (player.hasPermissions(1)) {
+            return 1;
+        }
+        return 0;
+    }
+
+    private static Boolean queryLuckPermsTristate(UUID uuid, String node) {
+        if (uuid == null || node == null || node.isBlank()) {
+            return null;
+        }
+        try {
+            Class<?> providerClass = Class.forName("net.luckperms.api.LuckPermsProvider");
+            Method getMethod = providerClass.getMethod("get");
+            Object lp = getMethod.invoke(null);
+            if (lp == null) {
+                return null;
+            }
+            Object userManager = lp.getClass().getMethod("getUserManager").invoke(lp);
+            Object user = userManager.getClass().getMethod("getUser", UUID.class).invoke(userManager, uuid);
+            if (user == null) {
+                return null;
+            }
+            Object cachedData = user.getClass().getMethod("getCachedData").invoke(user);
+            Object permData = cachedData.getClass().getMethod("getPermissionData").invoke(cachedData);
+            Object tristate = permData.getClass().getMethod("checkPermission", String.class).invoke(permData, node);
+            return parseLuckPermsTristate(tristate);
+        } catch (ReflectiveOperationException | IllegalStateException ex) {
+            return null;
+        }
+    }
+
+    public static Boolean parseLuckPermsTristate(Object tristate) {
+        if (tristate == null) {
+            return null;
+        }
+        String name = String.valueOf(tristate);
+        if ("TRUE".equalsIgnoreCase(name)) {
+            return Boolean.TRUE;
+        }
+        if ("FALSE".equalsIgnoreCase(name)) {
+            return Boolean.FALSE;
+        }
+        return null;
     }
 
     public static int fallbackOpLevel(String node) {
@@ -529,11 +662,11 @@ public final class EssentialsPermissions {
         if (player == null) {
             return false;
         }
-        return PermissionHelper.hasPermission(player, node, fallbackOpLevel(node));
+        return checkNode(player, node, fallbackOpLevel(node));
     }
 
     public static boolean hasBypass(ServerPlayer player, String node) {
-        return player != null && PermissionHelper.hasPermission(player, node, OP_ADMIN);
+        return player != null && checkNode(player, node, OP_ADMIN);
     }
 
     public static boolean hasWarpAccess(ServerPlayer player, String warpName, boolean perWarpPermission) {
@@ -543,22 +676,68 @@ public final class EssentialsPermissions {
         if (player == null) {
             return false;
         }
-        return PermissionHelper.hasPermission(player, WARP_NODE_PREFIX + warpName, OP_ADMIN);
+        return checkNode(player, WARP_NODE_PREFIX + warpName, OP_ADMIN);
     }
 
     public static boolean hasKitAccess(ServerPlayer player, String kitName) {
         if (player == null) {
             return false;
         }
-        return PermissionHelper.hasPermission(player, KIT_NODE_PREFIX + kitName, OP_PLAYER);
+        return checkNode(player, KIT_SINGLE_NODE_PREFIX + kitName, OP_PLAYER)
+                || checkNode(player, KIT_NODE_PREFIX + kitName, OP_PLAYER);
+    }
+
+    public static boolean hasKitAccess(ServerPlayer player, String kitId, String customPermission, String categoryPermission) {
+        if (player == null) {
+            return false;
+        }
+        if (categoryPermission != null && !categoryPermission.isBlank() && !checkNode(player, categoryPermission, OP_PLAYER)) {
+            return false;
+        }
+        String node = (customPermission != null && !customPermission.isBlank())
+                ? customPermission.trim()
+                : (KIT_SINGLE_NODE_PREFIX + kitId);
+        if (checkNode(player, node, OP_PLAYER)) {
+            return true;
+        }
+        String legacyNode = KIT_NODE_PREFIX + kitId;
+        if (!legacyNode.equalsIgnoreCase(node) && checkNode(player, legacyNode, OP_PLAYER)) {
+            return true;
+        }
+        return false;
+    }
+
+    public static boolean hasCategoryAccess(ServerPlayer player, String categoryPermission) {
+        if (player == null) {
+            return false;
+        }
+        if (categoryPermission == null || categoryPermission.isBlank()) {
+            return true;
+        }
+        return checkNode(player, categoryPermission.trim(), OP_PLAYER);
+    }
+
+    public static boolean hasKitCooldownBypass(ServerPlayer player) {
+        return player != null && (hasBypass(player, KIT_COOLDOWN_BYPASS_NEW) || hasBypass(player, KIT_COOLDOWN_BYPASS));
+    }
+
+    public static boolean hasKitCostBypass(ServerPlayer player) {
+        return player != null && hasBypass(player, KIT_COST_BYPASS);
+    }
+
+    public static boolean hasCustomCommandAccess(ServerPlayer player, String permissionNode) {
+        if (player == null || permissionNode == null || permissionNode.isBlank()) {
+            return false;
+        }
+        return checkNode(player, permissionNode.trim(), OP_ADMIN);
     }
 
     public static boolean canCreateSign(ServerPlayer player, String signType) {
-        return player != null && PermissionHelper.hasPermission(player, SIGN_CREATE_PREFIX + signType, OP_ADMIN);
+        return player != null && checkNode(player, SIGN_CREATE_PREFIX + signType, OP_ADMIN);
     }
 
     public static boolean canBreakSign(ServerPlayer player, String signType) {
-        return player != null && PermissionHelper.hasPermission(player, SIGN_BREAK_PREFIX + signType, OP_ADMIN);
+        return player != null && checkNode(player, SIGN_BREAK_PREFIX + signType, OP_ADMIN);
     }
 
     public static boolean canUseSign(ServerPlayer player, String signType) {
@@ -566,7 +745,7 @@ public final class EssentialsPermissions {
             return false;
         }
         int fallback = isAdminSignType(signType) ? OP_ADMIN : OP_PLAYER;
-        return PermissionHelper.hasPermission(player, SIGN_USE_PREFIX + signType, fallback);
+        return checkNode(player, SIGN_USE_PREFIX + signType, fallback);
     }
 
     public static boolean isAdminSignType(String signType) {
@@ -584,7 +763,16 @@ public final class EssentialsPermissions {
     }
 
     public static Predicate<CommandSourceStack> require(String node) {
-        return CommandHelper.requirePermission(node, fallbackOpLevel(node));
+        int fallback = fallbackOpLevel(node);
+        return source -> {
+            if (source == null) {
+                return false;
+            }
+            if (source.getEntity() instanceof ServerPlayer player) {
+                return checkNode(player, node, fallback);
+            }
+            return source.hasPermission(fallback);
+        };
     }
 
     public static Map<String, Integer> allFallbackLevels() {

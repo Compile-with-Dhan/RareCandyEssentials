@@ -2,6 +2,7 @@ package com.rarecandy.essentials.command;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.service.TeleportService;
@@ -131,22 +132,30 @@ public final class SpawnCommand {
             return 0;
         }
         SpawnService.ResolvedSpawn resolved = resolvedOpt.get();
+        boolean isDefaultGroup = SpawnService.DEFAULT_GROUP.equalsIgnoreCase(resolved.group());
         if (notifySenderAsOther) {
             boolean ok = TeleportService.executeTeleportNow(target, resolved.location(), true, true, () -> {
                 LocaleConfig.LocaleSnapshot l = LocaleConfig.get();
-                String senderMsg = LocaleConfig.render(l.spawnTeleportOtherSender(), Map.of(
-                        "player", target.getGameProfile().getName(),
-                        "group", resolved.group()
-                ));
-                String targetMsg = LocaleConfig.render(l.spawnTeleportOtherTarget(), Map.of("group", resolved.group()));
+                String senderMsg = isDefaultGroup
+                        ? LocaleConfig.render(l.spawnTeleportOtherSenderDefault(), Map.of("player", target.getGameProfile().getName()))
+                        : LocaleConfig.render(l.spawnTeleportOtherSender(), Map.of(
+                                "player", target.getGameProfile().getName(),
+                                "group", resolved.group()
+                        ));
+                String targetMsg = isDefaultGroup
+                        ? l.spawnTeleportOtherTargetDefault()
+                        : LocaleConfig.render(l.spawnTeleportOtherTarget(), Map.of("group", resolved.group()));
                 CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(l, senderMsg));
                 CommandHelper.sendSuccess(target.createCommandSourceStack(), LocaleConfig.withPrefix(l, targetMsg));
             });
             return ok ? 1 : 0;
         }
-        boolean ok = TeleportService.requestTeleport(target, resolved.location(), false, true, () -> {
+        int spawnWarmup = EssentialsConfig.get().spawnWarmupSeconds();
+        boolean ok = TeleportService.requestTeleportWithWarmup(target, resolved.location(), spawnWarmup, false, true, () -> {
             LocaleConfig.LocaleSnapshot l = LocaleConfig.get();
-            String msg = LocaleConfig.render(l.spawnTeleportSelf(), Map.of("group", resolved.group()));
+            String msg = isDefaultGroup
+                    ? l.spawnTeleportSelfDefault()
+                    : LocaleConfig.render(l.spawnTeleportSelf(), Map.of("group", resolved.group()));
             CommandHelper.sendSuccess(target.createCommandSourceStack(), LocaleConfig.withPrefix(l, msg));
         });
         return ok ? 1 : 0;

@@ -1,0 +1,29 @@
+# Starter kit example. Edit items using "mod:item xAmount" or /kit setitems starter.
+config_version = 1
+display_name = "&aStarter Kit"
+category = "starter"
+icon = "minecraft:stone_pickaxe"
+display_order = 1
+description = [
+  "&7Basic survival gear and starter Poke Balls.",
+  "&7Claimable once every 24 hours."
+]
+permission = "rarecandyessentials.kit.starter"
+cooldown_seconds = 86400
+one_time = false
+first_join = false
+cost = "0"
+currency = "dollars"
+require_inventory_space = true
+drop_overflow_items = false
+items = [
+  "minecraft:cooked_beef x16",
+  "minecraft:torch x16",
+  "minecraft:stone_pickaxe x1",
+  "pixelmon:poke_ball x10"
+]
+commands = []
+command_descriptions = []
+# Example command reward (uncomment and customize as needed):
+# commands = ["eco give {player} 250"]
+# command_descriptions = ["$250 starter bonus"]

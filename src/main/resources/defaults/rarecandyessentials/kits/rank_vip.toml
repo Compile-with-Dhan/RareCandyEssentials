@@ -1,0 +1,30 @@
+# Rank kit example. Grant rarecandyessentials.kit.rank_vip to your VIP group.
+config_version = 1
+display_name = "&6VIP Kit"
+category = "rank"
+icon = "minecraft:gold_ingot"
+display_order = 1
+description = [
+  "&7Daily bonus supplies for VIP supporters.",
+  "&7Includes Ultra Balls and golden food."
+]
+permission = "rarecandyessentials.kit.rank_vip"
+cooldown_seconds = 86400
+one_time = false
+first_join = false
+cost = "0"
+currency = "dollars"
+require_inventory_space = true
+drop_overflow_items = false
+items = [
+  "minecraft:golden_apple x4",
+  "minecraft:cooked_beef x32",
+  "pixelmon:ultra_ball x10",
+  "pixelmon:hyper_potion x5"
+]
+commands = [
+  "eco give {player} 500"
+]
+command_descriptions = [
+  "&e$500 bonus currency"
+]

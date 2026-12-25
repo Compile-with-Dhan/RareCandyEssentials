@@ -89,8 +89,11 @@ public final class EssentialsConfig {
     }
 
     public static ConfigSnapshot load(Path configRootDir) {
-        Path file = resolveConfigFile(configRootDir);
-        RawConfig raw = SafeJsonConfigLoader.loadOrCreate(file, RawConfig.class, RawConfig::defaults);
+        return loadWithReport(configRootDir, new ArrayList<>());
+    }
+
+    public static ConfigSnapshot loadWithReport(Path configRootDir, List<String> issuesOut) {
+        RawConfig raw = SplitTomlConfigs.loadAll(configRootDir, issuesOut);
         ConfigSnapshot snapshot = ConfigSnapshot.fromRaw(raw);
         SNAPSHOT.set(snapshot);
         return snapshot;
@@ -100,12 +103,61 @@ public final class EssentialsConfig {
         if (configRootDir == null || snapshot == null) {
             return false;
         }
-        Path file = resolveConfigFile(configRootDir);
-        boolean ok = SafeJsonConfigLoader.save(file, RawConfig.fromSnapshot(snapshot));
+        boolean ok = SplitTomlConfigs.saveAll(configRootDir, snapshot);
         if (ok) {
             SNAPSHOT.set(snapshot);
         }
         return ok;
+    }
+
+    public static boolean saveModules(Path configRootDir, ConfigSnapshot snapshot) {
+        if (configRootDir == null || snapshot == null) {
+            return false;
+        }
+        boolean ok = SplitTomlConfigs.saveCore(configRootDir, snapshot);
+        if (ok) {
+            SNAPSHOT.set(snapshot);
+        }
+        return ok;
+    }
+
+    public static boolean saveRtpCenters(Path configRootDir, ConfigSnapshot snapshot) {
+        if (configRootDir == null || snapshot == null) {
+            return false;
+        }
+        boolean ok = SplitTomlConfigs.saveRtpCenters(configRootDir, snapshot.rtpCenterByWorld());
+        if (ok) {
+            SNAPSHOT.set(snapshot);
+        }
+        return ok;
+    }
+
+    public static Path resolveSectionFile(Path configRootDir, String fileName) {
+        return TomlConfigLoader.configDir(resolveModDir(configRootDir)).resolve(fileName);
+    }
+
+    public static Path resolveConfigDir(Path configRootDir) {
+        return TomlConfigLoader.configDir(resolveModDir(configRootDir));
+    }
+
+    public static Path resolveLangDir(Path configRootDir) {
+        return TomlConfigLoader.langDir(resolveModDir(configRootDir));
+    }
+
+    public static Path resolveDataDir(Path configRootDir) {
+        return TomlConfigLoader.dataDir(resolveModDir(configRootDir));
+    }
+
+    public static Path resolveDumpsDir(Path configRootDir) {
+        return TomlConfigLoader.dumpsDir(resolveModDir(configRootDir));
+    }
+
+    public static Path resolveBackupsDir(Path configRootDir) {
+        return TomlConfigLoader.backupsDir(resolveModDir(configRootDir));
+    }
+
+    public static List<String> splitConfigFileNames() {
+        return SplitTomlConfigs.allFileNames();
     }
 
     public static boolean isValidModule(String moduleName) {
@@ -296,6 +348,20 @@ public final class EssentialsConfig {
         public Boolean warpsGuiDefault;
         public Boolean staffGuiEnabled;
         public Boolean splitBackPermissions;
+        public Boolean strictLuckPermsMode;
+        public Boolean strictLuckPermsOpBypass;
+        public Boolean overrideVanillaTell;
+        public Boolean overrideVanillaSay;
+        public Integer spawnWarmupSeconds;
+        public Boolean blockUnsafeSetHome;
+        public Boolean blockUnsafeHomeTeleport;
+        public String staffChatTriggerPrefix;
+        public String sayFormat;
+        public Boolean relaySayToDiscord;
+        public Boolean enableTablistFormatting;
+        public List<String> tablistAutoDisableModIds;
+        public String tablistFormat;
+        public String tablistAfkTag;
 
         public static RawConfig defaults() {
             return fromSnapshot(ConfigSnapshot.defaults());
@@ -454,6 +520,20 @@ public final class EssentialsConfig {
             raw.warpsGuiDefault = s.warpsGuiDefault();
             raw.staffGuiEnabled = s.staffGuiEnabled();
             raw.splitBackPermissions = s.splitBackPermissions();
+            raw.strictLuckPermsMode = s.strictLuckPermsMode();
+            raw.strictLuckPermsOpBypass = s.strictLuckPermsOpBypass();
+            raw.overrideVanillaTell = s.overrideVanillaTell();
+            raw.overrideVanillaSay = s.overrideVanillaSay();
+            raw.spawnWarmupSeconds = s.spawnWarmupSeconds();
+            raw.blockUnsafeSetHome = s.blockUnsafeSetHome();
+            raw.blockUnsafeHomeTeleport = s.blockUnsafeHomeTeleport();
+            raw.staffChatTriggerPrefix = s.staffChatTriggerPrefix();
+            raw.sayFormat = s.sayFormat();
+            raw.relaySayToDiscord = s.relaySayToDiscord();
+            raw.enableTablistFormatting = s.enableTablistFormatting();
+            raw.tablistAutoDisableModIds = new ArrayList<>(s.tablistAutoDisableModIds());
+            raw.tablistFormat = s.tablistFormat();
+            raw.tablistAfkTag = s.tablistAfkTag();
             return raw;
         }
     }
@@ -609,7 +689,21 @@ public final class EssentialsConfig {
             boolean homesGuiDefault,
             boolean warpsGuiDefault,
             boolean staffGuiEnabled,
-            boolean splitBackPermissions
+            boolean splitBackPermissions,
+            boolean strictLuckPermsMode,
+            boolean strictLuckPermsOpBypass,
+            boolean overrideVanillaTell,
+            boolean overrideVanillaSay,
+            int spawnWarmupSeconds,
+            boolean blockUnsafeSetHome,
+            boolean blockUnsafeHomeTeleport,
+            String staffChatTriggerPrefix,
+            String sayFormat,
+            boolean relaySayToDiscord,
+            boolean enableTablistFormatting,
+            List<String> tablistAutoDisableModIds,
+            String tablistFormat,
+            String tablistAfkTag
     ) {
         public ConfigSnapshot {
             Map<String, Boolean> normalized = defaultModules();
@@ -638,7 +732,7 @@ public final class EssentialsConfig {
             defaultMaxHomes = Math.max(0, Math.min(1000, defaultMaxHomes));
             maxJumpDistance = Math.max(8, Math.min(256, maxJumpDistance));
             maxThruDistance = Math.max(4, Math.min(128, maxThruDistance));
-            chatFormat = (chatFormat == null || chatFormat.isBlank()) ? "{displayname}&7: &f{message}" : chatFormat;
+            chatFormat = (chatFormat == null || chatFormat.isBlank()) ? "{rank}&r&f{displayname}&7: &f{message}" : chatFormat;
             nicknamePrefix = nicknamePrefix == null ? "" : nicknamePrefix;
             nicknameMinLength = Math.max(1, Math.min(16, nicknameMinLength));
             nicknameMaxLength = Math.max(nicknameMinLength, Math.min(32, nicknameMaxLength));
@@ -695,7 +789,7 @@ public final class EssentialsConfig {
             quitMessage = nonBlank(quitMessage, "&8[&c-&8] &7{displayname}");
             firstJoinMessage = nonBlank(firstJoinMessage, "&eWelcome &f{player} &eto the server!");
             staffChatPrefix = staffChatPrefix == null ? "&b[Staff] &r" : staffChatPrefix;
-            staffChatFormat = nonBlank(staffChatFormat, "&b[Staff] &f{displayname}&7: &f{message}");
+            staffChatFormat = nonBlank(staffChatFormat, "{rank}&r&f{displayname}&7: &b{message}");
             autoBroadcastIntervalSeconds = Math.max(10, Math.min(86400, autoBroadcastIntervalSeconds));
             autoBroadcastPrefix = autoBroadcastPrefix == null ? "&6[Announcement] &r" : autoBroadcastPrefix;
             autoBroadcastMessages = autoBroadcastMessages == null
@@ -713,6 +807,12 @@ public final class EssentialsConfig {
             rtpWarmupSeconds = Math.max(0, Math.min(60, rtpWarmupSeconds));
             rtpCost = nonBlank(rtpCost, "0");
             rtpCenterByWorld = normalizeRtpCenters(rtpCenterByWorld);
+            spawnWarmupSeconds = Math.max(0, Math.min(60, spawnWarmupSeconds));
+            staffChatTriggerPrefix = staffChatTriggerPrefix == null ? "" : staffChatTriggerPrefix.trim();
+            sayFormat = nonBlank(sayFormat, "&d[Server] &f{message}");
+            tablistAutoDisableModIds = normalizeList(tablistAutoDisableModIds, List.of("tab"));
+            tablistFormat = nonBlank(tablistFormat, "{rank}&r&f{displayname}{afk_tag}");
+            tablistAfkTag = tablistAfkTag == null ? "" : tablistAfkTag;
         }
 
         public static ConfigSnapshot defaults() {
@@ -720,7 +820,7 @@ public final class EssentialsConfig {
                     defaultModules(),
                     true, false, true, true, true, "default", true, 8, false,
                     3, 5, true, true, 0.35, true, 5, true, 60, 3, false, true, true, false, 128, 32,
-                    false, false, false, "{displayname}&7: &f{message}", "~", 2, 20, true, DEFAULT_NICKNAME_BLACKLIST,
+                    false, false, false, "{rank}&r&f{displayname}&7: &f{message}", "~", 2, 20, true, DEFAULT_NICKNAME_BLACKLIST,
                     300, 0, false, true, true, true, true, 256, 50, true, 200, 500,
                     "&6[Broadcast] &r", "&4[HelpOp] &r", "&8[Spy] &7",
                     false,
@@ -800,7 +900,7 @@ public final class EssentialsConfig {
                     "&eWelcome &f{player} &eto the server!",
                     true,
                     "&b[Staff] &r",
-                    "&b[Staff] &f{displayname}&7: &f{message}",
+                    "{rank}&r&f{displayname}&7: &b{message}",
                     false,
                     300,
                     false,
@@ -823,7 +923,21 @@ public final class EssentialsConfig {
                     false,
                     false,
                     true,
-                    true
+                    true,
+                    true,
+                    true,
+                    false,
+                    false,
+                    0,
+                    true,
+                    true,
+                    "#",
+                    "&d[Server] &f{message}",
+                    true,
+                    false,
+                    List.of("tab"),
+                    "{rank}&r&f{displayname}{afk_tag}",
+                    " &7[AFK]"
             );
         }
 
@@ -983,7 +1097,21 @@ public final class EssentialsConfig {
                     raw.homesGuiDefault != null ? raw.homesGuiDefault : d.homesGuiDefault,
                     raw.warpsGuiDefault != null ? raw.warpsGuiDefault : d.warpsGuiDefault,
                     raw.staffGuiEnabled != null ? raw.staffGuiEnabled : d.staffGuiEnabled,
-                    raw.splitBackPermissions != null ? raw.splitBackPermissions : d.splitBackPermissions
+                    raw.splitBackPermissions != null ? raw.splitBackPermissions : d.splitBackPermissions,
+                    raw.strictLuckPermsMode != null ? raw.strictLuckPermsMode : d.strictLuckPermsMode,
+                    raw.strictLuckPermsOpBypass != null ? raw.strictLuckPermsOpBypass : d.strictLuckPermsOpBypass,
+                    raw.overrideVanillaTell != null ? raw.overrideVanillaTell : d.overrideVanillaTell,
+                    raw.overrideVanillaSay != null ? raw.overrideVanillaSay : d.overrideVanillaSay,
+                    raw.spawnWarmupSeconds != null ? raw.spawnWarmupSeconds : d.spawnWarmupSeconds,
+                    raw.blockUnsafeSetHome != null ? raw.blockUnsafeSetHome : d.blockUnsafeSetHome,
+                    raw.blockUnsafeHomeTeleport != null ? raw.blockUnsafeHomeTeleport : d.blockUnsafeHomeTeleport,
+                    raw.staffChatTriggerPrefix != null ? raw.staffChatTriggerPrefix : d.staffChatTriggerPrefix,
+                    raw.sayFormat != null ? raw.sayFormat : d.sayFormat,
+                    raw.relaySayToDiscord != null ? raw.relaySayToDiscord : d.relaySayToDiscord,
+                    raw.enableTablistFormatting != null ? raw.enableTablistFormatting : d.enableTablistFormatting,
+                    raw.tablistAutoDisableModIds != null ? raw.tablistAutoDisableModIds : d.tablistAutoDisableModIds,
+                    raw.tablistFormat != null ? raw.tablistFormat : d.tablistFormat,
+                    raw.tablistAfkTag != null ? raw.tablistAfkTag : d.tablistAfkTag
             );
         }
 
@@ -1041,7 +1169,11 @@ public final class EssentialsConfig {
                     commandCooldowns, chatRadius, groupChatFormats,
                     rtpEnabled, rtpAllowedWorlds, rtpBlockedBiomes, rtpMinRadius, rtpMaxRadius,
                     rtpMaxAttempts, rtpCooldownSeconds, rtpWarmupSeconds, rtpCost, rtpCenterByWorld,
-                    homesGuiDefault, warpsGuiDefault, staffGuiEnabled, splitBackPermissions
+                    homesGuiDefault, warpsGuiDefault, staffGuiEnabled, splitBackPermissions,
+                    strictLuckPermsMode, strictLuckPermsOpBypass, overrideVanillaTell, overrideVanillaSay,
+                    spawnWarmupSeconds, blockUnsafeSetHome, blockUnsafeHomeTeleport,
+                    staffChatTriggerPrefix, sayFormat, relaySayToDiscord,
+                    enableTablistFormatting, tablistAutoDisableModIds, tablistFormat, tablistAfkTag
             );
         }
 
@@ -1085,7 +1217,11 @@ public final class EssentialsConfig {
                     commandCooldowns, chatRadius, groupChatFormats,
                     rtpEnabled, rtpAllowedWorlds, rtpBlockedBiomes, rtpMinRadius, rtpMaxRadius,
                     rtpMaxAttempts, rtpCooldownSeconds, rtpWarmupSeconds, rtpCost, rtpCenterByWorld,
-                    homesGuiDefault, warpsGuiDefault, staffGuiEnabled, splitBackPermissions
+                    homesGuiDefault, warpsGuiDefault, staffGuiEnabled, splitBackPermissions,
+                    strictLuckPermsMode, strictLuckPermsOpBypass, overrideVanillaTell, overrideVanillaSay,
+                    spawnWarmupSeconds, blockUnsafeSetHome, blockUnsafeHomeTeleport,
+                    staffChatTriggerPrefix, sayFormat, relaySayToDiscord,
+                    enableTablistFormatting, tablistAutoDisableModIds, tablistFormat, tablistAfkTag
             );
         }
 
@@ -1133,7 +1269,11 @@ public final class EssentialsConfig {
                     commandCooldowns, chatRadius, groupChatFormats,
                     rtpEnabled, rtpAllowedWorlds, rtpBlockedBiomes, rtpMinRadius, rtpMaxRadius,
                     rtpMaxAttempts, rtpCooldownSeconds, rtpWarmupSeconds, rtpCost, copy,
-                    homesGuiDefault, warpsGuiDefault, staffGuiEnabled, splitBackPermissions
+                    homesGuiDefault, warpsGuiDefault, staffGuiEnabled, splitBackPermissions,
+                    strictLuckPermsMode, strictLuckPermsOpBypass, overrideVanillaTell, overrideVanillaSay,
+                    spawnWarmupSeconds, blockUnsafeSetHome, blockUnsafeHomeTeleport,
+                    staffChatTriggerPrefix, sayFormat, relaySayToDiscord,
+                    enableTablistFormatting, tablistAutoDisableModIds, tablistFormat, tablistAfkTag
             );
         }
 

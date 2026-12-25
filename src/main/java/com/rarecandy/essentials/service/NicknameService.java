@@ -21,10 +21,12 @@ public final class NicknameService {
     public enum ValidationStatus {
         OK,
         INVALID_LENGTH,
+        INVALID_CHARS,
         BLACKLISTED,
         IMPERSONATION
     }
 
+    private static final Pattern ALLOWED_VISIBLE_CHARS = Pattern.compile("^[A-Za-z0-9_ -]+$");
     private static final Pattern HEX_TAG_PATTERN = Pattern.compile("(?i)(&#[0-9a-f]{6}|<#[0-9a-f]{6}>|</#[0-9a-f]{6}>|<gradient:[^>]*>|</gradient>|<rainbow(:[^>]*)?>|</rainbow>)");
     private static final Pattern LEGACY_COLOR_PATTERN = Pattern.compile("(?i)[&\u00A7][0-9a-f]");
     private static final Pattern NAMED_COLOR_TAG_PATTERN = Pattern.compile("(?i)</?(black|dark_blue|dark_green|dark_aqua|dark_red|dark_purple|gold|gray|grey|dark_gray|dark_grey|blue|green|aqua|red|light_purple|yellow|white)>");
@@ -34,6 +36,17 @@ public final class NicknameService {
     private static final ConcurrentHashMap<UUID, String> NICKNAMES = new ConcurrentHashMap<>();
 
     private NicknameService() {
+    }
+
+    public static String stripSurroundingQuotes(String raw) {
+        if (raw == null) {
+            return "";
+        }
+        String trimmed = raw.trim();
+        if (trimmed.length() >= 2 && trimmed.startsWith("\"") && trimmed.endsWith("\"")) {
+            return trimmed.substring(1, trimmed.length() - 1).trim();
+        }
+        return trimmed;
     }
 
     public static String sanitizeFormatting(
@@ -46,7 +59,7 @@ public final class NicknameService {
         if (raw == null) {
             return "";
         }
-        String result = raw.trim();
+        String result = stripSurroundingQuotes(raw);
         if (!allowGlobal) {
             return ColorUtils.stripColors(result);
         }
@@ -64,6 +77,13 @@ public final class NicknameService {
         return result;
     }
 
+    public static String getFormattedDisplayName(String prefix, String nickname, String fallbackUsername) {
+        if (nickname == null || nickname.isBlank()) {
+            return fallbackUsername != null ? fallbackUsername : "Unknown";
+        }
+        return (prefix != null ? prefix : "") + nickname;
+    }
+
     public static ValidationStatus validateNickname(
             String formattedNick,
             int minLength,
@@ -73,9 +93,12 @@ public final class NicknameService {
             Set<String> otherRealNames,
             boolean allowImpersonation
     ) {
-        String plain = ColorUtils.stripColors(formattedNick).trim();
-        if (plain.length() < minLength || plain.length() > maxLength) {
+        String plain = ColorUtils.stripColors(stripSurroundingQuotes(formattedNick)).trim();
+        if (plain.isEmpty() || plain.length() < minLength || plain.length() > maxLength) {
             return ValidationStatus.INVALID_LENGTH;
+        }
+        if (!ALLOWED_VISIBLE_CHARS.matcher(plain).matches()) {
+            return ValidationStatus.INVALID_CHARS;
         }
         String lowerPlain = plain.toLowerCase(Locale.ROOT);
         if (blacklist != null) {
@@ -135,10 +158,7 @@ public final class NicknameService {
 
     public static String getFormattedDisplayName(UUID uuid, String fallbackUsername) {
         Optional<String> nick = getNickname(uuid);
-        if (nick.isEmpty()) {
-            return fallbackUsername != null ? fallbackUsername : "Unknown";
-        }
-        return EssentialsConfig.get().nicknamePrefix() + nick.get();
+        return getFormattedDisplayName(EssentialsConfig.get().nicknamePrefix(), nick.orElse(null), fallbackUsername);
     }
 
     public static Component buildDisplayComponent(UUID uuid, String fallbackUsername) {
@@ -162,7 +182,8 @@ public final class NicknameService {
     public static String sanitizeForPlayer(ServerPlayer actor, String rawNick) {
         EssentialsConfig.ConfigSnapshot config = EssentialsConfig.get();
         boolean allowColor = actor != null && EssentialsPermissions.hasBypass(actor, EssentialsPermissions.NICK_COLOR);
-        boolean allowRgb = actor != null && EssentialsPermissions.hasBypass(actor, EssentialsPermissions.NICK_RGB);
+        boolean allowRgb = actor != null && (EssentialsPermissions.hasBypass(actor, EssentialsPermissions.NICK_HEX)
+                || EssentialsPermissions.hasBypass(actor, EssentialsPermissions.NICK_RGB));
         boolean allowFormat = actor != null && EssentialsPermissions.hasBypass(actor, EssentialsPermissions.NICK_FORMAT);
         return sanitizeFormatting(rawNick, config.nicknameAllowFormatting(), allowColor, allowRgb, allowFormat);
     }

@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 
 public final class DiscordRestClient {
 
@@ -28,6 +29,7 @@ public final class DiscordRestClient {
     private static final Duration TIMEOUT = Duration.ofSeconds(5);
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Gson GSON = new Gson();
+    private static final Pattern WEBHOOK_PATH_PATTERN = Pattern.compile("(?i)(/webhooks/\\d+/)([^/\\s?]+)");
 
     private final HttpClient httpClient;
 
@@ -60,6 +62,39 @@ public final class DiscordRestClient {
             }
             sendBotRequestAsync("POST", "/channels/" + channelId.trim() + "/messages", cfg.botToken(), GSON.toJson(payload), 0);
         }
+    }
+
+    public void sendMessageReply(String channelId, String replyToMessageId, String content, boolean sanitizeMentions) {
+        DiscordConfig.DiscordSnapshot cfg = DiscordConfig.get();
+        if (!cfg.isConnectable() || isBlank(channelId) || isBlank(content)) {
+            return;
+        }
+        String sanitized = DiscordSanitizer.sanitizeMcToDiscord(content, sanitizeMentions);
+        List<String> chunks = DiscordSanitizer.chunkMessage(sanitized, DiscordSanitizer.MAX_DISCORD_MESSAGE_LENGTH);
+        for (int i = 0; i < chunks.size(); i++) {
+            JsonObject payload = new JsonObject();
+            payload.addProperty("content", chunks.get(i));
+            if (i == 0 && !isBlank(replyToMessageId)) {
+                JsonObject ref = new JsonObject();
+                ref.addProperty("message_id", replyToMessageId.trim());
+                ref.addProperty("fail_if_not_exists", false);
+                payload.add("message_reference", ref);
+            }
+            if (sanitizeMentions) {
+                JsonObject allowed = new JsonObject();
+                allowed.add("parse", new JsonArray());
+                payload.add("allowed_mentions", allowed);
+            }
+            sendBotRequestAsync("POST", "/channels/" + channelId.trim() + "/messages", cfg.botToken(), GSON.toJson(payload), 0);
+        }
+    }
+
+    public void deleteMessage(String channelId, String messageId) {
+        DiscordConfig.DiscordSnapshot cfg = DiscordConfig.get();
+        if (!cfg.isConnectable() || isBlank(channelId) || isBlank(messageId)) {
+            return;
+        }
+        sendBotRequestAsync("DELETE", "/channels/" + channelId.trim() + "/messages/" + messageId.trim(), cfg.botToken(), "", 0);
     }
 
     public void sendChannelEmbed(String channelId, String title, String description, int colorRgb) {
@@ -146,6 +181,39 @@ public final class DiscordRestClient {
         String safeTopic = topic != null ? DiscordSanitizer.truncate(topic.trim(), 1024) : "";
         payload.addProperty("topic", safeTopic);
         sendBotRequestAsync("PATCH", "/channels/" + channelId.trim(), cfg.botToken(), GSON.toJson(payload), 0);
+    }
+
+    public boolean updateChannelTopicSync(String channelId, String topic, long timeoutMillis) {
+        DiscordConfig.DiscordSnapshot cfg = DiscordConfig.get();
+        if (!cfg.isConnectable() || isBlank(channelId)) {
+            return false;
+        }
+        long boundedMs = Math.max(250L, Math.min(3000L, timeoutMillis));
+        JsonObject payload = new JsonObject();
+        String safeTopic = topic != null ? DiscordSanitizer.truncate(topic.trim(), 1024) : "";
+        payload.addProperty("topic", safeTopic);
+        String fullUrl = API_BASE + "/channels/" + channelId.trim();
+        try {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(fullUrl))
+                    .timeout(Duration.ofMillis(boundedMs))
+                    .header("User-Agent", "RareCandyEssentials/1.2.0-rc.4")
+                    .header("Authorization", "Bot " + cfg.botToken().trim())
+                    .header("Content-Type", "application/json")
+                    .method("PATCH", HttpRequest.BodyPublishers.ofString(GSON.toJson(payload)))
+                    .build();
+            HttpResponse<String> resp = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            if (resp.statusCode() >= 200 && resp.statusCode() < 300) {
+                return true;
+            }
+            LOGGER.warn("[RareCandyEssentials] Shutdown topic update returned {}",
+                    parseDiscordError(resp.statusCode(), resp.body()));
+            return false;
+        } catch (Exception ex) {
+            LOGGER.warn("[RareCandyEssentials] Shutdown topic update timed out or failed ({}ms): {}",
+                    boundedMs, ex.getMessage());
+            return false;
+        }
     }
 
     public void banGuildMember(String guildId, String discordUserId, String reason) {
@@ -238,7 +306,8 @@ public final class DiscordRestClient {
         HttpResponse<String> resp = executeSync("GET", API_BASE + "/channels/" + channelId.trim(), cfg.botToken(), null);
         int status = resp != null ? resp.statusCode() : 0;
         boolean ok = status >= 200 && status < 300;
-        out.add(new RestCheckResult(ok, label, status, ok ? "Accessible" : ("HTTP " + status)));
+        String detail = ok ? "Accessible" : parseDiscordError(status, resp != null ? resp.body() : "");
+        out.add(new RestCheckResult(ok, label, status, detail));
     }
 
     private void checkWebhook(String label, String url, List<RestCheckResult> out) {
@@ -252,7 +321,8 @@ public final class DiscordRestClient {
         HttpResponse<String> resp = executeSync("GET", url.trim(), null, null);
         int status = resp != null ? resp.statusCode() : 0;
         boolean ok = status >= 200 && status < 300;
-        out.add(new RestCheckResult(ok, label, status, ok ? "Valid webhook" : ("HTTP " + status)));
+        String detail = ok ? "Valid webhook" : parseDiscordError(status, resp != null ? resp.body() : "");
+        out.add(new RestCheckResult(ok, label, status, detail));
     }
 
     private void sendBotRequestAsync(String method, String path, String botToken, String jsonBody, int attempt) {
@@ -269,7 +339,9 @@ public final class DiscordRestClient {
                 return;
             }
             if (status < 200 || status >= 300) {
-                LOGGER.warn("[RareCandyEssentials] Discord REST {} {} returned HTTP {}.", method, path, status);
+                String safePath = redactWebhookPath(path);
+                LOGGER.warn("[RareCandyEssentials] Discord REST {} {} failed: {}",
+                        method, safePath, parseDiscordError(status, resp.body()));
             }
         });
     }
@@ -288,9 +360,55 @@ public final class DiscordRestClient {
                 return;
             }
             if (status < 200 || status >= 300) {
-                LOGGER.warn("[RareCandyEssentials] Discord webhook POST returned HTTP {}.", status);
+                LOGGER.warn("[RareCandyEssentials] Discord webhook POST {} failed: {}",
+                        redactWebhookPath(webhookUrl), parseDiscordError(status, resp.body()));
             }
         });
+    }
+
+    public static String parseDiscordError(int httpStatus, String responseBody) {
+        int code = 0;
+        String message = "";
+        if (responseBody != null && !responseBody.isBlank()) {
+            try {
+                JsonObject obj = JsonParser.parseString(responseBody).getAsJsonObject();
+                if (obj.has("code") && obj.get("code").isJsonPrimitive() && obj.get("code").getAsJsonPrimitive().isNumber()) {
+                    code = obj.get("code").getAsInt();
+                }
+                if (obj.has("message") && !obj.get("message").isJsonNull()) {
+                    message = obj.get("message").getAsString();
+                }
+            } catch (Exception ex) {
+                LOGGER.debug("[RareCandyEssentials] Non-JSON Discord error response (HTTP {}): {}", httpStatus, ex.getMessage());
+                message = "";
+            }
+        }
+        String hint = switch (code) {
+            case 50001 -> "Missing Access (verify bot is in that server and channel_id is correct)";
+            case 50013 -> "Missing Permissions (grant View Channel, Send Messages, Embed Links, or raise bot role above target roles)";
+            case 10003 -> "Unknown Channel (channel_id does not exist or belongs to another server)";
+            case 10011 -> "Unknown Role (role_id does not exist in this server)";
+            default -> "";
+        };
+        StringBuilder sb = new StringBuilder();
+        sb.append("HTTP ").append(httpStatus);
+        if (code != 0) {
+            sb.append(" (code ").append(code).append(")");
+        }
+        if (!message.isBlank()) {
+            sb.append(": ").append(DiscordSanitizer.truncate(message.trim(), 200));
+        }
+        if (!hint.isEmpty()) {
+            sb.append(" - ").append(hint);
+        }
+        return redactWebhookPath(sb.toString());
+    }
+
+    public static String redactWebhookPath(String value) {
+        if (value == null || value.isEmpty()) {
+            return "";
+        }
+        return WEBHOOK_PATH_PATTERN.matcher(value).replaceAll("$1[REDACTED]");
     }
 
     private HttpResponse<String> executeSync(String method, String fullUrl, String botToken, String jsonBody) {
@@ -298,7 +416,7 @@ public final class DiscordRestClient {
             HttpRequest.Builder builder = HttpRequest.newBuilder()
                     .uri(URI.create(fullUrl))
                     .timeout(TIMEOUT)
-                    .header("User-Agent", "RareCandyEssentials/1.2.0-rc.1");
+                    .header("User-Agent", "RareCandyEssentials/1.2.0-rc.3");
             if (botToken != null && !botToken.isBlank()) {
                 builder.header("Authorization", "Bot " + botToken.trim());
             }

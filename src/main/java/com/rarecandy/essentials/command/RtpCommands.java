@@ -105,8 +105,8 @@ public final class RtpCommands {
         int maxR = maxRadiusArg != null ? Math.max(minR + 16, maxRadiusArg) : config.rtpMaxRadius();
         EssentialsConfig.RtpCenter center = new EssentialsConfig.RtpCenter(player.getX(), player.getZ(), minR, maxR);
         EssentialsConfig.ConfigSnapshot updated = config.withRtpCenter(worldId, center);
-        if (!EssentialsConfig.save(FMLPaths.CONFIGDIR.get(), updated)) {
-            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, "&cFailed to save config.json."));
+        if (!EssentialsConfig.saveRtpCenters(FMLPaths.CONFIGDIR.get(), updated)) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, "&cFailed to save config/gameplay.toml."));
             return 0;
         }
         CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale,

@@ -2,6 +2,7 @@ package com.rarecandy.essentials.command;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.rarecandy.essentials.config.EssentialsConfig;
+import com.rarecandy.essentials.customcmd.CustomCommandService;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
 import net.minecraft.commands.CommandSourceStack;
 
@@ -16,7 +17,7 @@ public final class CommandRegistrar {
     private static final List<HelpEntry> HELP_ENTRIES = List.of(
             new HelpEntry("core", EssentialsPermissions.ADMIN, "/ess info", "Show version, database, module, and integration diagnostics."),
             new HelpEntry("core", EssentialsPermissions.CMD_RELOAD, "/ess reload", "Reload config, locale, text files, spawns, and warps."),
-            new HelpEntry("core", EssentialsPermissions.CMD_MODULE, "/ess module <list|enable|disable>", "Inspect or toggle modules in config.json."),
+            new HelpEntry("core", EssentialsPermissions.CMD_MODULE, "/ess module <list|enable|disable>", "Inspect or toggle modules in config/core.toml."),
             new HelpEntry("core", EssentialsPermissions.CMD_DEBUG, "/ess debug <on|off>", "Toggle verbose debug logging."),
             new HelpEntry("core", EssentialsPermissions.ADMIN, "/ess import ftb <dryrun|apply> [overwrite] [path]", "Import homes, warps, and nicks from FTB Essentials."),
             new HelpEntry("spawn", EssentialsPermissions.CMD_SPAWN, "/spawn [player] [group]", "Teleport to default or group spawn."),
@@ -90,8 +91,12 @@ public final class CommandRegistrar {
             new HelpEntry("moderation", EssentialsPermissions.CMD_ENDERCHEST, "/enderchest (/ec) [player]", "Open an EnderChest."),
             new HelpEntry("moderation", EssentialsPermissions.CMD_CLEAR, "/clearinventory (/ci) [player] [item]", "Clear inventory items."),
             new HelpEntry("moderation", EssentialsPermissions.CMD_SUDO, "/sudo <player> <cmd|c:msg>", "Run a command or chat as a player."),
-            new HelpEntry("kits", EssentialsPermissions.CMD_KIT, "/kit [name|preview <name>] [player]", "Claim or preview a kit."),
-            new HelpEntry("kits", EssentialsPermissions.CMD_KITS, "/kits [list]", "Browse available kits."),
+            new HelpEntry("core", EssentialsPermissions.ADMIN, "/ess customcommands (/ess cc)", "List loaded custom_commands.toml wrappers."),
+            new HelpEntry("kits", EssentialsPermissions.CMD_KIT, "/kit [name|preview <name>]", "Browse categories, claim, or preview a kit."),
+            new HelpEntry("kits", EssentialsPermissions.CMD_KITS, "/kits [category|list]", "Open kit categories or list available kits."),
+            new HelpEntry("kits", EssentialsPermissions.KIT_ADMIN, "/kit edit <id>", "Open the visual kit editor GUI."),
+            new HelpEntry("kits", EssentialsPermissions.KIT_ADMIN, "/kit give <player> <id>", "Grant a kit bypassing cooldown and cost."),
+            new HelpEntry("kits", EssentialsPermissions.KIT_ADMIN, "/kit reset <player> <id|all>", "Clear kit claim cooldowns for a player."),
             new HelpEntry("kits", EssentialsPermissions.CMD_CREATEKIT, "/createkit <name> <cooldown> [oneTime]", "Create a kit from your inventory."),
             new HelpEntry("kits", EssentialsPermissions.CMD_DELKIT, "/delkit <name>", "Delete a kit."),
             new HelpEntry("utility", EssentialsPermissions.CMD_HEAL, "/heal [player]", "Restore health, hunger, and clear fire."),
@@ -154,7 +159,7 @@ public final class CommandRegistrar {
             new HelpEntry("world", EssentialsPermissions.CMD_WORLDS, "/worlds", "List loaded dimensions."),
             new HelpEntry("world", EssentialsPermissions.CMD_WORLD, "/world <dimension> [player]", "Teleport to a dimension."),
             new HelpEntry("economy", EssentialsPermissions.CMD_BALANCE, "/balance (/bal|/money) [player] [currency]", "Check your or another player's balance."),
-            new HelpEntry("economy", EssentialsPermissions.CMD_BALANCETOP, "/balancetop (/baltop) [page] [currency]", "View richest players leaderboard."),
+            new HelpEntry("economy", EssentialsPermissions.CMD_BALANCETOP, "/balancetop (/baltop) [page|refresh] [currency]", "View or refresh richest players leaderboard."),
             new HelpEntry("economy", EssentialsPermissions.CMD_PAY, "/pay <player> <amount> [currency]", "Send money to another player."),
             new HelpEntry("economy", EssentialsPermissions.CMD_PAYTOGGLE, "/paytoggle", "Toggle incoming payments."),
             new HelpEntry("economy", EssentialsPermissions.CMD_PAYCONFIRMTOGGLE, "/payconfirmtoggle", "Toggle large payment confirmation."),
@@ -162,9 +167,11 @@ public final class CommandRegistrar {
             new HelpEntry("economy", EssentialsPermissions.CMD_SETWORTH, "/setworth <hand|item> <price|remove>", "Configure item worth price."),
             new HelpEntry("economy", EssentialsPermissions.CMD_SELL, "/sell <hand|all|blocks|item> [amount]", "Sell plain items for money."),
             new HelpEntry("economy", EssentialsPermissions.CMD_SELLGUI, "/sellgui", "Open sell chest menu."),
-            new HelpEntry("chat", EssentialsPermissions.CMD_STAFFCHAT, "/staffchat (/sc) [message]", "Toggle or send staff chat."),
+            new HelpEntry("chat", EssentialsPermissions.CMD_STAFFCHAT, "/staffchat (/sc) [message]", "Toggle or send staff chat (or prefix with #)."),
+            new HelpEntry("chat", EssentialsPermissions.CMD_TELL, "/etell (/tell) <player> <message>", "Send a private message."),
+            new HelpEntry("chat", EssentialsPermissions.CMD_SAY, "/esay (/say) <message>", "Broadcast a formatted server announcement."),
             new HelpEntry("core", EssentialsPermissions.CMD_PLAYTIME, "/playtime [player]", "Show total playtime."),
-            new HelpEntry("teleport", EssentialsPermissions.CMD_TPOFFLINE, "/tpoffline <player>", "Teleport to an offline player's logout location."),
+            new HelpEntry("teleport", EssentialsPermissions.CMD_TPOFF, "/tpoff (/tpoffline) <player>", "Teleport to an offline player's logout location."),
             new HelpEntry("teleport", EssentialsPermissions.CMD_TPAALL, "/tpaall", "Request all online players to teleport to you."),
             new HelpEntry("core", EssentialsPermissions.CMD_EDITSIGN, "/editsign <1-4> <text>", "Edit a line on the sign you are looking at."),
             new HelpEntry("utility", EssentialsPermissions.CMD_NIGHTVISION, "/nv (/nightvision) [player]", "Toggle infinite night vision."),
@@ -244,6 +251,7 @@ public final class CommandRegistrar {
             DiscordCommands.register(dispatcher);
         }
         CutoverAndParityCommands.register(dispatcher);
+        CustomCommandService.registerCommands(dispatcher);
     }
 
     public static List<HelpEntry> buildVisibleHelpEntries(CommandSourceStack source) {

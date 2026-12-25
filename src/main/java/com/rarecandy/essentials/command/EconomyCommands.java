@@ -1,22 +1,22 @@
 package com.rarecandy.essentials.command;
 
-import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.logging.LogUtils;
 import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.service.EconomyService;
 import com.rarecandy.essentials.service.IgnoreService;
-import com.rarecandy.essentials.storage.EssentialsDatabase;
+import com.rarecandy.essentials.util.PlayerLookupService;
 import com.rarecandy.rarecandyapi.command.CommandHelper;
 import com.rarecandy.rarecandyapi.scheduler.Scheduler;
 import com.rarecandy.rarecandyapi.util.TimeUtil;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import org.slf4j.Logger;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -25,6 +25,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 public final class EconomyCommands {
+
+    private static final Logger LOGGER = LogUtils.getLogger();
 
     private EconomyCommands() {
     }
@@ -47,13 +49,17 @@ public final class EconomyCommands {
         for (String alias : List.of("balancetop", "baltop")) {
             dispatcher.register(Commands.literal(alias)
                     .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_BALANCETOP))
-                    .executes(ctx -> executeBaltop(ctx.getSource(), 1, null))
+                    .executes(ctx -> executeBaltop(ctx.getSource(), 1, null, false))
+                    .then(Commands.literal("refresh")
+                            .requires(EssentialsPermissions.require(EssentialsPermissions.ADMIN))
+                            .executes(ctx -> executeBaltop(ctx.getSource(), 1, null, true)))
                     .then(Commands.argument("page", IntegerArgumentType.integer(1, 500))
-                            .executes(ctx -> executeBaltop(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "page"), null))
+                            .executes(ctx -> executeBaltop(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "page"), null, false))
                             .then(Commands.argument("currency", StringArgumentType.word())
                                     .executes(ctx -> executeBaltop(ctx.getSource(),
                                             IntegerArgumentType.getInteger(ctx, "page"),
-                                            StringArgumentType.getString(ctx, "currency"))))));
+                                            StringArgumentType.getString(ctx, "currency"),
+                                            false)))));
         }
 
         dispatcher.register(Commands.literal("pay")
@@ -112,25 +118,36 @@ public final class EconomyCommands {
                     LocaleConfig.render(locale.balanceSelf(), Map.of("balance", EconomyService.format(currency, bal)))));
             return 1;
         }
-        Optional<UUID> uuidOpt = resolveTargetUuid(source.getServer(), targetName);
-        if (uuidOpt.isEmpty()) {
-            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
-                    LocaleConfig.render(locale.unknownPlayer(), Map.of("player", targetName))));
+        PlayerLookupService.LookupResult lookup = PlayerLookupService.resolve(source.getServer(), targetName);
+        if (lookup.isAmbiguous()) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, LocaleConfig.render(
+                    locale.player_lookup_ambiguous(),
+                    Map.of("input", targetName, "matches", PlayerLookupService.formatMatches(lookup.ambiguousMatches())))));
             return 0;
         }
-        BigDecimal bal = EconomyService.getBalance(uuidOpt.get(), currency);
+        if (!lookup.isFound()) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
+                    LocaleConfig.render(locale.player_never_joined(), Map.of("player", targetName))));
+            return 0;
+        }
+        BigDecimal bal = EconomyService.getBalance(lookup.uuid(), currency);
         CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale, LocaleConfig.render(locale.balanceOther(), Map.of(
-                "player", targetName,
+                "player", lookup.name(),
                 "balance", EconomyService.format(currency, bal)
         ))));
         return 1;
     }
 
-    private static int executeBaltop(CommandSourceStack source, int requestedPage, String currency) {
+    private static int executeBaltop(CommandSourceStack source, int requestedPage, String currency, boolean forceRefresh) {
         LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
         int perPage = EssentialsConfig.get().baltopEntriesPerPage();
         UUID viewerUuid = source.getPlayer() != null ? source.getPlayer().getUUID() : null;
-        EconomyService.getOrRefreshBaltopAsync(source.getServer(), currency).thenAccept(snap -> Scheduler.sync(() -> {
+        EconomyService.getOrRefreshBaltopAsync(source.getServer(), currency, forceRefresh).whenComplete((snap, error) -> Scheduler.sync(() -> {
+            if (error != null || snap == null) {
+                LOGGER.error("[RareCandyEssentials] /baltop failed: {}", error != null ? error.getMessage() : "null snapshot");
+                CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, "&cFailed to compute balance leaderboard."));
+                return;
+            }
             if (snap.entries().isEmpty()) {
                 CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale, locale.baltopEmpty()));
                 return;
@@ -190,28 +207,38 @@ public final class EconomyCommands {
             ))));
             return 0;
         }
-        Optional<UUID> targetUuidOpt = config.allowOfflinePay()
-                ? resolveTargetUuid(source.getServer(), targetName)
-                : Optional.ofNullable(source.getServer().getPlayerList().getPlayerByName(targetName)).map(ServerPlayer::getUUID);
-        if (targetUuidOpt.isEmpty()) {
-            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
-                    LocaleConfig.render(locale.unknownPlayer(), Map.of("player", targetName))));
+        PlayerLookupService.LookupResult lookup = PlayerLookupService.resolve(source.getServer(), targetName);
+        if (lookup.isAmbiguous()) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, LocaleConfig.render(
+                    locale.player_lookup_ambiguous(),
+                    Map.of("input", targetName, "matches", PlayerLookupService.formatMatches(lookup.ambiguousMatches())))));
             return 0;
         }
-        UUID targetUuid = targetUuidOpt.get();
+        if (lookup.isNeverJoined()) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
+                    LocaleConfig.render(locale.player_never_joined(), Map.of("player", targetName))));
+            return 0;
+        }
+        if (!config.allowOfflinePay() && !lookup.isOnline()) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
+                    LocaleConfig.render(locale.unknownPlayer(), Map.of("player", lookup.name()))));
+            return 0;
+        }
+        UUID targetUuid = lookup.uuid();
+        String resolvedTargetName = lookup.name();
         if (sender.getUUID().equals(targetUuid)) {
             CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, locale.paySelf()));
             return 0;
         }
         if (IgnoreService.isIgnoring(targetUuid, sender.getUUID())) {
             CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
-                    LocaleConfig.render(locale.ignoreBlocked(), Map.of("player", targetName))));
+                    LocaleConfig.render(locale.ignoreBlocked(), Map.of("player", resolvedTargetName))));
             return 0;
         }
         EconomyService.EconomyPrefs targetPrefs = EconomyService.getPrefs(targetUuid);
         if (!targetPrefs.payToggle() && !EssentialsPermissions.hasBypass(sender, EssentialsPermissions.PAYTOGGLE_BYPASS)) {
             CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
-                    LocaleConfig.render(locale.payTargetToggled(), Map.of("player", targetName))));
+                    LocaleConfig.render(locale.payTargetToggled(), Map.of("player", resolvedTargetName))));
             return 0;
         }
         EconomyService.EconomyPrefs senderPrefs = EconomyService.getPrefs(sender.getUUID());
@@ -220,7 +247,7 @@ public final class EconomyCommands {
         if (EconomyService.needsPayConfirmation(senderPrefs.payConfirm(), amount, threshold)
                 && !EconomyService.checkOrStageConfirmation(sender.getUUID(), targetUuid, resolvedCurrency, amount, System.currentTimeMillis())) {
             CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale, LocaleConfig.render(locale.payConfirmRequired(), Map.of(
-                    "player", targetName,
+                    "player", resolvedTargetName,
                     "amount", amount.stripTrailingZeros().toPlainString()
             ))));
             return 1;
@@ -244,7 +271,7 @@ public final class EconomyCommands {
         String formatted = EconomyService.format(resolvedCurrency, amount);
         CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale, LocaleConfig.render(locale.paySent(), Map.of(
                 "amount", formatted,
-                "player", targetName
+                "player", resolvedTargetName
         ))));
         ServerPlayer targetOnline = source.getServer().getPlayerList().getPlayer(targetUuid);
         if (targetOnline != null) {
@@ -255,22 +282,5 @@ public final class EconomyCommands {
                     ))));
         }
         return 1;
-    }
-
-    private static Optional<UUID> resolveTargetUuid(MinecraftServer server, String name) {
-        if (server == null || name == null || name.isBlank()) {
-            return Optional.empty();
-        }
-        ServerPlayer online = server.getPlayerList().getPlayerByName(name);
-        if (online != null) {
-            return Optional.of(online.getUUID());
-        }
-        if (server.getProfileCache() != null) {
-            Optional<GameProfile> cached = server.getProfileCache().get(name);
-            if (cached.isPresent()) {
-                return Optional.of(cached.get().getId());
-            }
-        }
-        return EssentialsDatabase.findUserUuidByNameSync(name);
     }
 }

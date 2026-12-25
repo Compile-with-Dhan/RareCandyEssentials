@@ -1,6 +1,11 @@
 package com.rarecandy.essentials.service;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.mojang.authlib.GameProfile;
+import com.mojang.logging.LogUtils;
 import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.discord.DiscordBridgeService;
@@ -13,10 +18,19 @@ import com.rarecandy.rarecandyapi.util.TimeUtil;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.IpBanListEntry;
+import net.minecraft.server.players.UserBanList;
 import net.minecraft.server.players.UserBanListEntry;
+import org.slf4j.Logger;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Date;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -25,6 +39,11 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class PunishmentService {
+
+    private static final Logger LOGGER = LogUtils.getLogger();
+
+    public record UnbanTarget(UUID uuid, String name) {
+    }
 
     public record ActiveMute(UUID uuid, long expiresAtMs, String reason) {
         public boolean isExpired(long nowMs) {
@@ -175,14 +194,159 @@ public final class PunishmentService {
         DiscordBridgeService.syncBanToDiscord(profile.getId(), safeReason);
     }
 
-    public static void unbanPlayer(MinecraftServer server, GameProfile profile, String actorName) {
-        long now = System.currentTimeMillis();
-        EssentialsDatabase.revokeActivePunishmentsByUuidSync(profile.getId(), actorName, now, "BAN", "TEMPBAN");
-        if (server != null) {
-            server.getPlayerList().getBans().remove(profile);
+    public static Optional<UnbanTarget> resolveUnbanTarget(
+            String rawQuery,
+            Collection<UnbanTarget> dbActiveBans,
+            Collection<UnbanTarget> vanillaBans,
+            Collection<UnbanTarget> knownUsers
+    ) {
+        if (rawQuery == null || rawQuery.isBlank()) {
+            return Optional.empty();
         }
-        sendWebhookAudit("UNBAN", profile.getName(), actorName, "Unbanned", 0L, now, 0x55FF55);
-        DiscordBridgeService.syncUnbanToDiscord(profile.getId());
+        String query = rawQuery.trim();
+        UUID parsedUuid = null;
+        try {
+            parsedUuid = UUID.fromString(query);
+        } catch (IllegalArgumentException ex) {
+            parsedUuid = null;
+        }
+        Optional<UnbanTarget> match = findMatchingUnbanTarget(query, parsedUuid, dbActiveBans);
+        if (match.isPresent()) {
+            return match;
+        }
+        match = findMatchingUnbanTarget(query, parsedUuid, vanillaBans);
+        if (match.isPresent()) {
+            return match;
+        }
+        return findMatchingUnbanTarget(query, parsedUuid, knownUsers);
+    }
+
+    private static Optional<UnbanTarget> findMatchingUnbanTarget(
+            String query,
+            UUID parsedUuid,
+            Collection<UnbanTarget> candidates
+    ) {
+        if (candidates == null || candidates.isEmpty()) {
+            return Optional.empty();
+        }
+        for (UnbanTarget candidate : candidates) {
+            if (candidate == null) {
+                continue;
+            }
+            if (parsedUuid != null && parsedUuid.equals(candidate.uuid())) {
+                return Optional.of(candidate);
+            }
+            if (candidate.name() != null && candidate.name().equalsIgnoreCase(query)) {
+                return Optional.of(candidate);
+            }
+        }
+        return Optional.empty();
+    }
+
+    public static void unbanPlayer(MinecraftServer server, GameProfile profile, String actorName) {
+        if (profile == null) {
+            return;
+        }
+        unbanPlayer(server, profile.getName(), profile.getId(), actorName);
+    }
+
+    public static boolean unbanPlayer(MinecraftServer server, String targetName, UUID targetUuid, String actorName) {
+        long now = System.currentTimeMillis();
+        String cleanName = targetName != null ? targetName.trim() : "";
+        int revoked = 0;
+        Map<UUID, String> discordUnbans = new LinkedHashMap<>();
+
+        if (targetUuid != null) {
+            revoked += EssentialsDatabase.revokeActivePunishmentsByUuidSync(targetUuid, actorName, now, "BAN", "TEMPBAN");
+            discordUnbans.put(targetUuid, cleanName);
+        }
+        if (!cleanName.isEmpty()) {
+            for (EssentialsDatabase.PunishmentRecord rec : EssentialsDatabase.findActiveBansByNameSync(cleanName)) {
+                if (rec.targetUuid() != null) {
+                    discordUnbans.putIfAbsent(rec.targetUuid(), rec.targetName());
+                }
+            }
+            revoked += EssentialsDatabase.revokeActiveBansByNameSync(cleanName, actorName, now);
+        }
+
+        boolean removedVanilla = false;
+        if (server != null) {
+            UserBanList banList = server.getPlayerList().getBans();
+            List<GameProfile> toRemove = new ArrayList<>();
+            for (UnbanTarget entry : readVanillaBanTargets(banList)) {
+                boolean uuidMatch = targetUuid != null && targetUuid.equals(entry.uuid());
+                boolean nameMatch = !cleanName.isEmpty() && entry.name() != null && entry.name().equalsIgnoreCase(cleanName);
+                if (uuidMatch || nameMatch) {
+                    if (entry.uuid() != null) {
+                        toRemove.add(new GameProfile(entry.uuid(), entry.name() != null ? entry.name() : cleanName));
+                        discordUnbans.putIfAbsent(entry.uuid(), entry.name());
+                    }
+                }
+            }
+            for (GameProfile profile : toRemove) {
+                banList.remove(profile);
+                removedVanilla = true;
+            }
+            if (removedVanilla) {
+                try {
+                    banList.save();
+                } catch (IOException ex) {
+                    LOGGER.error("[RareCandyEssentials] Failed saving vanilla ban list after unbanning '{}': {}",
+                            cleanName, ex.getMessage());
+                }
+            }
+        }
+
+        String displayTarget = !cleanName.isEmpty() ? cleanName : (targetUuid != null ? targetUuid.toString() : "unknown");
+        sendWebhookAudit("UNBAN", displayTarget, actorName, "Unbanned", 0L, now, 0x55FF55);
+        for (UUID uuid : discordUnbans.keySet()) {
+            DiscordBridgeService.syncUnbanToDiscord(uuid);
+        }
+        return revoked > 0 || removedVanilla;
+    }
+
+    public static List<UnbanTarget> readVanillaBanTargets(UserBanList banList) {
+        List<UnbanTarget> targets = new ArrayList<>();
+        if (banList == null) {
+            return targets;
+        }
+        File file = banList.getFile();
+        if (file == null || !file.isFile()) {
+            return targets;
+        }
+        try {
+            String raw = Files.readString(file.toPath(), StandardCharsets.UTF_8);
+            if (raw.isBlank()) {
+                return targets;
+            }
+            JsonElement parsed = JsonParser.parseString(raw);
+            if (!parsed.isJsonArray()) {
+                return targets;
+            }
+            JsonArray arr = parsed.getAsJsonArray();
+            for (JsonElement elem : arr) {
+                if (!elem.isJsonObject()) {
+                    continue;
+                }
+                JsonObject obj = elem.getAsJsonObject();
+                String uuidStr = obj.has("uuid") && !obj.get("uuid").isJsonNull() ? obj.get("uuid").getAsString() : "";
+                String name = obj.has("name") && !obj.get("name").isJsonNull() ? obj.get("name").getAsString() : "";
+                UUID uuid = null;
+                if (!uuidStr.isBlank()) {
+                    try {
+                        uuid = UUID.fromString(uuidStr.trim());
+                    } catch (IllegalArgumentException ex) {
+                        LOGGER.warn("[RareCandyEssentials] Skipping malformed UUID '{}' in banned-players.json.", uuidStr);
+                    }
+                }
+                if (uuid != null || !name.isBlank()) {
+                    targets.add(new UnbanTarget(uuid, name));
+                }
+            }
+        } catch (Exception ex) {
+            LOGGER.warn("[RareCandyEssentials] Failed reading vanilla ban list '{}': {}", file, ex.getMessage());
+        }
+        return targets;
     }
 
     public static void banIp(

@@ -7,6 +7,7 @@ import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.service.AfkService;
 import com.rarecandy.essentials.service.DiagnosticsAndWorldService;
+import com.rarecandy.essentials.service.IgnoreService;
 import com.rarecandy.essentials.service.KitService;
 import com.rarecandy.essentials.service.NicknameService;
 import com.rarecandy.essentials.service.VanishService;
@@ -19,6 +20,7 @@ import com.rarecandy.rarecandyapi.text.MessageUtil;
 import com.rarecandy.rarecandyapi.util.ColorUtils;
 import com.rarecandy.rarecandyapi.util.DiscordWebhookHelper;
 import com.rarecandy.rarecandyapi.util.TimeUtil;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -76,7 +78,10 @@ public final class DiscordBridgeService {
 
     private static volatile ScheduledFuture<?> presenceTask;
     private static volatile ScheduledFuture<?> topicTask;
+    private static volatile ScheduledFuture<?> initialTopicTask;
     private static volatile String lastTopicText = "";
+    private static volatile int cachedTotalJoinedUsers = 0;
+    private static volatile long lastUserCountRefreshMs = 0L;
     private static volatile boolean active = false;
     private static volatile boolean consoleAttached = false;
 
@@ -108,6 +113,7 @@ public final class DiscordBridgeService {
         }
         DiscordConfig.DiscordSnapshot cfg = DiscordConfig.get();
         active = true;
+        refreshTotalJoinedUsersAsync();
         GATEWAY_CLIENT.start(cfg.botToken());
         if (cfg.consoleRelayEnabled() && !cfg.consoleChannelId().isBlank()) {
             CONSOLE_APPENDER.attach(cfg.consoleBatchIntervalMillis());
@@ -148,11 +154,18 @@ public final class DiscordBridgeService {
     private static void stopInternal(boolean sendStopEmbed) {
         if (sendStopEmbed && active && isBridgeEnabled()) {
             DiscordConfig.DiscordSnapshot cfg = DiscordConfig.get();
+            if (shouldSendOfflineTopic(cfg)) {
+                sendOfflineTopicBounded(cfg);
+            }
             if (cfg.relayServerStartStop() && !cfg.chatChannelId().isBlank()) {
                 REST_CLIENT.sendChannelEmbed(cfg.chatChannelId(), "Server Stopping", "The server is shutting down.", 0xFF5555);
             }
         }
         active = false;
+        if (initialTopicTask != null) {
+            initialTopicTask.cancel(false);
+            initialTopicTask = null;
+        }
         if (presenceTask != null) {
             presenceTask.cancel(false);
             presenceTask = null;
@@ -248,19 +261,31 @@ public final class DiscordBridgeService {
             return;
         }
         String username = player.getGameProfile().getName();
+        String displayName = NicknameService.getFormattedDisplayName(player.getUUID(), username);
+        String prefix = PermissionHelper.getPrefix(player);
+        String suffix = PermissionHelper.getSuffix(player);
+        String group = PermissionHelper.getPrimaryGroup(player).orElse("");
         if (DiscordWebhookHelper.isValidHttpsUrl(cfg.chatWebhookUrl())) {
             String avatar = cfg.avatarUrlTemplate()
                     .replace("{uuid}", player.getUUID().toString())
                     .replace("{player}", username);
-            REST_CLIENT.sendWebhookMessage(cfg.chatWebhookUrl(), username, avatar, sanitized, cfg.sanitizeEveryoneHereMentions());
+            String webhookName = DiscordTextFormatter.formatWebhookUsername(
+                    cfg.mcToDiscordWebhookNameFormat(), prefix, suffix, group, username, displayName);
+            REST_CLIENT.sendWebhookMessage(cfg.chatWebhookUrl(), webhookName, avatar, sanitized, cfg.sanitizeEveryoneHereMentions());
             return;
         }
         if (!cfg.chatChannelId().isBlank()) {
-            REST_CLIENT.sendChannelMessage(cfg.chatChannelId(), "**" + username + "**: " + sanitized, cfg.sanitizeEveryoneHereMentions());
+            String formatted = DiscordTextFormatter.formatOutboundText(
+                    cfg.mcToDiscordBotFormat(), prefix, suffix, group, username, displayName, sanitized);
+            REST_CLIENT.sendChannelMessage(cfg.chatChannelId(), formatted, cfg.sanitizeEveryoneHereMentions());
         }
     }
 
     public static void relayStaffChat(String senderName, String message) {
+        relayStaffChat(null, senderName, message);
+    }
+
+    public static void relayStaffChat(ServerPlayer sender, String senderName, String message) {
         if (!active || !isBridgeEnabled() || message == null || message.isBlank()) {
             return;
         }
@@ -268,9 +293,29 @@ public final class DiscordBridgeService {
         if (!cfg.relayStaffChat() || cfg.staffChatChannelId().isBlank()) {
             return;
         }
-        String safeSender = DiscordSanitizer.sanitizeMcToDiscord(senderName != null ? senderName : "Console", true);
+        String realName = sender != null ? sender.getGameProfile().getName() : (senderName != null ? senderName : "Console");
+        String displayName = sender != null ? NicknameService.getFormattedDisplayName(sender.getUUID(), realName) : realName;
+        String prefix = sender != null ? PermissionHelper.getPrefix(sender) : "";
+        String suffix = sender != null ? PermissionHelper.getSuffix(sender) : "";
+        String group = sender != null ? PermissionHelper.getPrimaryGroup(sender).orElse("") : "";
         String safeMsg = DiscordSanitizer.sanitizeMcToDiscord(message, cfg.sanitizeEveryoneHereMentions());
-        REST_CLIENT.sendChannelMessage(cfg.staffChatChannelId(), "[Staff] **" + safeSender + "**: " + safeMsg, cfg.sanitizeEveryoneHereMentions());
+        String formatted = DiscordTextFormatter.formatOutboundText(
+                cfg.mcToDiscordStaffFormat(), prefix, suffix, group, realName, displayName, safeMsg);
+        REST_CLIENT.sendChannelMessage(cfg.staffChatChannelId(), formatted, cfg.sanitizeEveryoneHereMentions());
+    }
+
+    public static void relaySayMessage(String formattedText) {
+        if (!active || !isBridgeEnabled() || formattedText == null || formattedText.isBlank()) {
+            return;
+        }
+        DiscordConfig.DiscordSnapshot cfg = DiscordConfig.get();
+        if (cfg.chatChannelId().isBlank()) {
+            return;
+        }
+        String sanitized = DiscordSanitizer.sanitizeMcToDiscord(formattedText, cfg.sanitizeEveryoneHereMentions());
+        if (!sanitized.isBlank()) {
+            REST_CLIENT.sendChannelMessage(cfg.chatChannelId(), sanitized, cfg.sanitizeEveryoneHereMentions());
+        }
     }
 
     public static void relayHelpOp(String senderName, String message) {
@@ -376,16 +421,18 @@ public final class DiscordBridgeService {
     }
 
     public static String formatDiscordNickname(String template, String playerName, String displayName, String group) {
-        String safeTpl = (template == null || template.isBlank()) ? "{player}" : template;
-        String safePlayer = playerName != null ? playerName : "";
-        String safeDisplay = displayName != null ? ColorUtils.stripColors(displayName) : safePlayer;
-        String safeGroup = group != null ? group : "default";
-        String rendered = safeTpl
-                .replace("{player}", safePlayer)
-                .replace("{displayname}", safeDisplay)
-                .replace("{group}", safeGroup)
-                .trim();
-        return DiscordSanitizer.truncate(rendered, 32);
+        return DiscordTextFormatter.formatDiscordNickname(template, "", "", group, playerName, displayName);
+    }
+
+    public static String formatDiscordNickname(
+            String template,
+            String prefix,
+            String suffix,
+            String group,
+            String playerName,
+            String displayName
+    ) {
+        return DiscordTextFormatter.formatDiscordNickname(template, prefix, suffix, group, playerName, displayName);
     }
 
     public static String extractDiscordCommand(String content, String prefix) {
@@ -398,6 +445,86 @@ public final class DiscordBridgeService {
         }
         String rest = trimmed.substring(prefix.length()).trim();
         return rest;
+    }
+
+    public static String parseConsoleCommand(String content, String prefix) {
+        if (content == null || content.isBlank() || prefix == null || prefix.isBlank()) {
+            return "";
+        }
+        String trimmed = content.trim();
+        String normPrefix = prefix.trim();
+        if (!trimmed.startsWith(normPrefix)) {
+            return "";
+        }
+        if (trimmed.length() == normPrefix.length()) {
+            return "";
+        }
+        char boundary = trimmed.charAt(normPrefix.length());
+        if (!Character.isWhitespace(boundary)) {
+            return "";
+        }
+        String command = trimmed.substring(normPrefix.length()).trim();
+        while (command.startsWith("/")) {
+            command = command.substring(1).trim();
+        }
+        return command;
+    }
+
+    public static String extractRootCommandLabel(String mcCommand) {
+        return DiscordConsolePermissionPolicy.extractRootCommand(mcCommand);
+    }
+
+    public static boolean isConsoleCommandChannelAllowed(String channelId, DiscordConfig.DiscordSnapshot cfg) {
+        if (cfg == null || channelId == null || channelId.isBlank()) {
+            return false;
+        }
+        String id = channelId.trim();
+        List<String> explicit = cfg.consoleCommandsAllowedChannelIds();
+        if (explicit != null && !explicit.isEmpty()) {
+            return explicit.contains(id);
+        }
+        boolean isStaff = !cfg.staffChatChannelId().isBlank() && cfg.staffChatChannelId().equals(id);
+        boolean isConsole = !cfg.consoleChannelId().isBlank() && cfg.consoleChannelId().equals(id);
+        return isStaff || isConsole;
+    }
+
+    public static boolean isConsoleCommandBlocked(String mcCommand, List<String> blockedCommands) {
+        if (blockedCommands == null || blockedCommands.isEmpty()) {
+            return false;
+        }
+        String normalized = DiscordConsolePermissionPolicy.normalizeCommand(mcCommand);
+        for (String blocked : blockedCommands) {
+            if (DiscordConsolePermissionPolicy.matchesRule(normalized, blocked)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static boolean shouldHandleBuiltInChatCommand(String channelId, DiscordConfig.DiscordSnapshot cfg) {
+        if (cfg == null || !cfg.discordChatCommandsEnabled() || channelId == null || channelId.isBlank()) {
+            return false;
+        }
+        String id = channelId.trim();
+        if (!cfg.chatChannelId().isBlank() && cfg.chatChannelId().equals(id)) {
+            return true;
+        }
+        return cfg.allowChatCommandsInStaffChannel()
+                && !cfg.staffChatChannelId().isBlank()
+                && cfg.staffChatChannelId().equals(id);
+    }
+
+    public static String formatConsoleReply(List<String> lines, int maxLength, DiscordConfig.DiscordSnapshot cfg) {
+        if (cfg == null) {
+            return CapturingCommandSource.formatOutput(lines, maxLength);
+        }
+        return CapturingCommandSource.formatOutput(
+                lines,
+                maxLength,
+                cfg.botToken(),
+                cfg.chatWebhookUrl(),
+                cfg.moderationWebhookUrl()
+        );
     }
 
     public static boolean hasRequiredRole(List<String> memberRoles, List<String> requiredRoleIds) {
@@ -495,8 +622,10 @@ public final class DiscordBridgeService {
         }
         String name = player.getGameProfile().getName();
         String display = NicknameService.getFormattedDisplayName(player.getUUID(), name);
+        String prefix = PermissionHelper.getPrefix(player);
+        String suffix = PermissionHelper.getSuffix(player);
         String group = PermissionHelper.getPrimaryGroup(player).orElse("default");
-        String nick = formatDiscordNickname(cfg.discordNicknameFormat(), name, display, group);
+        String nick = formatDiscordNickname(cfg.discordNicknameFormat(), prefix, suffix, group, name, display);
         REST_CLIENT.updateGuildMemberNickname(cfg.guildId(), link.discordId(), nick);
     }
 
@@ -601,6 +730,87 @@ public final class DiscordBridgeService {
         return true;
     }
 
+    public static String formatTopicTemplate(
+            String template,
+            int visibleOnline,
+            int maxPlayers,
+            String tpsText,
+            String uptime,
+            long totalJoinedServer
+    ) {
+        if (template == null || template.isBlank()) {
+            return "";
+        }
+        return template
+                .replace("{online}", String.valueOf(Math.max(0, visibleOnline)))
+                .replace("{max}", String.valueOf(Math.max(0, maxPlayers)))
+                .replace("{tps}", tpsText != null ? tpsText : "0.0")
+                .replace("{uptime}", uptime != null ? uptime : "0s")
+                .replace("{total_joined_server}", String.valueOf(Math.max(0L, totalJoinedServer)));
+    }
+
+    public static String formatPresenceTemplate(
+            String template,
+            int visibleOnline,
+            int maxPlayers,
+            long totalJoinedServer
+    ) {
+        if (template == null || template.isBlank()) {
+            return "";
+        }
+        return template
+                .replace("{online}", String.valueOf(Math.max(0, visibleOnline)))
+                .replace("{max}", String.valueOf(Math.max(0, maxPlayers)))
+                .replace("{total_joined_server}", String.valueOf(Math.max(0L, totalJoinedServer)));
+    }
+
+    public static boolean shouldSendOfflineTopic(DiscordConfig.DiscordSnapshot cfg) {
+        return cfg != null
+                && cfg.enabled()
+                && cfg.channelTopicUpdaterEnabled()
+                && !cfg.chatChannelId().isBlank()
+                && !cfg.offlineTopicTemplate().isBlank();
+    }
+
+    public static void refreshTotalJoinedUsersAsync() {
+        if (!DatabaseManager.isAvailable()) {
+            return;
+        }
+        DatabaseManager.supplyAsyncDbTask(EssentialsDatabase::countUniqueUsers, cachedTotalJoinedUsers)
+                .thenAccept(count -> {
+                    if (count != null && count >= 0) {
+                        cachedTotalJoinedUsers = count;
+                        lastUserCountRefreshMs = System.currentTimeMillis();
+                    }
+                });
+    }
+
+    private static void sendOfflineTopicBounded(DiscordConfig.DiscordSnapshot cfg) {
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        int maxPlayers = server != null ? server.getMaxPlayers() : 0;
+        String topic = formatTopicTemplate(
+                cfg.offlineTopicTemplate(),
+                0,
+                maxPlayers,
+                "0.0",
+                "0s",
+                cachedTotalJoinedUsers
+        );
+        if (topic.isBlank()) {
+            return;
+        }
+        try {
+            CompletableFuture<Boolean> patchFuture = CompletableFuture.supplyAsync(
+                    () -> REST_CLIENT.updateChannelTopicSync(cfg.chatChannelId(), topic, 3000L),
+                    PRESENCE_SCHEDULER
+            );
+            patchFuture.get(3L, TimeUnit.SECONDS);
+        } catch (Exception ex) {
+            LOGGER.warn("[RareCandyEssentials] Offline Discord topic update did not complete within 3s: {}",
+                    ex.getMessage());
+        }
+    }
+
     private static void updateTopicNow() {
         if (!active || !isBridgeEnabled()) {
             return;
@@ -608,6 +818,9 @@ public final class DiscordBridgeService {
         DiscordConfig.DiscordSnapshot cfg = DiscordConfig.get();
         if (!cfg.channelTopicUpdaterEnabled() || cfg.chatChannelId().isBlank()) {
             return;
+        }
+        if ((System.currentTimeMillis() - lastUserCountRefreshMs) >= 30_000L) {
+            refreshTotalJoinedUsersAsync();
         }
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
         if (server == null) {
@@ -621,11 +834,14 @@ public final class DiscordBridgeService {
         }
         double tps = DiagnosticsAndWorldService.computeTps(server.getAverageTickTimeNanos());
         String uptime = TimeUtil.formatCompact(DiagnosticsAndWorldService.getUptimeMillis());
-        String topic = cfg.channelTopicTemplate()
-                .replace("{online}", String.valueOf(visible))
-                .replace("{max}", String.valueOf(server.getMaxPlayers()))
-                .replace("{tps}", String.format("%.1f", tps))
-                .replace("{uptime}", uptime);
+        String topic = formatTopicTemplate(
+                cfg.channelTopicTemplate(),
+                visible,
+                server.getMaxPlayers(),
+                String.format("%.1f", tps),
+                uptime,
+                cachedTotalJoinedUsers
+        );
         if (!shouldUpdateTopic(topic, lastTopicText)) {
             return;
         }
@@ -674,9 +890,15 @@ public final class DiscordBridgeService {
                 visible++;
             }
         }
-        String text = cfg.botPresenceTemplate()
-                .replace("{online}", String.valueOf(visible))
-                .replace("{max}", String.valueOf(server.getMaxPlayers()));
+        String text = formatPresenceTemplate(
+                cfg.botPresenceTemplate(),
+                visible,
+                server.getMaxPlayers(),
+                cachedTotalJoinedUsers
+        );
+        if (text.isBlank()) {
+            return;
+        }
         GATEWAY_CLIENT.updatePresence(text);
     }
 
@@ -691,7 +913,15 @@ public final class DiscordBridgeService {
         @Override
         public void onReady(String botUserId, String botTag) {
             LOGGER.info("[RareCandyEssentials] Discord Gateway READY as {}.", botTag);
+            refreshTotalJoinedUsersAsync();
             updatePresenceNow();
+            DiscordConfig.DiscordSnapshot cfg = DiscordConfig.get();
+            if (cfg.channelTopicUpdaterEnabled() && !cfg.chatChannelId().isBlank()) {
+                if (initialTopicTask != null) {
+                    initialTopicTask.cancel(false);
+                }
+                initialTopicTask = PRESENCE_SCHEDULER.schedule(DiscordBridgeService::updateTopicNow, 5L, TimeUnit.SECONDS);
+            }
         }
 
         @Override
@@ -707,6 +937,19 @@ public final class DiscordBridgeService {
 
             if (!cfg.linkChannelId().isBlank() && cfg.linkChannelId().equals(msg.channelId())) {
                 handleLinkAttempt(cfg, msg, content);
+                return;
+            }
+
+            if (cfg.consoleCommandsEnabled() && isConsoleCommandChannelAllowed(msg.channelId(), cfg)) {
+                String mcCommand = parseConsoleCommand(content, cfg.consoleCommandsPrefix());
+                if (!mcCommand.isEmpty()) {
+                    handlePrefixedConsoleCommand(cfg, msg, mcCommand);
+                    return;
+                }
+            }
+
+            if (shouldHandleBuiltInChatCommand(msg.channelId(), cfg)
+                    && handleDiscordChatCommand(cfg, msg.channelId(), msg.messageId(), content)) {
                 return;
             }
 
@@ -741,9 +984,6 @@ public final class DiscordBridgeService {
             }
 
             if (!cfg.chatChannelId().isBlank() && cfg.chatChannelId().equals(msg.channelId())) {
-                if (cfg.discordChatCommandsEnabled() && handleDiscordChatCommand(cfg, msg.channelId(), content)) {
-                    return;
-                }
                 if (!cfg.relayChatDiscordToMc()) {
                     return;
                 }
@@ -752,11 +992,90 @@ public final class DiscordBridgeService {
                 String formatted = cfg.discordToMcFormat()
                         .replace("{user}", safeUser)
                         .replace("{message}", safeText);
-                Scheduler.sync(() -> MessageUtil.broadcast(formatted));
+                Component comp = ColorUtils.format(formatted);
+                UUID linkedSender = msg.authorId() != null ? UUID_BY_DISCORD_ID.get(msg.authorId()) : null;
+                Scheduler.sync(() -> {
+                    MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+                    if (server != null) {
+                        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                            if (linkedSender != null && IgnoreService.isIgnoring(player.getUUID(), linkedSender)) {
+                                continue;
+                            }
+                            MessageUtil.send(player, comp);
+                        }
+                        if (cfg.logDiscordChatToConsole()) {
+                            server.sendSystemMessage(comp);
+                        }
+                    }
+                });
             }
         }
 
-        private boolean handleDiscordChatCommand(DiscordConfig.DiscordSnapshot cfg, String channelId, String content) {
+        private void handlePrefixedConsoleCommand(
+                DiscordConfig.DiscordSnapshot cfg,
+                DiscordGatewayClient.InboundMessage msg,
+                String mcCommand
+        ) {
+            DiscordConsolePermissionPolicy.EvaluationResult eval = DiscordConsolePermissionPolicy.evaluate(
+                    msg.roleIds(),
+                    mcCommand,
+                    cfg.consoleCommandsRolePermissions(),
+                    cfg.consoleCommandsGlobalBlockedCommands()
+            );
+            if (!eval.allowed()) {
+                String denial = switch (eval.decision()) {
+                    case DENIED_BLOCKED -> "Command '/" + eval.rootCommand() + "' is globally blocked from Discord.";
+                    case DENIED_NO_ROLE -> "Command denied: your Discord role is not mapped for console commands.";
+                    case DENIED_COMMAND_NOT_ALLOWED -> "Command denied: your Discord role is not allowed to run '/" + eval.rootCommand() + "'.";
+                    case ALLOWED -> "";
+                };
+                REST_CLIENT.sendMessageReply(msg.channelId(), msg.messageId(), denial, true);
+                return;
+            }
+            String safeAuthor = DiscordSanitizer.truncate(
+                    ColorUtils.stripColors(msg.authorName() != null ? msg.authorName() : "DiscordUser"), 48);
+            Scheduler.sync(() -> {
+                MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+                if (server == null) {
+                    return;
+                }
+                CapturingCommandSource capturing = new CapturingCommandSource();
+                CommandSourceStack base = server.createCommandSourceStack();
+                CommandSourceStack capturingStack = new CommandSourceStack(
+                        capturing,
+                        base.getPosition(),
+                        base.getRotation(),
+                        base.getLevel(),
+                        4,
+                        "Discord:" + safeAuthor,
+                        Component.literal("Discord:" + safeAuthor),
+                        server,
+                        null
+                );
+                try {
+                    server.getCommands().performPrefixedCommand(capturingStack, mcCommand);
+                    LOGGER.info("[RareCandyEssentials] Discord console command by {} ({}, matchedRole={}): /{}",
+                            safeAuthor, msg.authorId(), eval.matchedRoleId(), mcCommand);
+                } catch (Exception ex) {
+                    LOGGER.warn("[RareCandyEssentials] Discord console command failed (/{}): {}", mcCommand, ex.getMessage());
+                    capturing.sendSystemMessage(Component.literal("Command failed: " + ex.getMessage()));
+                }
+                PRESENCE_SCHEDULER.schedule(() -> {
+                    String reply = formatConsoleReply(capturing.snapshotLines(), cfg.consoleCommandsReplyMaxLength(), cfg);
+                    REST_CLIENT.sendMessageReply(msg.channelId(), msg.messageId(), reply, true);
+                    if (cfg.consoleCommandsDeleteMessage()) {
+                        REST_CLIENT.deleteMessage(msg.channelId(), msg.messageId());
+                    }
+                }, 350L, TimeUnit.MILLISECONDS);
+            });
+        }
+
+        private boolean handleDiscordChatCommand(
+                DiscordConfig.DiscordSnapshot cfg,
+                String channelId,
+                String messageId,
+                String content
+        ) {
             String cmdLine = extractDiscordCommand(content, cfg.discordCommandPrefix());
             if (cmdLine.isEmpty()) {
                 return false;
@@ -779,7 +1098,7 @@ public final class DiscordBridgeService {
                     String body = names.isEmpty()
                             ? "Online (0/" + server.getMaxPlayers() + "): none"
                             : "Online (" + names.size() + "/" + server.getMaxPlayers() + "): " + String.join(", ", names);
-                    REST_CLIENT.sendChannelMessage(channelId, DiscordSanitizer.truncate(body, 1900), true);
+                    REST_CLIENT.sendMessageReply(channelId, messageId, DiscordSanitizer.truncate(body, 1900), true);
                     return true;
                 }
                 case "tps", "status" -> {
@@ -798,12 +1117,12 @@ public final class DiscordBridgeService {
                     String body = String.format("TPS: %.2f | MSPT: %.2f | Heap: %d/%d MB | Online: %d/%d | Uptime: %s",
                             tps, mspt, usedMb, maxMb, visible, server.getMaxPlayers(),
                             TimeUtil.formatCompact(DiagnosticsAndWorldService.getUptimeMillis()));
-                    REST_CLIENT.sendChannelMessage(channelId, body, true);
+                    REST_CLIENT.sendMessageReply(channelId, messageId, body, true);
                     return true;
                 }
                 case "whois" -> {
                     if (arg.isBlank()) {
-                        REST_CLIENT.sendChannelMessage(channelId, "Usage: " + cfg.discordCommandPrefix() + "whois <player>", true);
+                        REST_CLIENT.sendMessageReply(channelId, messageId, "Usage: " + cfg.discordCommandPrefix() + "whois <player>", true);
                         return true;
                     }
                     ServerPlayer online = server.getPlayerList().getPlayerByName(arg);
@@ -817,9 +1136,9 @@ public final class DiscordBridgeService {
                                 + " | World: " + online.serverLevel().dimension().location().getPath()
                                 + " | Ping: " + online.connection.latency() + "ms"
                                 + " | Discord: " + linked;
-                        REST_CLIENT.sendChannelMessage(channelId, body, true);
+                        REST_CLIENT.sendMessageReply(channelId, messageId, body, true);
                     } else {
-                        REST_CLIENT.sendChannelMessage(channelId, "Player '" + arg + "' is not online.", true);
+                        REST_CLIENT.sendMessageReply(channelId, messageId, "Player '" + arg + "' is not online.", true);
                     }
                     return true;
                 }

@@ -1,0 +1,107 @@
+# RareCandyEssentials pure JDK 21 Discord bridge (keep secrets private).
+# Step-by-step Discord Developer Portal guide: docs/discord-setup.md
+config_version = 1
+
+[connection]
+# Also set discord = true in config/core.toml, then run /ess discord test.
+enabled = false
+# Enable Message Content Intent in the Discord Developer Portal (else close code 4014).
+bot_token = ""
+guild_id = ""
+
+[channels]
+chat_channel_id = ""
+# Optional webhook for player avatars and usernames in chat.
+chat_webhook_url = ""
+staff_chat_channel_id = ""
+console_channel_id = ""
+moderation_channel_id = ""
+moderation_webhook_url = ""
+link_channel_id = ""
+
+[chat_and_commands]
+relay_chat_mc_to_discord = true
+relay_chat_discord_to_mc = true
+log_discord_chat_to_console = true
+relay_staff_chat = true
+relay_helpop = true
+avatar_url_template = "https://mc-heads.net/avatar/{uuid}/128"
+discord_to_mc_format = "&9[Discord] &f{user}&7: &f{message}"
+discord_staff_to_mc_format = "&9[Discord] &b[Staff] &f{user}&7: &f{message}"
+sanitize_everyone_here = true
+command_prefix = "!"
+# Enables !list, !tps, and !whois commands in Discord chat (and staff chat when allowed).
+chat_commands_enabled = true
+allow_chat_commands_in_staff_channel = true
+# Placeholders: {rank}, {prefix}, {suffix}, {group}, {player}, {displayname}, {message} (MC colors stripped).
+mc_to_discord_bot_format = "{rank}{displayname}: {message}"
+mc_to_discord_webhook_name_format = "{rank}{displayname}"
+mc_to_discord_staff_format = "{rank}{displayname}: {message}"
+
+[events]
+relay_join_quit = true
+relay_deaths = true
+relay_advancements = true
+relay_server_start_stop = true
+
+[console_relay]
+# SECURITY: Leave false until admin_role_ids contains only trusted owner/admin roles.
+enabled = false
+admin_role_ids = []
+batch_interval_millis = 1500
+filter_patterns = [
+  "Can't keep up!",
+  "moved too quickly!",
+  "moved wrongly!",
+  "Fetching packet for removed entity"
+]
+
+[console_commands]
+# Prefixed Discord-to-console commands with captured output replies (e.g. "!c ess info").
+enabled = false
+prefix = "!c"
+# Empty list allows staff_chat_channel_id and console_channel_id only (never public chat).
+allowed_channel_ids = []
+# Blocked even for roles granted "*" wildcard access (word-boundary prefix match).
+global_blocked_commands = ["op", "deop", "stop"]
+delete_command_message = false
+reply_max_length = 1900
+
+# Map Discord role IDs to allowed command prefixes, or ["*"] for full non-blocked access.
+[console_commands.role_permissions]
+# "111111111111111111" = ["*"]
+# "222222222222222222" = ["kick", "mute", "whois", "ess info"]
+
+[presence_and_topic]
+presence_enabled = true
+# Placeholders: {online}, {max}, {total_joined_server}.
+presence_template = "Pixelmon | {online}/{max} online"
+presence_update_seconds = 60
+# Strictly clamped to >= 600s to respect Discord rate limits.
+topic_updater_enabled = false
+topic_interval_seconds = 600
+# Placeholders: {online}, {max}, {tps}, {uptime}, {total_joined_server}.
+topic_template = "Online: {online}/{max} | TPS: {tps} | Uptime: {uptime}"
+# Applied on server shutdown (bounded 3s timeout); set to "" to disable.
+offline_topic_template = "Server Offline | Total Joined: {total_joined_server}"
+
+[linking_and_rewards]
+link_code_expire_seconds = 300
+# Permanent one-time reward per Minecraft UUID and per Discord ID.
+rewards_enabled = false
+reward_currency = "tokens"
+reward_amount = "0"
+reward_kit = ""
+
+# Example: vip = "123456789012345678"
+[linking_and_rewards.group_role_map]
+
+[advanced]
+# All features below are opt-in; grant Manage Nicknames / Ban Members only if enabled.
+sync_nicknames = false
+# Placeholders: {prefix}, {suffix}, {group}, {player}, {displayname} (color codes stripped, max 32 chars).
+nickname_format = "{player}"
+sync_bans = false
+require_link_to_join = false
+required_role_ids = []
+link_to_join_kick_message = "Link your Discord account to join! Post this code in #link: {code}"

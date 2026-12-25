@@ -333,9 +333,13 @@ public final class EssentialsDatabase {
             DatabaseManager.registerMigration(MOD_ID, 16, "create_rce_discord_links", DDL_DISCORD_LINKS);
             DatabaseManager.registerMigration(MOD_ID, 17, "create_rce_discord_link_rewards", DDL_DISCORD_LINK_REWARDS);
             DatabaseManager.registerMigration(MOD_ID, 18, "create_rce_user_ci_confirm", DDL_USER_CI_CONFIRM);
+            DatabaseManager.registerMigration(MOD_ID, 19, "ensure_rce_users_last_location", "SELECT 1;");
         }
         try {
             boolean applied = DatabaseManager.applyMigrations(MOD_ID);
+            if (applied) {
+                ensureUsersLastLocationColumns();
+            }
             INITIALIZED.set(applied);
             if (!applied) {
                 LOGGER.error("[RareCandyEssentials] Failed to apply database migrations.");
@@ -350,6 +354,180 @@ public final class EssentialsDatabase {
 
     public static void resetState() {
         INITIALIZED.set(false);
+    }
+
+    private static void ensureUsersLastLocationColumns() {
+        if (!DatabaseManager.isAvailable()) {
+            return;
+        }
+        String[][] columns = {
+                {"last_world", "VARCHAR(128)"},
+                {"last_x", "DOUBLE NOT NULL DEFAULT 0"},
+                {"last_y", "DOUBLE NOT NULL DEFAULT 0"},
+                {"last_z", "DOUBLE NOT NULL DEFAULT 0"},
+                {"last_yaw", "REAL NOT NULL DEFAULT 0"},
+                {"last_pitch", "REAL NOT NULL DEFAULT 0"}
+        };
+        try (Connection conn = DatabaseManager.getConnection()) {
+            for (String[] col : columns) {
+                String colName = col[0];
+                String colDef = col[1];
+                if (columnExists(conn, USERS_TABLE, colName)) {
+                    continue;
+                }
+                String alterSql = "ALTER TABLE " + USERS_TABLE + " ADD COLUMN " + colName + " " + colDef;
+                try (PreparedStatement stmt = conn.prepareStatement(alterSql)) {
+                    stmt.executeUpdate();
+                    LOGGER.info("[RareCandyEssentials] Added missing column {}.{} (migration v19).", USERS_TABLE, colName);
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.warn("[RareCandyEssentials] Could not verify {} last_location columns: {}", USERS_TABLE, ex.getMessage());
+        }
+    }
+
+    private static boolean columnExists(Connection conn, String tableName, String columnName) {
+        try {
+            if (DatabaseManager.isSQLite()) {
+                try (PreparedStatement stmt = conn.prepareStatement("PRAGMA table_info(" + tableName + ")");
+                     ResultSet rs = stmt.executeQuery()) {
+                    while (rs.next()) {
+                        if (columnName.equalsIgnoreCase(rs.getString("name"))) {
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            }
+            try (ResultSet rs = conn.getMetaData().getColumns(conn.getCatalog(), null, tableName, columnName)) {
+                return rs.next();
+            }
+        } catch (SQLException ex) {
+            LOGGER.warn("[RareCandyEssentials] Column existence check failed for {}.{}: {}", tableName, columnName, ex.getMessage());
+            return true;
+        }
+    }
+
+    public static boolean updateLastLocation(UUID uuid, String worldId, double x, double y, double z, float yaw, float pitch) {
+        if (uuid == null || worldId == null || worldId.isBlank() || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String sql = "UPDATE " + USERS_TABLE + " SET last_world = ?, last_x = ?, last_y = ?, last_z = ?, last_yaw = ?, last_pitch = ?, "
+                + "logout_world = ?, logout_x = ?, logout_y = ?, logout_z = ?, logout_yaw = ?, logout_pitch = ? WHERE uuid = ?";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, truncate(worldId, 128));
+            stmt.setDouble(2, x);
+            stmt.setDouble(3, y);
+            stmt.setDouble(4, z);
+            stmt.setFloat(5, yaw);
+            stmt.setFloat(6, pitch);
+            stmt.setString(7, truncate(worldId, 128));
+            stmt.setDouble(8, x);
+            stmt.setDouble(9, y);
+            stmt.setDouble(10, z);
+            stmt.setFloat(11, yaw);
+            stmt.setFloat(12, pitch);
+            stmt.setString(13, uuid.toString());
+            return stmt.executeUpdate() > 0;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to update last location for {}: {}", uuid, ex.getMessage());
+            return false;
+        }
+    }
+
+    public static Optional<StoredLocation> findLastLocation(UUID uuid) {
+        if (uuid == null || !DatabaseManager.isAvailable()) {
+            return Optional.empty();
+        }
+        String sql = "SELECT last_world, last_x, last_y, last_z, last_yaw, last_pitch, "
+                + "logout_world, logout_x, logout_y, logout_z, logout_yaw, logout_pitch "
+                + "FROM " + USERS_TABLE + " WHERE uuid = ?";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, uuid.toString());
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (!rs.next()) {
+                    return Optional.empty();
+                }
+                String logoutWorld = rs.getString("logout_world");
+                if (logoutWorld != null && !logoutWorld.isBlank()) {
+                    StoredLocation loc = new StoredLocation(
+                            logoutWorld,
+                            rs.getDouble("logout_x"),
+                            rs.getDouble("logout_y"),
+                            rs.getDouble("logout_z"),
+                            rs.getFloat("logout_yaw"),
+                            rs.getFloat("logout_pitch")
+                    );
+                    if (loc.isValid()) {
+                        return Optional.of(loc);
+                    }
+                }
+                String lastWorld = rs.getString("last_world");
+                if (lastWorld != null && !lastWorld.isBlank()) {
+                    StoredLocation loc = new StoredLocation(
+                            lastWorld,
+                            rs.getDouble("last_x"),
+                            rs.getDouble("last_y"),
+                            rs.getDouble("last_z"),
+                            rs.getFloat("last_yaw"),
+                            rs.getFloat("last_pitch")
+                    );
+                    if (loc.isValid()) {
+                        return Optional.of(loc);
+                    }
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to read last location for {}: {}", uuid, ex.getMessage());
+        }
+        return Optional.empty();
+    }
+
+    public static List<KnownUserEntry> findUsersByPrefix(String prefix, int limit) {
+        List<KnownUserEntry> list = new ArrayList<>();
+        if (prefix == null || prefix.isBlank() || limit <= 0 || !DatabaseManager.isAvailable()) {
+            return list;
+        }
+        String sql = "SELECT uuid, username FROM " + USERS_TABLE
+                + " WHERE LOWER(username) LIKE ? ORDER BY last_join_ms DESC LIMIT ?";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, prefix.trim().toLowerCase(Locale.ROOT) + "%");
+            stmt.setInt(2, Math.max(1, Math.min(50, limit)));
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    try {
+                        list.add(new KnownUserEntry(UUID.fromString(rs.getString("uuid")), rs.getString("username")));
+                    } catch (IllegalArgumentException ex) {
+                        LOGGER.warn("[RareCandyEssentials] Skipping malformed UUID in rce_users: {}", rs.getString("uuid"));
+                    }
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed prefix lookup for '{}': {}", prefix, ex.getMessage());
+        }
+        return list;
+    }
+
+    public static int countUniqueUsers() {
+        if (!DatabaseManager.isAvailable()) {
+            return 0;
+        }
+        String sql = "SELECT COUNT(*) FROM " + USERS_TABLE;
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+            return rs.next() ? rs.getInt(1) : 0;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to count unique users in {}: {}", USERS_TABLE, ex.getMessage());
+            return 0;
+        }
+    }
+
+    public static List<KnownUserEntry> findAllKnownUsers() {
+        return loadAllKnownUsersSync();
     }
 
     public static boolean isInitialized() {
@@ -1314,6 +1492,47 @@ public final class EssentialsDatabase {
         }
     }
 
+    public static List<PunishmentRecord> findActiveBansByNameSync(String targetName) {
+        List<PunishmentRecord> out = new ArrayList<>();
+        if (targetName == null || targetName.isBlank() || !DatabaseManager.isAvailable()) {
+            return out;
+        }
+        String sql = "SELECT * FROM " + PUNISHMENTS_TABLE
+                + " WHERE LOWER(target_name) = ? AND active = 1 AND punishment_type IN ('BAN', 'TEMPBAN')"
+                + " ORDER BY created_at_ms DESC";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, targetName.trim().toLowerCase(Locale.ROOT));
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) {
+                    out.add(readPunishment(rs));
+                }
+            }
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to query active bans by name for {}: {}", targetName, ex.getMessage());
+        }
+        return out;
+    }
+
+    public static int revokeActiveBansByNameSync(String targetName, String revokedBy, long revokedAtMs) {
+        if (targetName == null || targetName.isBlank() || !DatabaseManager.isAvailable()) {
+            return 0;
+        }
+        String sql = "UPDATE " + PUNISHMENTS_TABLE
+                + " SET active = 0, revoked_by = ?, revoked_at_ms = ?"
+                + " WHERE LOWER(target_name) = ? AND active = 1 AND punishment_type IN ('BAN', 'TEMPBAN')";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, truncate(revokedBy != null ? revokedBy : "Console", 64));
+            stmt.setLong(2, revokedAtMs);
+            stmt.setString(3, targetName.trim().toLowerCase(Locale.ROOT));
+            return stmt.executeUpdate();
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to revoke bans by name for {}: {}", targetName, ex.getMessage());
+            return 0;
+        }
+    }
+
     public static int revokeActiveIpBanSync(String ip, String revokedBy, long revokedAtMs) {
         if (ip == null || ip.isBlank() || !DatabaseManager.isAvailable()) {
             return 0;
@@ -1669,6 +1888,46 @@ public final class EssentialsDatabase {
         } catch (SQLException ex) {
             LOGGER.error("[RareCandyEssentials] Failed to save kit claim '{}' for {}: {}", normalized, claim.uuid(), ex.getMessage());
             return false;
+        }
+    }
+
+    public static CompletableFuture<Void> deleteKitClaimAsync(UUID uuid, String kitName) {
+        return DatabaseManager.runAsyncDbTask(() -> deleteKitClaimSync(uuid, kitName));
+    }
+
+    public static boolean deleteKitClaimSync(UUID uuid, String kitName) {
+        if (uuid == null || kitName == null || kitName.isBlank() || !DatabaseManager.isAvailable()) {
+            return false;
+        }
+        String normalized = kitName.trim().toLowerCase(Locale.ROOT);
+        String sql = "DELETE FROM " + KIT_CLAIMS_TABLE + " WHERE uuid = ? AND kit_name = ?";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, uuid.toString());
+            stmt.setString(2, normalized);
+            return stmt.executeUpdate() > 0;
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to delete kit claim '{}' for {}: {}", normalized, uuid, ex.getMessage());
+            return false;
+        }
+    }
+
+    public static CompletableFuture<Void> deleteAllKitClaimsForPlayerAsync(UUID uuid) {
+        return DatabaseManager.runAsyncDbTask(() -> deleteAllKitClaimsForPlayerSync(uuid));
+    }
+
+    public static int deleteAllKitClaimsForPlayerSync(UUID uuid) {
+        if (uuid == null || !DatabaseManager.isAvailable()) {
+            return 0;
+        }
+        String sql = "DELETE FROM " + KIT_CLAIMS_TABLE + " WHERE uuid = ?";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, uuid.toString());
+            return stmt.executeUpdate();
+        } catch (SQLException ex) {
+            LOGGER.error("[RareCandyEssentials] Failed to delete all kit claims for {}: {}", uuid, ex.getMessage());
+            return 0;
         }
     }
 

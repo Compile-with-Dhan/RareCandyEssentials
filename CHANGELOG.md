@@ -2,6 +2,39 @@
 
 All notable changes to `RareCandyEssentials` are documented here.
 
+## 1.2.0-rc.4 - Batch 2 Categorized Kits & Custom Commands Pixelmon Bridge
+
+- Added PlayerKits 2-style categorized kit system (`config/kits.toml` + `kits/<id>.toml`) with 4 default categories (`starter`, `rank`, `gym`, `event`) and 3 starter example kits (`starter.toml`, `rank_vip.toml`, `gym_badge_1.toml`) seeded only when `kits/` is empty and no legacy database kits exist.
+- Added automatic legacy `rce_kits` export migration to `kits/<id>.toml` (category `starter`) while preserving `rce_kit_claims` as persistent claim/cooldown storage plus `deleteKitClaim*` and `deleteAllKitClaimsForPlayer*` for `/kit reset`.
+- Added `KitItemSerializer` supporting both hand-editable shorthand strings (`"pixelmon:ultra_ball x10"`) and lossless 1.21.1 SNBT entries (`ItemStack.CODEC` + `NbtOps`), gracefully skipping uninstalled mod items.
+- Added `KitCategoryGui`, upgraded `KitListGui` (status badges, cost `ConfirmGui`, back button), upgraded `KitPreviewGui` (non-takeable items, Command Rewards info slot, Claim & Back buttons), and `KitEditorGui` (`/kit edit <id>`).
+- Expanded `/kit` admin suite (`create`, `setitems`, `setcategory`, `setcooldown`, `setcost`, `setonetime`, `setfirstjoin`, `seticon`, `addcmd`, `clearcmds`, `edit`, `delete`, `give`, `reset`, `category create|delete`) and `/kits <category>` with `PlayerLookupService` fuzzy lookup.
+- Added `custom_commands.toml` Pixelmon and third-party command bridge (`CustomCommandConfig`, `CustomCommandValidator`, `CustomCommandService`) with 4 disabled starter examples (`endbattle`, `pokehealme`, `openpc`, `checkslot`), typed Brigadier args (`player`, `int(min..max)`, `word`, `greedy`), strict selector/control-char sanitization, LuckPerms `strict_luckperms_mode` gating, battle guards, cooldowns, refundable economy costs, recursion depth guard, console audit logging, and `/ess customcommands` (`/ess cc`).
+- Registered static `PermissionNode<Boolean>` entries (`kit.admin`, `kit.cooldown.bypass`, `kit.cost.bypass`, `custom.cooldown.bypass`, `custom.cost.bypass`), added `docs/kits.md`, `docs/custom-commands.md`, `CategorizedKitsTest`, `CustomCommandBridgeTest`, and updated `docs/getting-started.md`, `docs/configuration.md`, `docs/permissions.md`, `README.md`, and `Testing.md` (`B2-01`..`B2-06`).
+
+## 1.2.0-rc.3 - Batch 1 Live QA Fixes, Strict LuckPerms Mode, Admin QoL & Staff Chat
+
+- Added `HomeSafetyValidator` blocking lava, fire, soul fire, magma, powder snow, cactus, wither rose, sweet berry bush, campfires, suffocating head blocks, open void, and >3-block mid-air gaps on `/sethome` (`block_unsafe_sethome`, bypass `rarecandyessentials.sethome.unsafe`) and blocking unsafe saved destinations on `/home` teleport (`block_unsafe_home_teleport`, bypass `rarecandyessentials.home.unsafe`).
+- Fixed `/baltop` root causes: normalized short vs namespaced currency keys (`dollars` <-> `impactor:dollars`), shared in-flight refresh futures, merged online + `rce_users` + Impactor bulk account UUIDs with offline profile/DB name resolution, added `/baltop refresh` (OP 2), and logged async errors instead of dropping replies silently.
+- Added shared fuzzy `PlayerLookupService` (`EXACT_ONLINE`, `FUZZY_ONLINE`, `EXACT_OFFLINE`, `FUZZY_OFFLINE`, `AMBIGUOUS`, `NEVER_JOINED`) wired across `/playtime`, `/seen`, `/whois`, `/bal`, `/pay`, `/tpoff`, `/tpoffline`, `/msg`, `/tell`, `/tpa`, `/tpahere`, `/etp`, `/heal`, and `/feed`, preventing phantom accounts and distinguishing never-joined vs offline players.
+- Added `core.toml` `[permissions]` with `strict_luckperms_mode = true` and `strict_luckperms_op_bypass = true` so `UNDEFINED` LuckPerms nodes deny non-OP players by default when LuckPerms is installed.
+- Added `gameplay.toml` `[teleport].spawn_warmup_seconds = 0` for instant `/spawn` independent of general `warmup_seconds`, and cleaned default spawn messages so `(default)` is never printed.
+- Added `DiscordRestClient.parseDiscordError(httpStatus, body)` with actionable hints for `50001`, `50013`, `10003`, `10011`, webhook path redaction, and upgraded `/ess discord test` diagnostics.
+- Added ANSI SQLite + MySQL migration `v19` ensuring `rce_users` `last_world`/`last_x`/`last_y`/`last_z`/`last_yaw`/`last_pitch` columns exist, persisted logout coordinates on disconnect and server shutdown, and upgraded `/tpoff` + `/tpoffline` with `playerdata/<uuid>.dat` NBT fallback.
+- Added `/tell` (`override_vanilla_tell`), `/esay`, and `/say` (`override_vanilla_say`, `say_format`, `relay_say_to_discord`), plus `/sc` toggle mode and `social.toml` `[staff_chat].chat_trigger_prefix = "#"` at `EventPriority.HIGH` (canceling public chat and auto-clearing toggles if permission is lost).
+- Registered 5 new static `PermissionNode<Boolean>` entries (`sethome.unsafe`, `home.unsafe`, `tpoff`, `tell`, `say`) and added `HomeSafetyValidatorTest`, `PlayerLookupServiceTest`, `BaltopServiceTest`, and `Batch1FeaturesTest`.
+- Added `DiscordTextFormatter` with LuckPerms `{prefix}`, `{suffix}`, and `{group}` resolution and strict MC color/hex stripping (preserving `[Owner]`/`[VIP]` brackets, webhook `discord`/`clyde` sanitization and 80-char clamp, guild nickname 32-char clamp) wired into bot chat, webhook usernames, staff chat relay, and nickname sync (`mc_to_discord_bot_format`, `mc_to_discord_webhook_name_format`, `mc_to_discord_staff_format`).
+- Added optional auto-disabling server-side `[tablist]` formatter (`TablistService`, `TablistListener`, `LuckPermsTablistBridge`) with `enable_tablist_formatting = false`, `auto_disable_mod_ids = ["tab"]`, live refresh on AFK/nick/reload/LuckPerms `UserDataRecalculateEvent`, and status reporting in `/ess info` and `/ess dump`. Added `DiscordTextFormatterTest` and `TablistPolicyTest`.
+
+## 1.2.0-rc.2 - Folder-Separated Clubbed NightConfig TOML Config & Website Docs
+
+- Refactored configuration to 5 clubbed TOML files under `config/rarecandyessentials/config/` (`core.toml`, `gameplay.toml`, `social.toml`, `economy.toml` with `[worth_prices]`, and isolated `discord.toml`) plus `lang/messages.toml` (all 316 message keys across 12 tables), backed by NeoForge `21.1.248` built-in NightConfig (`3.8.3`) with zero extra dependencies and zero `jarJar` entries.
+- Separated runtime directories cleanly under `config/rarecandyessentials/`: `config/`, `lang/`, `data/`, `dumps/`, and on-demand `backups/` (for `<file>.toml.corrupt-<timestamp>.bak` recovery so `config/` and `lang/` never get cluttered).
+- Added `config_version = 1` and concise 1-2 line `#` comments across all 6 bundled templates under `src/main/resources/defaults/rarecandyessentials/`, automatic missing-key merge on upgrade, and comment-preserving saves on `/settpr` (`config/gameplay.toml`), `/setworth` (`config/economy.toml` `[worth_prices]` sorted), `/ess module`, and `/ess debug` (`config/core.toml`).
+- Removed `00_START_HERE_GUIDE.txt` and JSON `_guide` hacks; added 6 website-ready guides under `docs/`: `getting-started.md`, `configuration.md`, `discord-setup.md`, `signs-and-economy.md`, `permissions.md`, and `migration.md`.
+- Kept 100% of runtime settings, snapshot getters, `/ess reload` per-file status, and `/ess dump` secret redaction (`bot_token`, webhooks, DB passwords) intact.
+- Added `TomlConfigSystemTest` verifying exact folder layout (zero loose root files), NightConfig parsing, comment preservation across `/settpr`/`/setworth`, missing-key auto-merge, isolated `backups/` recovery, and dump redaction.
+
 ## 1.2.0-rc.1 - Phase 10 (RTP, Final Core Parity, Visual GUIs, and DiscordSRV Power-User Pack)
 
 - Added native random teleport (`RtpService`, `RtpCommands`): `/rtp [world]`, `/tpr [world]`, `/settpr <minRadius> <maxRadius>` with world allowlist, biome denylist, world border clamping, Nether ceiling guard, battle guard, warmup/cooldown, and optional economy charge with refund on failure or cancel.

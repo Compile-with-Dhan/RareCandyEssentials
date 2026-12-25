@@ -10,6 +10,7 @@ import com.rarecandy.essentials.service.HomeService;
 import com.rarecandy.essentials.service.IgnoreService;
 import com.rarecandy.essentials.service.MessagingService;
 import com.rarecandy.essentials.service.VanishService;
+import com.rarecandy.essentials.util.PlayerLookupService;
 import com.rarecandy.rarecandyapi.command.CommandHelper;
 import com.rarecandy.rarecandyapi.player.PlayerUtil;
 import net.minecraft.commands.CommandSourceStack;
@@ -30,14 +31,17 @@ public final class MessagingCommands {
     }
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(buildMsgTree("emsg"));
-        dispatcher.register(buildMsgTree("etell"));
-        dispatcher.register(buildMsgTree("ewhisper"));
-        if (EssentialsConfig.get().overrideVanillaMessaging()) {
-            dispatcher.register(buildMsgTree("msg"));
-            dispatcher.register(buildMsgTree("m"));
-            dispatcher.register(buildMsgTree("w"));
-            dispatcher.register(buildMsgTree("tell"));
+        dispatcher.register(buildMsgTree("emsg", EssentialsPermissions.CMD_MSG));
+        dispatcher.register(buildMsgTree("etell", EssentialsPermissions.CMD_TELL));
+        dispatcher.register(buildMsgTree("ewhisper", EssentialsPermissions.CMD_MSG));
+        EssentialsConfig.ConfigSnapshot config = EssentialsConfig.get();
+        if (config.overrideVanillaMessaging()) {
+            dispatcher.register(buildMsgTree("msg", EssentialsPermissions.CMD_MSG));
+            dispatcher.register(buildMsgTree("m", EssentialsPermissions.CMD_MSG));
+            dispatcher.register(buildMsgTree("w", EssentialsPermissions.CMD_MSG));
+        }
+        if (config.overrideVanillaMessaging() || config.overrideVanillaTell()) {
+            dispatcher.register(buildMsgTree("tell", EssentialsPermissions.CMD_TELL));
         }
 
         dispatcher.register(buildReplyTree("r"));
@@ -61,9 +65,10 @@ public final class MessagingCommands {
                 .executes(ctx -> executeSocialSpy(ctx.getSource())));
     }
 
-    private static LiteralArgumentBuilder<CommandSourceStack> buildMsgTree(String literal) {
+    private static LiteralArgumentBuilder<CommandSourceStack> buildMsgTree(String literal, String permission) {
         return Commands.literal(literal)
-                .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_MSG))
+                .requires(src -> EssentialsPermissions.has(src, permission)
+                        || EssentialsPermissions.has(src, EssentialsPermissions.CMD_MSG))
                 .then(Commands.argument("player", StringArgumentType.word())
                         .suggests(CommandHelper.suggestOnlinePlayers())
                         .then(Commands.argument("message", StringArgumentType.greedyString())
@@ -83,16 +88,28 @@ public final class MessagingCommands {
 
     private static int executeMsg(CommandSourceStack source, String targetName, String message) {
         LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
-        Optional<ServerPlayer> targetOpt = PlayerUtil.resolveOnline(source.getServer(), targetName);
-        if (targetOpt.isEmpty() || !VanishService.canViewerSee(
-                source.getEntity() instanceof ServerPlayer sp ? sp : null,
-                targetOpt.get()
-        )) {
-            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
-                    LocaleConfig.render(locale.unknownPlayer(), Map.of("player", targetName))));
+        PlayerLookupService.LookupResult lookup = PlayerLookupService.resolveOnlineOnly(source.getServer(), targetName);
+        if (lookup.isAmbiguous()) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, LocaleConfig.render(
+                    locale.player_lookup_ambiguous(),
+                    Map.of("input", targetName, "matches", PlayerLookupService.formatMatches(lookup.ambiguousMatches())))));
             return 0;
         }
-        return MessagingService.sendPrivateMessage(source, targetOpt.get(), message);
+        if (lookup.isNeverJoined()) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
+                    LocaleConfig.render(locale.player_never_joined(), Map.of("player", targetName))));
+            return 0;
+        }
+        ServerPlayer target = lookup.isOnline() ? source.getServer().getPlayerList().getPlayer(lookup.uuid()) : null;
+        if (target == null || !VanishService.canViewerSee(
+                source.getEntity() instanceof ServerPlayer sp ? sp : null,
+                target
+        )) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
+                    LocaleConfig.render(locale.unknownPlayer(), Map.of("player", lookup.name()))));
+            return 0;
+        }
+        return MessagingService.sendPrivateMessage(source, target, message);
     }
 
     private static int executeReply(CommandSourceStack source, String message) {

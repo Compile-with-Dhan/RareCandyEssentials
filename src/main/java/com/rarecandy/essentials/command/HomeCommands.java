@@ -5,14 +5,17 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
+import com.rarecandy.essentials.service.HomeSafetyValidator;
 import com.rarecandy.essentials.service.HomeService;
 import com.rarecandy.essentials.service.TeleportService;
 import com.rarecandy.essentials.storage.StoredLocation;
 import com.rarecandy.essentials.ui.HomeBrowserGui;
 import com.rarecandy.rarecandyapi.command.CommandHelper;
+import com.rarecandy.rarecandyapi.world.WorldUtil;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.ArrayList;
@@ -108,6 +111,16 @@ public final class HomeCommands {
             return 0;
         }
         String name = HomeService.normalizeName(rawName);
+        if (EssentialsConfig.get().blockUnsafeSetHome()
+                && !EssentialsPermissions.hasBypass(player, EssentialsPermissions.SETHOME_UNSAFE)) {
+            HomeSafetyValidator.SafetyResult safety = HomeSafetyValidator.validate(
+                    player.serverLevel(), player.getX(), player.getY(), player.getZ(), true);
+            if (!safety.safe()) {
+                CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
+                        LocaleConfig.render(locale.home_unsafe_set(), Map.of("reason", safety.reason()))));
+                return 0;
+            }
+        }
         int maxHomes = HomeService.resolveMaxHomes(player);
         Map<String, StoredLocation> current = HomeService.getHomes(player.getUUID());
         StoredLocation location = TeleportService.captureLocation(player);
@@ -166,8 +179,26 @@ public final class HomeCommands {
             return 0;
         }
 
+        StoredLocation targetLoc = homeOpt.get();
+        if (EssentialsConfig.get().blockUnsafeHomeTeleport()
+                && !EssentialsPermissions.hasBypass(player, EssentialsPermissions.HOME_UNSAFE)) {
+            Optional<ServerLevel> levelOpt = WorldUtil.getLevelById(source.getServer(), targetLoc.worldId());
+            if (levelOpt.isEmpty()) {
+                CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
+                        LocaleConfig.render(locale.spawnWorldMissing(), Map.of("world", targetLoc.worldId()))));
+                return 0;
+            }
+            HomeSafetyValidator.SafetyResult safety = HomeSafetyValidator.validate(
+                    levelOpt.get(), targetLoc.x(), targetLoc.y(), targetLoc.z(), false);
+            if (!safety.safe()) {
+                CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, LocaleConfig.render(
+                        locale.home_unsafe_teleport(), Map.of("name", displayLabel, "reason", safety.reason()))));
+                return 0;
+            }
+        }
+
         String finalLabel = displayLabel;
-        boolean ok = TeleportService.requestTeleport(player, homeOpt.get(), instant, true, () -> {
+        boolean ok = TeleportService.requestTeleport(player, targetLoc, instant, true, () -> {
             String msg = LocaleConfig.render(LocaleConfig.get().homeTeleport(), Map.of("name", finalLabel));
             CommandHelper.sendSuccess(player.createCommandSourceStack(), LocaleConfig.withPrefix(LocaleConfig.get(), msg));
         });

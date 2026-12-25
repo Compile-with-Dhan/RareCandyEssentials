@@ -1,5 +1,6 @@
 package com.rarecandy.essentials.service;
 
+import com.rarecandy.essentials.chat.TablistService;
 import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
@@ -151,6 +152,7 @@ public final class AfkService {
             boolean changed = setAfk(uuid, false, null, nowMs);
             if (changed) {
                 broadcastAfkExit(player);
+                TablistService.refreshPlayer(player);
             }
         }
     }
@@ -186,11 +188,13 @@ public final class AfkService {
                     if (state.afk && config.afkCancelOnMove()) {
                         setAfk(uuid, false, null, nowMs);
                         broadcastAfkExit(player);
+                        TablistService.refreshPlayer(player);
                     }
                 }
             } else if (shouldAutoAfk(state.lastActivityMs, nowMs, config.afkAutoSeconds(), state.afk)) {
                 setAfk(uuid, true, null, nowMs);
                 broadcastAfkEnter(player, null);
+                TablistService.refreshPlayer(player);
             }
 
             boolean kickExempt = EssentialsPermissions.hasBypass(player, EssentialsPermissions.AFK_KICKEXEMPT);

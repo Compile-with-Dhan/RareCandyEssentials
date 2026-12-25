@@ -1,0 +1,137 @@
+# RareCandyEssentials teleport, homes, warps, RTP, utilities, and world rules.
+# Full documentation: docs/configuration.md
+config_version = 1
+
+[teleport]
+# Seconds to stand still before teleporting (0 = instant).
+warmup_seconds = 3
+# Dedicated warmup in seconds for /spawn (0 = instant).
+spawn_warmup_seconds = 0
+# Cooldown in seconds between player teleports.
+cooldown_seconds = 5
+# Cancel warmup if the player walks away.
+cancel_warmup_on_move = true
+# Cancel warmup if the player takes damage.
+cancel_warmup_on_damage = true
+# Movement tolerance in blocks (head turning does not cancel).
+warmup_move_threshold_blocks = 0.35
+# Search nearby blocks for a safe landing spot.
+safe_teleport_enabled = true
+# Radius in blocks to search for a safe landing spot.
+safe_teleport_search_radius = 4
+# Block teleports while inside a Pixelmon battle.
+block_teleport_in_battle = true
+# Seconds before a /tpa or /tpahere request expires.
+tpa_expire_seconds = 60
+# Maximum distance in blocks for /jump.
+max_jump_distance = 100
+# Maximum wall thickness in blocks for /thru.
+max_thru_distance = 32
+
+[homes_and_warps]
+# Default home limit. Grant more via rarecandyessentials.sethome.multiple.<N>.
+default_max_homes = 3
+# Block /sethome inside lava, hazards, mid-air (>3 blocks), or over open void.
+block_unsafe_sethome = true
+# Cancel /home teleport if saved destination is now unsafe (lava, hazard, or void).
+block_unsafe_home_teleport = true
+# Require rarecandyessentials.warps.<name> for each warp.
+per_warp_permission = false
+# Teleport new players to spawn on their very first join.
+teleport_to_spawn_on_first_join = true
+# Route player respawns through Essentials spawn rules.
+respawn_at_spawn = true
+# Broadcast a welcome message on a player's first join.
+announce_first_join = true
+# Spawn group used for first-join players.
+first_join_spawn_group = "default"
+
+[back]
+# Save previous location when teleporting.
+save_on_teleport = true
+# Save death location when dying.
+save_on_death = true
+# When true, separates rarecandyessentials.back.onteleport (OP 0) and .ondeath (OP 2).
+split_back_permissions = true
+
+[rtp]
+# Enable /rtp and /tpr random teleport.
+enabled = true
+# Dimensions where players may run /rtp without rtp.anyworld.
+allowed_worlds = ["minecraft:overworld"]
+# Biomes skipped when picking random destinations.
+blocked_biomes = [
+  "minecraft:ocean",
+  "minecraft:deep_ocean",
+  "minecraft:warm_ocean",
+  "minecraft:lukewarm_ocean",
+  "minecraft:cold_ocean",
+  "minecraft:frozen_ocean",
+  "minecraft:deep_cold_ocean",
+  "minecraft:deep_frozen_ocean",
+  "minecraft:deep_lukewarm_ocean",
+  "minecraft:river",
+  "minecraft:frozen_river"
+]
+# Minimum distance from the world RTP center in blocks.
+min_radius = 250
+# Maximum distance from the world RTP center in blocks.
+max_radius = 5000
+# Safe-spot lookup attempts before failing.
+max_attempts = 16
+# Cooldown in seconds between /rtp uses.
+cooldown_seconds = 120
+# Warmup in seconds before /rtp teleports.
+warmup_seconds = 3
+# Currency cost per /rtp (0 = free; refunded if cancelled).
+cost = "0"
+
+# Per-world RTP centers written by /settpr <minRadius> <maxRadius>.
+[rtp.centers]
+
+[utility]
+# Kit name given once on first join (blank = disabled).
+first_join_kit = ""
+kit_gui_preview_enabled = true
+max_speed_multiplier = 10.0
+default_walk_speed = 0.1
+default_fly_speed = 0.05
+god_mode_disable_on_world_change = false
+god_mode_prevent_hunger_loss = true
+heal_clears_negative_effects = true
+heal_cooldown_seconds = 0
+feed_cooldown_seconds = 0
+repair_cooldown_seconds = 0
+unsafe_enchantments_allowed = false
+max_unsafe_enchant_level = 10
+rename_max_length = 48
+lore_max_lines = 10
+lore_max_line_length = 64
+powertool_enabled = true
+powertool_cooldown_millis = 500
+max_break_distance = 16
+allow_unlimited_items = true
+default_give_amount = 64
+
+[entity_safety]
+# Keep true so /killall and /butcher never delete wild or player Pixelmon.
+protect_pixelmon_on_killall = true
+protect_named = true
+protect_tamed_and_leashed = true
+# Protects floating holograms and display entities.
+protect_display_and_holograms = true
+max_killall_radius = 256
+
+[world_tools]
+max_spawn_mob_count = 25
+# Leave false so /fireball, /nuke, and /antioch do not break blocks.
+fun_commands_break_blocks = false
+ice_snow_max_radius = 16
+
+[death_and_respawn]
+# Honor rarecandyessentials.keepinv when keepInventory gamerule is false.
+keep_inv_permission_enabled = true
+# Honor rarecandyessentials.keepxp when keepInventory gamerule is false.
+keep_xp_permission_enabled = true
+# Valid values: BED_THEN_SPAWN | SPAWN_ALWAYS | VANILLA
+respawn_priority = "BED_THEN_SPAWN"

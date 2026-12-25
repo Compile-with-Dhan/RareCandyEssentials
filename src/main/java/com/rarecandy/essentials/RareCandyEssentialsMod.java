@@ -1,12 +1,17 @@
 package com.rarecandy.essentials;
 
 import com.mojang.logging.LogUtils;
+import com.rarecandy.essentials.chat.LuckPermsTablistBridge;
+import com.rarecandy.essentials.chat.TablistListener;
+import com.rarecandy.essentials.chat.TablistService;
 import com.rarecandy.essentials.command.CommandRegistrar;
 import com.rarecandy.essentials.config.DiscordConfig;
 import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.config.TextFileStore;
 import com.rarecandy.essentials.config.WorthConfig;
+import com.rarecandy.essentials.customcmd.CustomCommandConfig;
+import com.rarecandy.essentials.customcmd.CustomCommandService;
 import com.rarecandy.essentials.discord.DiscordBridgeService;
 import com.rarecandy.essentials.listener.ChatAndActivityListener;
 import com.rarecandy.essentials.listener.DiscordBridgeListener;
@@ -62,7 +67,7 @@ import java.nio.file.Path;
 public class RareCandyEssentialsMod {
 
     public static final String MOD_ID = "rarecandyessentials";
-    public static final String VERSION = "1.2.0-rc.1";
+    public static final String VERSION = "1.2.0-rc.4";
     private static final Logger LOGGER = LogUtils.getLogger();
 
     public RareCandyEssentialsMod(IEventBus modEventBus) {
@@ -75,6 +80,7 @@ public class RareCandyEssentialsMod {
         NeoForge.EVENT_BUS.addListener(this::onServerStopped);
         NeoForge.EVENT_BUS.register(new PlayerLifecycleListener());
         NeoForge.EVENT_BUS.register(new ChatAndActivityListener());
+        NeoForge.EVENT_BUS.register(new TablistListener());
         NeoForge.EVENT_BUS.register(new ModerationListener());
         NeoForge.EVENT_BUS.register(new UtilityListener());
         NeoForge.EVENT_BUS.register(new WorldAndDeathListener());
@@ -91,6 +97,7 @@ public class RareCandyEssentialsMod {
         TextFileStore.load(configRoot);
         WorthConfig.load(configRoot);
         DiscordConfig.load(configRoot);
+        CustomCommandConfig.load(configRoot);
         LOGGER.info("[RareCandyEssentials] Common setup complete (v{}, {} permission nodes).",
                 VERSION, EssentialsPermissionNodes.size());
     }
@@ -106,6 +113,7 @@ public class RareCandyEssentialsMod {
         TextFileStore.load(configRoot);
         WorthConfig.load(configRoot);
         DiscordConfig.load(configRoot);
+        CustomCommandConfig.load(configRoot);
 
         if (!DatabaseManager.isInitialized()) {
             DatabaseManager.initStandalone(configRoot.resolve("rarecandyapi"));
@@ -115,30 +123,45 @@ public class RareCandyEssentialsMod {
             int spawnCount = SpawnService.reloadFromDatabase();
             int warpCount = WarpService.reloadFromDatabase();
             int jailCount = JailService.reloadFromDatabase();
-            int kitCount = KitService.reloadFromDatabase();
+            int kitCount = KitService.reload(configRoot);
             int signCount = EssentialsSignService.reloadFromDatabase();
             int discordLinks = DiscordBridgeService.reloadLinksFromDatabase();
-            LOGGER.info("[RareCandyEssentials] Database ready ({}), loaded {} spawn(s), {} warp(s), {} jail(s), {} kit(s), {} sign(s), and {} discord link(s).",
-                    EssentialsDatabase.getBackendName(), spawnCount, warpCount, jailCount, kitCount, signCount, discordLinks);
+            LOGGER.info("[RareCandyEssentials] Database ready ({}), loaded {} spawn(s), {} warp(s), {} jail(s), {} kit(s) ({} categories), {} sign(s), {} custom command(s), and {} discord link(s).",
+                    EssentialsDatabase.getBackendName(), spawnCount, warpCount, jailCount, kitCount,
+                    KitService.categorySize(), signCount, CustomCommandConfig.get().commands().size(), discordLinks);
         } else {
-            LOGGER.warn("[RareCandyEssentials] Running without active database persistence.");
+            int kitCount = KitService.reload(configRoot);
+            LOGGER.warn("[RareCandyEssentials] Running without active database persistence (loaded {} TOML kit(s)).", kitCount);
         }
         UserRepository.startPeriodicFlush();
     }
 
     private void onServerStarted(ServerStartedEvent event) {
+        TablistService.evaluateState(EssentialsConfig.get());
+        LuckPermsTablistBridge.register();
         DiscordBridgeService.start();
-        LOGGER.info("[RareCandyEssentials] Started v{} (respectEcoBridge={}, enableRootEcoCommands={}, enableChatFormatting={}, discordActive={}).",
+        LOGGER.info("[RareCandyEssentials] Started v{} (respectEcoBridge={}, enableRootEcoCommands={}, enableChatFormatting={}, tablist={}, discordActive={}).",
                 VERSION,
                 EssentialsConfig.get().respectEcoBridge(),
                 EssentialsConfig.get().enableRootEcoCommands(),
                 EssentialsConfig.get().enableChatFormatting(),
+                TablistService.getStatusSummary(),
                 DiscordBridgeService.isBridgeEnabled());
     }
 
     private void onServerStopping(ServerStoppingEvent event) {
+        LuckPermsTablistBridge.unregister();
         DiscordBridgeService.stop();
         UserRepository.stopPeriodicFlush();
+        if (event.getServer() != null && event.getServer().getPlayerList() != null) {
+            for (net.minecraft.server.level.ServerPlayer online : event.getServer().getPlayerList().getPlayers()) {
+                UserRepository.getCached(online.getUUID()).ifPresent(user -> {
+                    var loc = TeleportService.captureLocation(online);
+                    user.setLogoutLocation(loc);
+                    user.setLastLocation(loc);
+                });
+            }
+        }
         int flushed = UserRepository.flushAllSync(System.currentTimeMillis());
         PlayerUtilityService.flushAllSync();
         LOGGER.info("[RareCandyEssentials] Flushed {} user record(s) before shutdown.", flushed);
@@ -165,6 +188,7 @@ public class RareCandyEssentialsMod {
         JailService.clearAll();
         VanishService.clearAll();
         KitService.clearAll();
+        CustomCommandService.clearAll();
         PlayerUtilityService.clearAll();
         WorkstationAndMiscService.clearAll();
         WorldTimeWeatherService.clearAll();

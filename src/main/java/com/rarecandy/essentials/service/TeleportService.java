@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
+import com.rarecandy.essentials.storage.EssentialsDatabase;
 import com.rarecandy.essentials.storage.StoredLocation;
 import com.rarecandy.essentials.storage.UserData;
 import com.rarecandy.essentials.storage.UserRepository;
@@ -14,11 +15,19 @@ import com.rarecandy.rarecandyapi.pokemon.PokemonHelper;
 import com.rarecandy.rarecandyapi.util.TimeUtil;
 import com.rarecandy.rarecandyapi.util.WarmupManager;
 import com.rarecandy.rarecandyapi.world.WorldUtil;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.storage.LevelResource;
 import org.slf4j.Logger;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Map;
 import java.util.Optional;
@@ -112,6 +121,24 @@ public final class TeleportService {
             boolean requireSafe,
             Runnable onTeleported
     ) {
+        return requestTeleportWithWarmup(
+                player,
+                destination,
+                EssentialsConfig.get().teleportWarmupSeconds(),
+                instant,
+                requireSafe,
+                onTeleported
+        );
+    }
+
+    public static boolean requestTeleportWithWarmup(
+            ServerPlayer player,
+            StoredLocation destination,
+            int warmupSecondsOverride,
+            boolean instant,
+            boolean requireSafe,
+            Runnable onTeleported
+    ) {
         if (player == null || destination == null || !destination.isValid()) {
             return false;
         }
@@ -154,21 +181,22 @@ public final class TeleportService {
         }
 
         boolean warmupBypass = EssentialsPermissions.hasBypass(player, EssentialsPermissions.BYPASS_WARMUP);
-        if (shouldSkipWarmup(config.teleportWarmupSeconds(), instant, warmupBypass)) {
+        int effectiveWarmup = Math.max(0, warmupSecondsOverride);
+        if (shouldSkipWarmup(effectiveWarmup, instant, warmupBypass)) {
             return executeTeleportNow(player, destination, instant, requireSafe, onTeleported);
         }
 
         double threshold = config.warmupMoveThresholdBlocks();
         double thresholdSq = threshold * threshold;
         WarmupManager.WarmupRequest request = new WarmupManager.WarmupRequest(
-                config.teleportWarmupSeconds(),
+                effectiveWarmup,
                 config.cancelWarmupOnMove(),
                 thresholdSq,
                 config.cancelWarmupOnDamage(),
                 true,
                 secondsLeft -> {
                     LocaleConfig.LocaleSnapshot l = LocaleConfig.get();
-                    String template = secondsLeft == config.teleportWarmupSeconds()
+                    String template = secondsLeft == effectiveWarmup
                             ? l.teleportWarmupStart()
                             : l.teleportWarmupTick();
                     String msg = LocaleConfig.render(template, Map.of("seconds", String.valueOf(secondsLeft)));
@@ -253,6 +281,57 @@ public final class TeleportService {
             onTeleported.run();
         }
         return true;
+    }
+
+    public static Optional<StoredLocation> resolveOfflineLocation(MinecraftServer server, UUID uuid) {
+        if (uuid == null) {
+            return Optional.empty();
+        }
+        Optional<StoredLocation> dbLoc = EssentialsDatabase.findLastLocation(uuid);
+        if (dbLoc.isPresent() && dbLoc.get().isValid()) {
+            return dbLoc;
+        }
+        if (server == null) {
+            return Optional.empty();
+        }
+        Path playerDataDir = server.getWorldPath(LevelResource.PLAYER_DATA_DIR);
+        return readPlayerDataLocation(playerDataDir.resolve(uuid + ".dat"));
+    }
+
+    public static Optional<StoredLocation> readPlayerDataLocation(Path datFile) {
+        if (datFile == null || !Files.isRegularFile(datFile)) {
+            return Optional.empty();
+        }
+        try {
+            CompoundTag tag = NbtIo.readCompressed(datFile, NbtAccounter.unlimitedHeap());
+            if (!tag.contains("Pos", Tag.TAG_LIST)) {
+                return Optional.empty();
+            }
+            ListTag posList = tag.getList("Pos", Tag.TAG_DOUBLE);
+            if (posList.size() < 3) {
+                return Optional.empty();
+            }
+            double x = posList.getDouble(0);
+            double y = posList.getDouble(1);
+            double z = posList.getDouble(2);
+            float yaw = 0.0f;
+            float pitch = 0.0f;
+            if (tag.contains("Rotation", Tag.TAG_LIST)) {
+                ListTag rotList = tag.getList("Rotation", Tag.TAG_FLOAT);
+                if (rotList.size() >= 2) {
+                    yaw = rotList.getFloat(0);
+                    pitch = rotList.getFloat(1);
+                }
+            }
+            String dim = tag.contains("Dimension", Tag.TAG_STRING)
+                    ? tag.getString("Dimension")
+                    : "minecraft:overworld";
+            StoredLocation loc = new StoredLocation(dim, x, y, z, yaw, pitch);
+            return loc.isValid() ? Optional.of(loc) : Optional.empty();
+        } catch (Exception ex) {
+            LOGGER.warn("[RareCandyEssentials] Failed reading offline playerdata '{}': {}", datFile.getFileName(), ex.getMessage());
+            return Optional.empty();
+        }
     }
 
     public static void cleanupPlayer(UUID uuid) {

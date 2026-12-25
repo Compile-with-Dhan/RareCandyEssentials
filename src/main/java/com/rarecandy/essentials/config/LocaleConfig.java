@@ -1,12 +1,34 @@
 package com.rarecandy.essentials.config;
 
+import com.electronwill.nightconfig.core.CommentedConfig;
+import com.electronwill.nightconfig.core.UnmodifiableConfig;
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 public final class LocaleConfig {
 
-    public static final String LOCALE_FILE_NAME = "messages.json";
+    public static final String LOCALE_FILE_NAME = "messages.toml";
+    private static final Gson GSON = new Gson();
+    private static final List<String> SECTION_ORDER = List.of(
+            "general",
+            "teleport",
+            "homes_and_warps",
+            "rtp",
+            "chat",
+            "moderation",
+            "kits",
+            "utility",
+            "world",
+            "economy",
+            "signs",
+            "discord",
+            "custom_commands"
+    );
 
     private static final AtomicReference<LocaleSnapshot> SNAPSHOT = new AtomicReference<>(LocaleSnapshot.defaults());
 
@@ -18,15 +40,37 @@ public final class LocaleConfig {
     }
 
     public static LocaleSnapshot load(Path configRootDir) {
+        Path baseDir = EssentialsConfig.resolveModDir(configRootDir);
+        TomlConfigLoader.ensureDirectories(baseDir);
         Path file = resolveLocaleFile(configRootDir);
-        RawLocale raw = SafeJsonConfigLoader.loadOrCreate(file, RawLocale.class, RawLocale::defaults);
+        CommentedConfig cfg = TomlConfigLoader.load(file, "lang/" + LOCALE_FILE_NAME, TomlConfigLoader.backupsDir(baseDir));
+        RawLocale raw = fromToml(cfg);
         LocaleSnapshot snapshot = LocaleSnapshot.fromRaw(raw);
         SNAPSHOT.set(snapshot);
         return snapshot;
     }
 
     public static Path resolveLocaleFile(Path configRootDir) {
-        return EssentialsConfig.resolveModDir(configRootDir).resolve(LOCALE_FILE_NAME);
+        return EssentialsConfig.resolveLangDir(configRootDir).resolve(LOCALE_FILE_NAME);
+    }
+
+    private static RawLocale fromToml(CommentedConfig cfg) {
+        JsonObject merged = GSON.toJsonTree(RawLocale.defaults()).getAsJsonObject();
+        if (cfg != null) {
+            for (String sec : SECTION_ORDER) {
+                Object subObj = cfg.get(List.of(sec));
+                if (subObj instanceof UnmodifiableConfig sub) {
+                    for (UnmodifiableConfig.Entry entry : sub.entrySet()) {
+                        Object value = entry.getValue();
+                        if (value != null) {
+                            merged.addProperty(entry.getKey(), String.valueOf(value));
+                        }
+                    }
+                }
+            }
+        }
+        RawLocale parsed = GSON.fromJson(merged, RawLocale.class);
+        return parsed != null ? parsed : RawLocale.defaults();
     }
 
     public static String render(String template, Map<String, String> placeholders) {
@@ -347,6 +391,15 @@ public final class LocaleConfig {
         public String dumpCreated;
         public String discordBroadcastSent;
         public String discordResyncDone;
+        public String kitNoSpace;
+        public String kitInsufficientFunds;
+        public String kitCategoryNotFound;
+        public String kitResetDone;
+        public String customCmdDisabled;
+        public String customCmdNoPermission;
+        public String customCmdCooldown;
+        public String customCmdInvalidArg;
+        public String customCmdRefunded;
         public String staffChatToggleOn;
         public String staffChatToggleOff;
         public String playtimeSelf;
@@ -362,9 +415,23 @@ public final class LocaleConfig {
         public String tradeCollected;
         public String tradeOutOfStock;
         public String tradeSuccess;
+        public String spawnTeleportSelfDefault;
+        public String spawnTeleportOtherSenderDefault;
+        public String spawnTeleportOtherTargetDefault;
+        public String home_unsafe_set;
+        public String home_unsafe_teleport;
+        public String player_never_joined;
+        public String player_lookup_ambiguous;
+        public String tpoff_success;
+        public String tpoff_no_location;
+        public String staff_chat_toggled_on;
+        public String staff_chat_toggled_off;
 
         public static RawLocale defaults() {
-            LocaleSnapshot d = LocaleSnapshot.defaults();
+            return fromSnapshot(LocaleSnapshot.defaults());
+        }
+
+        public static RawLocale fromSnapshot(LocaleSnapshot d) {
             RawLocale raw = new RawLocale();
             raw.prefix = d.prefix();
             raw.playerOnly = d.playerOnly();
@@ -667,6 +734,15 @@ public final class LocaleConfig {
             raw.dumpCreated = d.dumpCreated();
             raw.discordBroadcastSent = d.discordBroadcastSent();
             raw.discordResyncDone = d.discordResyncDone();
+            raw.kitNoSpace = d.kitNoSpace();
+            raw.kitInsufficientFunds = d.kitInsufficientFunds();
+            raw.kitCategoryNotFound = d.kitCategoryNotFound();
+            raw.kitResetDone = d.kitResetDone();
+            raw.customCmdDisabled = d.customCmdDisabled();
+            raw.customCmdNoPermission = d.customCmdNoPermission();
+            raw.customCmdCooldown = d.customCmdCooldown();
+            raw.customCmdInvalidArg = d.customCmdInvalidArg();
+            raw.customCmdRefunded = d.customCmdRefunded();
             raw.staffChatToggleOn = d.staffChatToggleOn();
             raw.staffChatToggleOff = d.staffChatToggleOff();
             raw.playtimeSelf = d.playtimeSelf();
@@ -682,6 +758,17 @@ public final class LocaleConfig {
             raw.tradeCollected = d.tradeCollected();
             raw.tradeOutOfStock = d.tradeOutOfStock();
             raw.tradeSuccess = d.tradeSuccess();
+            raw.spawnTeleportSelfDefault = d.spawnTeleportSelfDefault();
+            raw.spawnTeleportOtherSenderDefault = d.spawnTeleportOtherSenderDefault();
+            raw.spawnTeleportOtherTargetDefault = d.spawnTeleportOtherTargetDefault();
+            raw.home_unsafe_set = d.home_unsafe_set();
+            raw.home_unsafe_teleport = d.home_unsafe_teleport();
+            raw.player_never_joined = d.player_never_joined();
+            raw.player_lookup_ambiguous = d.player_lookup_ambiguous();
+            raw.tpoff_success = d.tpoff_success();
+            raw.tpoff_no_location = d.tpoff_no_location();
+            raw.staff_chat_toggled_on = d.staff_chat_toggled_on();
+            raw.staff_chat_toggled_off = d.staff_chat_toggled_off();
             return raw;
         }
     }
@@ -988,6 +1075,15 @@ public final class LocaleConfig {
         private final String dumpCreated;
         private final String discordBroadcastSent;
         private final String discordResyncDone;
+        private final String kitNoSpace;
+        private final String kitInsufficientFunds;
+        private final String kitCategoryNotFound;
+        private final String kitResetDone;
+        private final String customCmdDisabled;
+        private final String customCmdNoPermission;
+        private final String customCmdCooldown;
+        private final String customCmdInvalidArg;
+        private final String customCmdRefunded;
         private final String staffChatToggleOn;
         private final String staffChatToggleOff;
         private final String playtimeSelf;
@@ -1003,6 +1099,17 @@ public final class LocaleConfig {
         private final String tradeCollected;
         private final String tradeOutOfStock;
         private final String tradeSuccess;
+        private final String spawnTeleportSelfDefault;
+        private final String spawnTeleportOtherSenderDefault;
+        private final String spawnTeleportOtherTargetDefault;
+        private final String home_unsafe_set;
+        private final String home_unsafe_teleport;
+        private final String player_never_joined;
+        private final String player_lookup_ambiguous;
+        private final String tpoff_success;
+        private final String tpoff_no_location;
+        private final String staff_chat_toggled_on;
+        private final String staff_chat_toggled_off;
 
         private LocaleSnapshot(RawLocale src) {
             this.prefix = src.prefix;
@@ -1306,6 +1413,15 @@ public final class LocaleConfig {
             this.dumpCreated = src.dumpCreated;
             this.discordBroadcastSent = src.discordBroadcastSent;
             this.discordResyncDone = src.discordResyncDone;
+            this.kitNoSpace = src.kitNoSpace;
+            this.kitInsufficientFunds = src.kitInsufficientFunds;
+            this.kitCategoryNotFound = src.kitCategoryNotFound;
+            this.kitResetDone = src.kitResetDone;
+            this.customCmdDisabled = src.customCmdDisabled;
+            this.customCmdNoPermission = src.customCmdNoPermission;
+            this.customCmdCooldown = src.customCmdCooldown;
+            this.customCmdInvalidArg = src.customCmdInvalidArg;
+            this.customCmdRefunded = src.customCmdRefunded;
             this.staffChatToggleOn = src.staffChatToggleOn;
             this.staffChatToggleOff = src.staffChatToggleOff;
             this.playtimeSelf = src.playtimeSelf;
@@ -1321,6 +1437,17 @@ public final class LocaleConfig {
             this.tradeCollected = src.tradeCollected;
             this.tradeOutOfStock = src.tradeOutOfStock;
             this.tradeSuccess = src.tradeSuccess;
+            this.spawnTeleportSelfDefault = src.spawnTeleportSelfDefault;
+            this.spawnTeleportOtherSenderDefault = src.spawnTeleportOtherSenderDefault;
+            this.spawnTeleportOtherTargetDefault = src.spawnTeleportOtherTargetDefault;
+            this.home_unsafe_set = src.home_unsafe_set;
+            this.home_unsafe_teleport = src.home_unsafe_teleport;
+            this.player_never_joined = src.player_never_joined;
+            this.player_lookup_ambiguous = src.player_lookup_ambiguous;
+            this.tpoff_success = src.tpoff_success;
+            this.tpoff_no_location = src.tpoff_no_location;
+            this.staff_chat_toggled_on = src.staff_chat_toggled_on;
+            this.staff_chat_toggled_off = src.staff_chat_toggled_off;
         }
 
         public String prefix() { return prefix; }
@@ -1624,6 +1751,15 @@ public final class LocaleConfig {
         public String dumpCreated() { return dumpCreated; }
         public String discordBroadcastSent() { return discordBroadcastSent; }
         public String discordResyncDone() { return discordResyncDone; }
+        public String kitNoSpace() { return kitNoSpace; }
+        public String kitInsufficientFunds() { return kitInsufficientFunds; }
+        public String kitCategoryNotFound() { return kitCategoryNotFound; }
+        public String kitResetDone() { return kitResetDone; }
+        public String customCmdDisabled() { return customCmdDisabled; }
+        public String customCmdNoPermission() { return customCmdNoPermission; }
+        public String customCmdCooldown() { return customCmdCooldown; }
+        public String customCmdInvalidArg() { return customCmdInvalidArg; }
+        public String customCmdRefunded() { return customCmdRefunded; }
         public String staffChatToggleOn() { return staffChatToggleOn; }
         public String staffChatToggleOff() { return staffChatToggleOff; }
         public String playtimeSelf() { return playtimeSelf; }
@@ -1639,6 +1775,17 @@ public final class LocaleConfig {
         public String tradeCollected() { return tradeCollected; }
         public String tradeOutOfStock() { return tradeOutOfStock; }
         public String tradeSuccess() { return tradeSuccess; }
+        public String spawnTeleportSelfDefault() { return spawnTeleportSelfDefault; }
+        public String spawnTeleportOtherSenderDefault() { return spawnTeleportOtherSenderDefault; }
+        public String spawnTeleportOtherTargetDefault() { return spawnTeleportOtherTargetDefault; }
+        public String home_unsafe_set() { return home_unsafe_set; }
+        public String home_unsafe_teleport() { return home_unsafe_teleport; }
+        public String player_never_joined() { return player_never_joined; }
+        public String player_lookup_ambiguous() { return player_lookup_ambiguous; }
+        public String tpoff_success() { return tpoff_success; }
+        public String tpoff_no_location() { return tpoff_no_location; }
+        public String staff_chat_toggled_on() { return staff_chat_toggled_on; }
+        public String staff_chat_toggled_off() { return staff_chat_toggled_off; }
 
         public static LocaleSnapshot defaults() {
             RawLocale d = new RawLocale();
@@ -1943,6 +2090,15 @@ public final class LocaleConfig {
             d.dumpCreated = "&aDiagnostic dump written to &f{path}&a.";
             d.discordBroadcastSent = "&aSent Discord broadcast to &f{target}&a.";
             d.discordResyncDone = "&aResynced Discord roles/nicknames for &f{count} &alinked player(s).";
+            d.kitNoSpace = "&cNot enough free inventory space to claim kit '&f{name}&c'.";
+            d.kitInsufficientFunds = "&cYou need &e{cost} &cto claim kit '&f{name}&c'.";
+            d.kitCategoryNotFound = "&cKit category '&f{category}&c' was not found.";
+            d.kitResetDone = "&aReset kit claim/cooldown '&f{kit}&a' for &f{player}&a.";
+            d.customCmdDisabled = "&cCustom command '/{command}' is currently disabled.";
+            d.customCmdNoPermission = "&cYou do not have permission to use '/{command}'.";
+            d.customCmdCooldown = "&cYou must wait &f{remaining} &cbefore using '/{command}' again.";
+            d.customCmdInvalidArg = "&c{reason}";
+            d.customCmdRefunded = "&cCommand '/{command}' failed; &f{amount} &chas been refunded.";
             d.staffChatToggleOn = "&bStaff chat mode: &aenabled&b.";
             d.staffChatToggleOff = "&bStaff chat mode: &cdisabled&b.";
             d.playtimeSelf = "&7Your total playtime: &a{duration}";
@@ -1958,6 +2114,17 @@ public final class LocaleConfig {
             d.tradeCollected = "&aCollected earnings from trade sign.";
             d.tradeOutOfStock = "&cThis trade sign is currently out of stock.";
             d.tradeSuccess = "&aTrade completed!";
+            d.spawnTeleportSelfDefault = "&aTeleported to spawn.";
+            d.spawnTeleportOtherSenderDefault = "&aTeleported &f{player} &ato spawn.";
+            d.spawnTeleportOtherTargetDefault = "&aYou were teleported to spawn.";
+            d.home_unsafe_set = "&cCannot set home here: {reason}.";
+            d.home_unsafe_teleport = "&cTeleport cancelled: home '&f{name}&c' is unsafe ({reason}).";
+            d.player_never_joined = "&cPlayer {player} has never joined this server.";
+            d.player_lookup_ambiguous = "&eMultiple players matched '{input}': {matches}. Please type a more specific name.";
+            d.tpoff_success = "&aTeleported to &f{player}&a's last location in &f{world} &7({x}, {y}, {z})&a.";
+            d.tpoff_no_location = "&cNo saved or playerdata logout location found for &f{player}&c.";
+            d.staff_chat_toggled_on = "&bStaff chat mode: &aenabled&b.";
+            d.staff_chat_toggled_off = "&bStaff chat mode: &cdisabled&b.";
             return new LocaleSnapshot(d);
         }
 
@@ -2268,6 +2435,15 @@ public final class LocaleConfig {
             out.dumpCreated = nonBlank(raw.dumpCreated, d.dumpCreated);
             out.discordBroadcastSent = nonBlank(raw.discordBroadcastSent, d.discordBroadcastSent);
             out.discordResyncDone = nonBlank(raw.discordResyncDone, d.discordResyncDone);
+            out.kitNoSpace = nonBlank(raw.kitNoSpace, d.kitNoSpace);
+            out.kitInsufficientFunds = nonBlank(raw.kitInsufficientFunds, d.kitInsufficientFunds);
+            out.kitCategoryNotFound = nonBlank(raw.kitCategoryNotFound, d.kitCategoryNotFound);
+            out.kitResetDone = nonBlank(raw.kitResetDone, d.kitResetDone);
+            out.customCmdDisabled = nonBlank(raw.customCmdDisabled, d.customCmdDisabled);
+            out.customCmdNoPermission = nonBlank(raw.customCmdNoPermission, d.customCmdNoPermission);
+            out.customCmdCooldown = nonBlank(raw.customCmdCooldown, d.customCmdCooldown);
+            out.customCmdInvalidArg = nonBlank(raw.customCmdInvalidArg, d.customCmdInvalidArg);
+            out.customCmdRefunded = nonBlank(raw.customCmdRefunded, d.customCmdRefunded);
             out.staffChatToggleOn = nonBlank(raw.staffChatToggleOn, d.staffChatToggleOn);
             out.staffChatToggleOff = nonBlank(raw.staffChatToggleOff, d.staffChatToggleOff);
             out.playtimeSelf = nonBlank(raw.playtimeSelf, d.playtimeSelf);
@@ -2283,6 +2459,17 @@ public final class LocaleConfig {
             out.tradeCollected = nonBlank(raw.tradeCollected, d.tradeCollected);
             out.tradeOutOfStock = nonBlank(raw.tradeOutOfStock, d.tradeOutOfStock);
             out.tradeSuccess = nonBlank(raw.tradeSuccess, d.tradeSuccess);
+            out.spawnTeleportSelfDefault = nonBlank(raw.spawnTeleportSelfDefault, d.spawnTeleportSelfDefault);
+            out.spawnTeleportOtherSenderDefault = nonBlank(raw.spawnTeleportOtherSenderDefault, d.spawnTeleportOtherSenderDefault);
+            out.spawnTeleportOtherTargetDefault = nonBlank(raw.spawnTeleportOtherTargetDefault, d.spawnTeleportOtherTargetDefault);
+            out.home_unsafe_set = nonBlank(raw.home_unsafe_set, d.home_unsafe_set);
+            out.home_unsafe_teleport = nonBlank(raw.home_unsafe_teleport, d.home_unsafe_teleport);
+            out.player_never_joined = nonBlank(raw.player_never_joined, d.player_never_joined);
+            out.player_lookup_ambiguous = nonBlank(raw.player_lookup_ambiguous, d.player_lookup_ambiguous);
+            out.tpoff_success = nonBlank(raw.tpoff_success, d.tpoff_success);
+            out.tpoff_no_location = nonBlank(raw.tpoff_no_location, d.tpoff_no_location);
+            out.staff_chat_toggled_on = nonBlank(raw.staff_chat_toggled_on, d.staff_chat_toggled_on);
+            out.staff_chat_toggled_off = nonBlank(raw.staff_chat_toggled_off, d.staff_chat_toggled_off);
             return new LocaleSnapshot(out);
         }
 

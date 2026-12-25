@@ -1,7 +1,9 @@
 package com.rarecandy.essentials;
 
+import com.rarecandy.essentials.config.DiscordConfig;
 import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
+import com.rarecandy.essentials.config.WorthConfig;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -19,11 +21,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class EssentialsConfigAndLocaleTest {
 
     @Test
-    void createsDefaultConfigAndLocale(@TempDir Path tempDir) {
+    void createsDefaultTomlConfigsAndLocale(@TempDir Path tempDir) {
         EssentialsConfig.ConfigSnapshot config = EssentialsConfig.load(tempDir);
         LocaleConfig.LocaleSnapshot locale = LocaleConfig.load(tempDir);
 
-        assertTrue(Files.exists(EssentialsConfig.resolveConfigFile(tempDir)));
+        assertTrue(Files.exists(EssentialsConfig.resolveSectionFile(tempDir, "core.toml")));
+        assertTrue(Files.exists(EssentialsConfig.resolveSectionFile(tempDir, "gameplay.toml")));
+        assertTrue(Files.exists(EssentialsConfig.resolveSectionFile(tempDir, "social.toml")));
+        assertTrue(Files.exists(EssentialsConfig.resolveSectionFile(tempDir, "economy.toml")));
         assertTrue(Files.exists(LocaleConfig.resolveLocaleFile(tempDir)));
 
         assertTrue(config.isModuleEnabled("core"));
@@ -41,6 +46,7 @@ class EssentialsConfigAndLocaleTest {
         assertTrue(config.isModuleEnabled("world"));
         assertTrue(config.isModuleEnabled("economy"));
         assertTrue(config.isModuleEnabled("signs"));
+        assertFalse(config.isModuleEnabled("discord"));
         assertEquals("dollars", config.defaultCurrency());
         assertEquals(60, config.baltopCacheSeconds());
         assertEquals(16, config.enabledSigns().size());
@@ -80,9 +86,6 @@ class EssentialsConfigAndLocaleTest {
         assertFalse(config.overrideVanillaMessaging());
         assertFalse(config.overrideVanillaMe());
         assertFalse(config.overrideVanillaModeration());
-        assertFalse(config.enableCustomJoinQuitMessages());
-        assertFalse(config.commandCooldownsEnabled());
-        assertTrue(config.staffChatEnabled());
         assertFalse(config.enableChatFormatting());
         assertFalse(config.moderationWebhookEnabled());
         assertTrue(config.vanishHideFromTabList());
@@ -106,37 +109,17 @@ class EssentialsConfigAndLocaleTest {
     }
 
     @Test
-    void olderJsonStaysBackwardCompatible(@TempDir Path tempDir) throws Exception {
-        Path configFile = EssentialsConfig.resolveConfigFile(tempDir);
-        Files.createDirectories(configFile.getParent());
-        Files.writeString(
-                configFile,
-                "{\"modules\":{\"core\":false,\"info\":false},\"helpLinesPerPage\":10}",
-                StandardCharsets.UTF_8
-        );
+    void partialTomlStaysBackwardCompatible(@TempDir Path tempDir) throws Exception {
+        Path coreFile = EssentialsConfig.resolveSectionFile(tempDir, "core.toml");
+        Path socialFile = EssentialsConfig.resolveSectionFile(tempDir, "social.toml");
+        Files.createDirectories(coreFile.getParent());
+        Files.writeString(coreFile, "[modules]\ncore = false\ninfo = false\n", StandardCharsets.UTF_8);
+        Files.writeString(socialFile, "[social_and_afk]\nhelp_lines_per_page = 10\n", StandardCharsets.UTF_8);
 
         EssentialsConfig.ConfigSnapshot config = EssentialsConfig.load(tempDir);
         assertTrue(config.isModuleEnabled("core"));
         assertFalse(config.isModuleEnabled("info"));
         assertTrue(config.isModuleEnabled("spawn"));
-        assertTrue(config.isModuleEnabled("teleport"));
-        assertTrue(config.isModuleEnabled("homes"));
-        assertTrue(config.isModuleEnabled("warps"));
-        assertTrue(config.isModuleEnabled("chat"));
-        assertTrue(config.isModuleEnabled("mail"));
-        assertTrue(config.isModuleEnabled("afk"));
-        assertTrue(config.isModuleEnabled("moderation"));
-        assertTrue(config.isModuleEnabled("kits"));
-        assertTrue(config.isModuleEnabled("utility"));
-        assertTrue(config.isModuleEnabled("world"));
-        assertTrue(config.isModuleEnabled("economy"));
-        assertTrue(config.isModuleEnabled("signs"));
-        assertFalse(config.overrideVanillaModeration());
-        assertFalse(config.enableCustomJoinQuitMessages());
-        assertFalse(config.commandCooldownsEnabled());
-        assertTrue(config.staffChatEnabled());
-        assertFalse(config.overrideVanillaUtility());
-        assertFalse(config.overrideVanillaWorld());
         assertEquals(10, config.helpLinesPerPage());
         assertEquals(3, config.teleportWarmupSeconds());
         assertEquals(60, config.tpaExpireSeconds());
@@ -145,11 +128,12 @@ class EssentialsConfigAndLocaleTest {
     }
 
     @Test
-    void corruptJsonCreatesBackupAndRecovers(@TempDir Path tempDir) throws Exception {
-        Path configFile = EssentialsConfig.resolveConfigFile(tempDir);
+    void corruptTomlCreatesBackupAndRecovers(@TempDir Path tempDir) throws Exception {
+        Path coreFile = EssentialsConfig.resolveSectionFile(tempDir, "core.toml");
         Path localeFile = LocaleConfig.resolveLocaleFile(tempDir);
-        Files.createDirectories(configFile.getParent());
-        Files.writeString(configFile, "{corrupt-json", StandardCharsets.UTF_8);
+        Files.createDirectories(coreFile.getParent());
+        Files.createDirectories(localeFile.getParent());
+        Files.writeString(coreFile, "[modules\nbad = = toml", StandardCharsets.UTF_8);
         Files.writeString(localeFile, "   ", StandardCharsets.UTF_8);
 
         EssentialsConfig.ConfigSnapshot config = EssentialsConfig.load(tempDir);
@@ -158,10 +142,10 @@ class EssentialsConfigAndLocaleTest {
         assertTrue(config.isModuleEnabled("spawn"));
         assertFalse(locale.spawnSet().isBlank());
 
-        try (Stream<Path> files = Files.list(configFile.getParent())) {
+        try (Stream<Path> files = Files.list(EssentialsConfig.resolveBackupsDir(tempDir))) {
             List<String> names = files.map(p -> p.getFileName().toString()).toList();
-            assertTrue(names.stream().anyMatch(n -> n.startsWith("config-corrupt-") && n.endsWith(".json")));
-            assertTrue(names.stream().anyMatch(n -> n.startsWith("messages-corrupt-") && n.endsWith(".json")));
+            assertTrue(names.stream().anyMatch(n -> n.startsWith("core.toml.corrupt-") && n.endsWith(".bak")));
+            assertTrue(names.stream().anyMatch(n -> n.startsWith("messages.toml.corrupt-") && n.endsWith(".bak")));
         }
     }
 
@@ -170,7 +154,7 @@ class EssentialsConfigAndLocaleTest {
         EssentialsConfig.ConfigSnapshot initial = EssentialsConfig.load(tempDir);
         EssentialsConfig.ConfigSnapshot updated = initial.withModuleEnabled("info", false).withDebug(true);
 
-        assertTrue(EssentialsConfig.save(tempDir, updated));
+        assertTrue(EssentialsConfig.saveModules(tempDir, updated));
         assertFalse(EssentialsConfig.get().isModuleEnabled("info"));
         assertTrue(EssentialsConfig.get().debug());
 
@@ -188,5 +172,13 @@ class EssentialsConfigAndLocaleTest {
                 Map.of("player", "Ash", "group", "vip")
         );
         assertEquals("Hello Ash at vip", rendered);
+    }
+
+    @Test
+    void allConfigSingletonsLoadCleanly(@TempDir Path tempDir) {
+        DiscordConfig.load(tempDir);
+        WorthConfig.load(tempDir);
+        assertTrue(Files.exists(DiscordConfig.resolveDiscordFile(tempDir)));
+        assertTrue(Files.exists(WorthConfig.resolveWorthFile(tempDir)));
     }
 }

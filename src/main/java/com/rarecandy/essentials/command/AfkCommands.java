@@ -2,6 +2,7 @@ package com.rarecandy.essentials.command;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.rarecandy.essentials.chat.TablistService;
 import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.service.AfkService;
@@ -40,6 +41,7 @@ public final class AfkCommands {
         } else {
             AfkService.broadcastAfkExit(player);
         }
+        TablistService.refreshPlayer(player);
         return 1;
     }
 }

@@ -1,0 +1,112 @@
+# RareCandyEssentials chat, broadcasts, AFK, mail, moderation, and cooldowns.
+# Full documentation: docs/configuration.md
+config_version = 1
+
+[chat_formatting]
+# Set true when replacing FlectonePulse or another chat formatter.
+enable_chat_formatting = false
+# Placeholders: {rank} {prefix} {suffix} {group} {displayname} {player} {message}
+chat_format = "{rank}&r&f{displayname}&7: &f{message}"
+# 0 = global chat; >0 = local block radius ("!" shouts globally).
+chat_radius = 0
+# Format used by /esay (and /say when override_vanilla_say = true).
+say_format = "&d[Server] &f{message}"
+# Relay /say and /esay broadcasts to the Discord chat channel.
+relay_say_to_discord = true
+
+# Optional per-group formats keyed by lowercase LuckPerms group name.
+# Example: vip = "{prefix}&e{displayname}&7: &f{message}"
+[chat_formatting.group_formats]
+
+[join_and_quit]
+# Enable custom join, quit, and first-join messages (vanished staff stay hidden).
+enable_custom_messages = false
+join_message = "&8[&a+&8] &7{displayname}"
+quit_message = "&8[&c-&8] &7{displayname}"
+first_join_message = "&eWelcome &f{player} &eto the server!"
+
+[staff_chat]
+# Enable /staffchat (/sc) for rarecandyessentials.staffchat holders.
+enabled = true
+prefix = "&b[Staff] &r"
+# Placeholders: {rank} {prefix} {suffix} {group} {displayname} {player} {message}
+format = "{rank}&r&f{displayname}&7: &b{message}"
+# Leading chat shortcut that routes messages to staff chat (empty = disabled).
+chat_trigger_prefix = "#"
+
+[tablist]
+# Lightweight server-side tablist formatter using LuckPerms prefix/suffix and AFK tag.
+enable_tablist_formatting = false
+# Automatically disables built-in tablist if any listed mod ID is loaded.
+auto_disable_mod_ids = ["tab"]
+# Placeholders: {rank}, {prefix}, {suffix}, {displayname}, {player}, {group}, {afk_tag}.
+tablist_format = "{rank}&r&f{displayname}{afk_tag}"
+afk_tag = " &7[AFK]"
+
+[auto_broadcast]
+# Enable repeating server announcements.
+enabled = false
+# Delay in seconds between broadcasts.
+interval_seconds = 300
+# Pick messages randomly instead of sequentially.
+random = false
+prefix = "&6[Announcement] &r"
+messages = [
+  "&7Welcome to the server! Use &e/ehelp &7to browse available commands.",
+  "&7Need help? Message online staff with &e/helpop <message>&7."
+]
+
+[social_and_afk]
+show_motd_on_join = true
+help_lines_per_page = 8
+nickname_prefix = "~"
+nickname_min_length = 2
+nickname_max_length = 20
+nickname_allow_formatting = true
+nickname_blacklist = ["admin", "owner", "staff", "console", "server", "mod"]
+# Idle seconds before automatic AFK (0 = disabled).
+afk_auto_seconds = 300
+# Additional idle seconds before kicking non-exempt players (0 = disabled).
+afk_auto_kick_seconds = 0
+afk_freeze_on_afk = false
+afk_cancel_on_move = true
+afk_cancel_on_chat = true
+afk_cancel_on_command = true
+afk_broadcast = true
+mail_max_length = 256
+mail_max_inbox_per_player = 50
+mail_notify_on_join = true
+near_default_radius = 200
+near_max_radius = 500
+broadcast_prefix = "&6[Broadcast] &r"
+helpop_prefix = "&c[HelpOp] &r"
+social_spy_prefix = "&8[Spy] &7"
+
+[moderation]
+default_ban_reason = "Banned by an operator."
+default_kick_reason = "Kicked by an operator."
+default_mute_reason = "Muted by an operator."
+default_jail_reason = "Jailed by an operator."
+mute_blocked_commands = ["msg", "m", "w", "tell", "emsg", "etell", "ewhisper", "r", "reply", "me", "eme", "mail", "say", "teammsg", "tm"]
+jail_allowed_commands = ["helpop", "ac", "rules", "motd", "ehelp"]
+jail_max_escape_radius = 8.0
+jail_invulnerable = true
+vanish_hide_from_tab_list = true
+vanish_suppress_join_quit = true
+vanish_prevent_pickup = true
+vanish_prevent_mob_aggro = true
+# Open read-only chest/barrel/shulker copies silently while vanished.
+vanish_silent_container_peek = true
+vanish_persist_across_relog = true
+# Standalone HTTPS moderation webhook (ignored if discord.toml webhook is set).
+moderation_webhook_enabled = false
+moderation_webhook_url = ""
+broadcast_punishments = true
+history_entries_per_page = 8
+
+[command_cooldowns]
+# Enable per-command cooldowns (bypass: rarecandyessentials.commandcooldown.bypass.<cmd>).
+enabled = false
+
+# Example: near = 30
+[command_cooldowns.commands]

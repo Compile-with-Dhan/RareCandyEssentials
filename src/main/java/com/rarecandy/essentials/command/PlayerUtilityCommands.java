@@ -7,6 +7,7 @@ import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.service.PlayerUtilityService;
+import com.rarecandy.essentials.util.PlayerLookupService;
 import com.rarecandy.rarecandyapi.command.CommandHelper;
 import com.rarecandy.rarecandyapi.player.PlayerUtil;
 import com.rarecandy.rarecandyapi.util.TimeUtil;
@@ -455,11 +456,24 @@ public final class PlayerUtilityCommands {
         if (targetName == null) {
             return CommandHelper.requirePlayerOrSendError(source, LocaleConfig.withPrefix(locale, locale.playerOnly()));
         }
-        Optional<ServerPlayer> targetOpt = PlayerUtil.resolveOnline(source.getServer(), targetName);
-        if (targetOpt.isEmpty()) {
-            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
-                    LocaleConfig.render(locale.unknownPlayer(), Map.of("player", targetName))));
+        PlayerLookupService.LookupResult lookup = PlayerLookupService.resolveOnlineOnly(source.getServer(), targetName);
+        if (lookup.isAmbiguous()) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, LocaleConfig.render(
+                    locale.player_lookup_ambiguous(),
+                    Map.of("input", targetName, "matches", PlayerLookupService.formatMatches(lookup.ambiguousMatches())))));
+            return Optional.empty();
         }
-        return targetOpt;
+        if (lookup.isNeverJoined()) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
+                    LocaleConfig.render(locale.player_never_joined(), Map.of("player", targetName))));
+            return Optional.empty();
+        }
+        ServerPlayer online = lookup.isOnline() ? source.getServer().getPlayerList().getPlayer(lookup.uuid()) : null;
+        if (online == null) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
+                    LocaleConfig.render(locale.unknownPlayer(), Map.of("player", lookup.name()))));
+            return Optional.empty();
+        }
+        return Optional.of(online);
     }
 }

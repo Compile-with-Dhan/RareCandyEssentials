@@ -1,8 +1,10 @@
 package com.rarecandy.essentials.service;
 
+import com.rarecandy.essentials.chat.RankPlaceholderResolver;
 import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.discord.DiscordBridgeService;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
+import com.rarecandy.rarecandyapi.permission.PermissionHelper;
 import com.rarecandy.rarecandyapi.text.MessageUtil;
 import com.rarecandy.rarecandyapi.util.ColorUtils;
 import net.minecraft.network.chat.Component;
@@ -41,14 +43,44 @@ public final class StaffChatAndBroadcastService {
         return true;
     }
 
+    public static void clearToggle(UUID uuid) {
+        if (uuid != null) {
+            STAFF_CHAT_MODE.remove(uuid);
+        }
+    }
+
+    public static boolean isStaffChatToggled(UUID uuid) {
+        return isInStaffChat(uuid);
+    }
+
+    public static String extractStaffTriggerMessage(String rawText, String triggerPrefix) {
+        if (rawText == null || triggerPrefix == null || triggerPrefix.isEmpty()) {
+            return "";
+        }
+        if (!rawText.startsWith(triggerPrefix)) {
+            return "";
+        }
+        String stripped = rawText.substring(triggerPrefix.length()).trim();
+        return stripped;
+    }
+
     public static String formatStaffMessage(String formatTemplate, String prefix, String displayName, String realName, String message) {
+        return formatStaffMessage(formatTemplate, prefix, "", "", displayName, realName, message);
+    }
+
+    public static String formatStaffMessage(
+            String formatTemplate,
+            String prefix,
+            String suffix,
+            String group,
+            String displayName,
+            String realName,
+            String message
+    ) {
         String tpl = (formatTemplate == null || formatTemplate.isBlank())
-                ? "&b[Staff] &f{displayname}&7: &f{message}"
+                ? "{rank}&r&f{displayname}&7: &b{message}"
                 : formatTemplate;
-        return tpl.replace("{prefix}", prefix != null ? prefix : "")
-                .replace("{displayname}", displayName != null ? displayName : "")
-                .replace("{player}", realName != null ? realName : "")
-                .replace("{message}", message != null ? message : "");
+        return RankPlaceholderResolver.formatTemplate(tpl, prefix, suffix, group, realName, displayName, message);
     }
 
     public static void sendStaffChat(MinecraftServer server, ServerPlayer sender, String rawMessage) {
@@ -60,7 +92,12 @@ public final class StaffChatAndBroadcastService {
         String displayName = sender != null
                 ? NicknameService.getFormattedDisplayName(sender.getUUID(), realName)
                 : "Console";
-        String formatted = formatStaffMessage(config.staffChatFormat(), config.staffChatPrefix(), displayName, realName, rawMessage.trim());
+        String prefix = sender != null ? PermissionHelper.getPrefix(sender) : "";
+        String suffix = sender != null ? PermissionHelper.getSuffix(sender) : "";
+        String group = sender != null ? PermissionHelper.getPrimaryGroup(sender).orElse("default") : "console";
+        String formatted = formatStaffMessage(
+                config.staffChatFormat(), prefix, suffix, group, displayName, realName, rawMessage.trim()
+        );
         Component component = sender != null ? ColorUtils.format(formatted, sender) : ColorUtils.format(formatted);
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             if (EssentialsPermissions.hasBypass(player, EssentialsPermissions.CMD_STAFFCHAT)) {
@@ -68,7 +105,24 @@ public final class StaffChatAndBroadcastService {
             }
         }
         server.sendSystemMessage(component);
-        DiscordBridgeService.relayStaffChat(realName, rawMessage.trim());
+        DiscordBridgeService.relayStaffChat(sender, realName, rawMessage.trim());
+    }
+
+    public static void broadcastSay(MinecraftServer server, String rawMessage) {
+        if (server == null || rawMessage == null || rawMessage.isBlank()) {
+            return;
+        }
+        EssentialsConfig.ConfigSnapshot config = EssentialsConfig.get();
+        String trimmed = rawMessage.trim();
+        String formatted = config.sayFormat().replace("{message}", trimmed);
+        Component component = ColorUtils.format(formatted);
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            MessageUtil.send(player, component);
+        }
+        server.sendSystemMessage(component);
+        if (config.relaySayToDiscord()) {
+            DiscordBridgeService.relaySayMessage(formatted);
+        }
     }
 
     public static int selectNextBroadcastIndex(int size, int currentIndex, boolean random, int randomChoice) {

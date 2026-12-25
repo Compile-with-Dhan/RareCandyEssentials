@@ -1,0 +1,57 @@
+# Categorized kit system settings. Docs: docs/kits.md
+# Individual kits live in config/rarecandyessentials/kits/<id>.toml.
+config_version = 1
+
+[settings]
+enabled = true
+# Open the kit list directly when a player can only access one category.
+skip_category_menu_when_single = false
+# Require enough free inventory slots before claiming a kit.
+default_require_inventory_space = true
+# Drop leftover items at the player's feet if space checks are disabled.
+drop_overflow_items = false
+default_currency = "dollars"
+
+[categories.starter]
+display_name = "&aStarter Kits"
+icon = "minecraft:chest"
+order = 1
+description = [
+  "&7Beginner supplies for new trainers.",
+  "&7Left-click to browse kits."
+]
+permission = ""
+hide_locked_kits = false
+
+[categories.rank]
+display_name = "&6Rank Kits"
+icon = "minecraft:nether_star"
+order = 2
+description = [
+  "&7Exclusive kits unlocked by server ranks.",
+  "&7Left-click to browse kits."
+]
+permission = ""
+hide_locked_kits = false
+
+[categories.gym]
+display_name = "&bGym Kits"
+icon = "minecraft:shield"
+order = 3
+description = [
+  "&7One-time rewards for Gym Leaders and badges.",
+  "&7Left-click to browse kits."
+]
+permission = ""
+hide_locked_kits = false
+
+[categories.event]
+display_name = "&dEvent Kits"
+icon = "minecraft:firework_rocket"
+order = 4
+description = [
+  "&7Limited seasonal and community event kits.",
+  "&7Left-click to browse kits."
+]
+permission = ""
+hide_locked_kits = false

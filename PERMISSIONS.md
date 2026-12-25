@@ -47,7 +47,7 @@ Admin sign types (`signs.use.<type>` defaults to OP `2`):
 | Node | Default OP | Description |
 | --- | --- | --- |
 | `rarecandyessentials.admin` | `2` | Access to `/ess info` and `/ess import ftb` subcommands. |
-| `rarecandyessentials.command.reload` | `2` | Reload `config.json`, `locale.json`, and `worth.json` via `/ess reload`. |
+| `rarecandyessentials.command.reload` | `2` | Reload all 5 `config/*.toml` files and `lang/messages.toml` via `/ess reload`. |
 | `rarecandyessentials.command.module` | `2` | View, enable, or disable modules via `/ess module`. |
 | `rarecandyessentials.command.debug` | `2` | Toggle verbose debug logging via `/ess debug`. |
 | `rarecandyessentials.command.spawn` | `0` | Teleport to spawn via `/spawn`. |
@@ -291,7 +291,7 @@ Admin sign types (`signs.use.<type>` defaults to OP `2`):
 | `rarecandyessentials.paytoggle.bypass` | `2` | Send payments bypassing `/paytoggle`. |
 | `rarecandyessentials.payconfirmtoggle` | `0` | Toggle confirmation threshold via `/payconfirmtoggle`. |
 | `rarecandyessentials.worth` | `0` | Check sell value of an item via `/worth`. |
-| `rarecandyessentials.command.setworth` | `2` | Update item worth in `worth.json` via `/setworth`. |
+| `rarecandyessentials.command.setworth` | `2` | Update item worth in `config/economy.toml` `[worth_prices]` via `/setworth`. |
 | `rarecandyessentials.sell` | `0` | Sell held or matching items via `/sell`. |
 | `rarecandyessentials.sellgui` | `0` | Open 4-row sell container via `/sellgui`. |
 | `rarecandyessentials.commandcost.bypass` | `2` | Bypass configured `commandCosts`. |
@@ -323,6 +323,16 @@ Admin sign types (`signs.use.<type>` defaults to OP `2`):
 | `rarecandyessentials.discord.resync` | `2` | Resync Discord roles and nicknames via `/discord resync`. |
 | `rarecandyessentials.discord.linkbypass` | `2` | Bypass opt-in `requireLinkToJoin` Discord gate. |
 
+### Batch 1 (`1.2.0-rc.3`)
+
+| Node | Default OP | Description |
+| --- | --- | --- |
+| `rarecandyessentials.sethome.unsafe` | `2` | Bypass lava/hazard/void/air-gap checks on `/sethome`. |
+| `rarecandyessentials.home.unsafe` | `2` | Bypass lava/hazard/void safety cancellation on `/home` teleport. |
+| `rarecandyessentials.tpoff` | `2` | Teleport to an offline player's last saved or playerdata logout location via `/tpoff`. |
+| `rarecandyessentials.tell` | `0` | Send private messages via `/etell` (and `/tell` when overridden). |
+| `rarecandyessentials.say` | `2` | Broadcast formatted messages via `/esay` (and `/say` when overridden). |
+
 ## Copy-Paste LuckPerms Group Setup
 
 Run these commands in order from console after creating your groups. Adjust prefix strings, home limits, and kit names to match your server.
@@ -351,6 +361,7 @@ Run these commands in order from console after creating your groups. Adjust pref
 /lp group default permission set rarecandyessentials.command.warp true
 /lp group default permission set rarecandyessentials.command.warps true
 /lp group default permission set rarecandyessentials.command.msg true
+/lp group default permission set rarecandyessentials.tell true
 /lp group default permission set rarecandyessentials.command.reply true
 /lp group default permission set rarecandyessentials.command.msgtoggle true
 /lp group default permission set rarecandyessentials.command.ignore true

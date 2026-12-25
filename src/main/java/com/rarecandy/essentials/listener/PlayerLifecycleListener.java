@@ -5,6 +5,7 @@ import com.rarecandy.essentials.command.InfoCommands;
 import com.rarecandy.essentials.command.SpawnCommand;
 import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
+import com.rarecandy.essentials.customcmd.CustomCommandService;
 import com.rarecandy.essentials.discord.DiscordBridgeService;
 import com.rarecandy.essentials.service.AfkService;
 import com.rarecandy.essentials.service.CommandCooldownService;
@@ -176,7 +177,8 @@ public final class PlayerLifecycleListener {
             ));
             MessageUtil.broadcast(quitMsg);
         }
-        UserRepository.recordQuit(uuid, TeleportService.captureLocation(player), System.currentTimeMillis());
+        StoredLocation logoutLoc = TeleportService.captureLocation(player);
+        UserRepository.recordQuit(uuid, logoutLoc, System.currentTimeMillis());
         DiscordBridgeService.relayQuit(player);
         HomeService.unloadPlayer(uuid);
         TpaService.cleanupPlayer(uuid);
@@ -191,6 +193,7 @@ public final class PlayerLifecycleListener {
         JailService.unloadPlayer(uuid);
         VanishService.unloadPlayer(uuid);
         KitService.unloadPlayer(uuid);
+        CustomCommandService.unloadPlayer(uuid);
         PlayerUtilityService.unloadPlayer(uuid);
         WorkstationAndMiscService.unloadPlayer(uuid);
         WorldTimeWeatherService.unloadPlayer(uuid);

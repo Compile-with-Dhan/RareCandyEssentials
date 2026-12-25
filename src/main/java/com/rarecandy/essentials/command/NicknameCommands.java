@@ -2,6 +2,7 @@ package com.rarecandy.essentials.command;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.rarecandy.essentials.chat.TablistService;
 import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
@@ -26,21 +27,48 @@ public final class NicknameCommands {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("nick")
                 .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_NICK))
-                .then(Commands.argument("name", StringArgumentType.word())
-                        .executes(ctx -> executeNickSelf(ctx.getSource(), StringArgumentType.getString(ctx, "name")))
+                .then(Commands.literal("off")
+                        .executes(ctx -> executeNickSelf(ctx.getSource(), "off")))
+                .then(Commands.literal("reset")
+                        .executes(ctx -> executeNickSelf(ctx.getSource(), "reset")))
+                .then(Commands.literal("other")
+                        .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_NICK_OTHERS))
                         .then(Commands.argument("player", StringArgumentType.word())
-                                .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_NICK_OTHERS))
                                 .suggests(CommandHelper.suggestOnlinePlayers())
-                                .executes(ctx -> executeNickOther(
-                                        ctx.getSource(),
-                                        StringArgumentType.getString(ctx, "name"),
-                                        StringArgumentType.getString(ctx, "player")
-                                )))));
+                                .then(Commands.argument("name", StringArgumentType.greedyString())
+                                        .executes(ctx -> executeNickOther(
+                                                ctx.getSource(),
+                                                StringArgumentType.getString(ctx, "name"),
+                                                StringArgumentType.getString(ctx, "player")
+                                        )))))
+                .then(Commands.argument("name", StringArgumentType.greedyString())
+                        .executes(ctx -> executeNickSmart(ctx.getSource(), StringArgumentType.getString(ctx, "name")))));
 
         dispatcher.register(Commands.literal("realname")
                 .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_REALNAME))
                 .then(Commands.argument("query", StringArgumentType.word())
                         .executes(ctx -> executeRealname(ctx.getSource(), StringArgumentType.getString(ctx, "query")))));
+    }
+
+    private static int executeNickSmart(CommandSourceStack source, String rawInput) {
+        String cleaned = NicknameService.stripSurroundingQuotes(rawInput);
+        if (cleaned.isEmpty()) {
+            return executeNickSelf(source, rawInput);
+        }
+        int spaceIdx = cleaned.indexOf(' ');
+        if (spaceIdx > 0 && EssentialsPermissions.has(source, EssentialsPermissions.CMD_NICK_OTHERS)) {
+            String firstToken = cleaned.substring(0, spaceIdx).trim();
+            String rest = cleaned.substring(spaceIdx + 1).trim();
+            if (!rest.isEmpty() && source.getServer() != null) {
+                Optional<ServerPlayer> maybeTarget = PlayerUtil.resolveOnline(source.getServer(), firstToken);
+                if (maybeTarget.isPresent()) {
+                    ServerPlayer actor = source.getEntity() instanceof ServerPlayer sp ? sp : null;
+                    boolean isOther = actor == null || !actor.getUUID().equals(maybeTarget.get().getUUID());
+                    return applyNick(source, actor, maybeTarget.get(), rest, isOther);
+                }
+            }
+        }
+        return executeNickSelf(source, rawInput);
     }
 
     private static int executeNickSelf(CommandSourceStack source, String rawNick) {
@@ -66,8 +94,10 @@ public final class NicknameCommands {
 
     private static int applyNick(CommandSourceStack source, ServerPlayer actor, ServerPlayer target, String rawNick, boolean isOther) {
         LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
-        if ("off".equalsIgnoreCase(rawNick) || "reset".equalsIgnoreCase(rawNick)) {
+        String unquoted = NicknameService.stripSurroundingQuotes(rawNick);
+        if ("off".equalsIgnoreCase(unquoted) || "reset".equalsIgnoreCase(unquoted)) {
             NicknameService.setNickname(target, null);
+            TablistService.refreshPlayer(target);
             if (isOther) {
                 CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale,
                         LocaleConfig.render(locale.nickResetOther(), Map.of("player", target.getGameProfile().getName()))));
@@ -78,8 +108,8 @@ public final class NicknameCommands {
 
         EssentialsConfig.ConfigSnapshot config = EssentialsConfig.get();
         String sanitized = actor != null
-                ? NicknameService.sanitizeForPlayer(actor, rawNick)
-                : NicknameService.sanitizeFormatting(rawNick, config.nicknameAllowFormatting(), true, true, true);
+                ? NicknameService.sanitizeForPlayer(actor, unquoted)
+                : NicknameService.sanitizeFormatting(unquoted, config.nicknameAllowFormatting(), true, true, true);
 
         Set<String> otherNames = new HashSet<>();
         MinecraftServer server = source.getServer();
@@ -110,6 +140,11 @@ public final class NicknameCommands {
                 CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, msg));
                 return 0;
             }
+            case INVALID_CHARS -> {
+                CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
+                        "&cNickname may only contain letters, numbers, spaces, underscores, and hyphens."));
+                return 0;
+            }
             case BLACKLISTED -> {
                 CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, locale.nickBlacklisted()));
                 return 0;
@@ -120,6 +155,7 @@ public final class NicknameCommands {
             }
             case OK -> {
                 NicknameService.setNickname(target, sanitized);
+                TablistService.refreshPlayer(target);
                 if (isOther) {
                     CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale,
                             LocaleConfig.render(locale.nickSetOther(), Map.of(

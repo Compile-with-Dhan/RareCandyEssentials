@@ -5,11 +5,14 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.logging.LogUtils;
 import com.rarecandy.essentials.RareCandyEssentialsMod;
+import com.rarecandy.essentials.chat.TablistService;
 import com.rarecandy.essentials.config.DiscordConfig;
 import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.config.TextFileStore;
 import com.rarecandy.essentials.config.WorthConfig;
+import com.rarecandy.essentials.customcmd.CustomCommandConfig;
+import com.rarecandy.essentials.customcmd.CustomCommandService;
 import com.rarecandy.essentials.discord.DiscordBridgeService;
 import com.rarecandy.essentials.discord.DiscordRestClient;
 import com.rarecandy.essentials.migration.FtbEssentialsImporter;
@@ -89,6 +92,12 @@ public final class EssentialsAdminCommand {
                 .then(Commands.literal("dump")
                         .requires(EssentialsPermissions.require(EssentialsPermissions.ADMIN))
                         .executes(ctx -> createDiagnosticDump(ctx.getSource())))
+                .then(Commands.literal("customcommands")
+                        .requires(EssentialsPermissions.require(EssentialsPermissions.ADMIN))
+                        .executes(ctx -> listCustomCommands(ctx.getSource())))
+                .then(Commands.literal("cc")
+                        .requires(EssentialsPermissions.require(EssentialsPermissions.ADMIN))
+                        .executes(ctx -> listCustomCommands(ctx.getSource())))
                 .then(Commands.literal("import")
                         .requires(EssentialsPermissions.require(EssentialsPermissions.ADMIN))
                         .then(Commands.literal("ftb")
@@ -141,7 +150,10 @@ public final class EssentialsAdminCommand {
         CommandHelper.sendSuccess(source, "&7Loaded Users: &f" + UserRepository.getLoadedCount());
         CommandHelper.sendSuccess(source, "&7Loaded Spawns: &f" + SpawnService.size());
         CommandHelper.sendSuccess(source, "&7Loaded Warps: &f" + WarpService.size());
-        CommandHelper.sendSuccess(source, "&7Loaded Kits: &f" + KitService.snapshotKits().size());
+        CommandHelper.sendSuccess(source, "&7Loaded Kits: &f" + KitService.size()
+                + " &7(categories=" + KitService.categorySize() + ")");
+        CommandHelper.sendSuccess(source, "&7Custom Commands: &f" + CustomCommandConfig.get().commands().size()
+                + " &7(enabled=" + CustomCommandConfig.get().enabled() + ")");
         CommandHelper.sendSuccess(source, "&7Worth Entries: &f" + WorthConfig.get().prices().size()
                 + " &7| Registered Signs: &f" + EssentialsSignService.size());
         CommandHelper.sendSuccess(source, "&7Moderation: &fmutes=" + PunishmentService.getActiveMuteCount()
@@ -151,6 +163,7 @@ public final class EssentialsAdminCommand {
                 + " &7(respawnPriority=" + config.respawnPriority() + ")");
         CommandHelper.sendSuccess(source, "&7Active Modules: &f" + String.join(", ", enabledModules));
         CommandHelper.sendSuccess(source, "&7Integrations: &f" + integrations);
+        CommandHelper.sendSuccess(source, "&7Tablist: &f" + TablistService.getStatusSummary());
         CommandHelper.sendSuccess(source, "&7EcoBridge Coexistence: &frespectEcoBridge=" + config.respectEcoBridge()
                 + ", enableRootEcoCommands=" + config.enableRootEcoCommands());
         CommandHelper.sendSuccess(source, "&7Debug: &f" + (config.debug() ? "on" : "off"));
@@ -164,17 +177,19 @@ public final class EssentialsAdminCommand {
         int warps = 0;
 
         try {
-            EssentialsConfig.load(configRoot);
+            EssentialsConfig.loadWithReport(configRoot, issues);
+            TablistService.evaluateState(EssentialsConfig.get());
+            TablistService.refreshAll(source.getServer());
         } catch (Exception ex) {
-            issues.add("config.json");
-            LOGGER.error("[RareCandyEssentials] Failed to reload config.json: {}", ex.getMessage(), ex);
+            issues.add("toml configs");
+            LOGGER.error("[RareCandyEssentials] Failed to reload TOML config files: {}", ex.getMessage(), ex);
         }
 
         try {
             LocaleConfig.load(configRoot);
         } catch (Exception ex) {
-            issues.add("messages.json");
-            LOGGER.error("[RareCandyEssentials] Failed to reload messages.json: {}", ex.getMessage(), ex);
+            issues.add("lang/messages.toml");
+            LOGGER.error("[RareCandyEssentials] Failed to reload lang/messages.toml: {}", ex.getMessage(), ex);
         }
 
         try {
@@ -187,16 +202,30 @@ public final class EssentialsAdminCommand {
         try {
             WorthConfig.load(configRoot);
         } catch (Exception ex) {
-            issues.add("worth.json");
-            LOGGER.error("[RareCandyEssentials] Failed to reload worth.json: {}", ex.getMessage(), ex);
+            issues.add("config/economy.toml");
+            LOGGER.error("[RareCandyEssentials] Failed to reload worth prices from config/economy.toml: {}", ex.getMessage(), ex);
         }
 
         try {
             DiscordConfig.load(configRoot);
             DiscordBridgeService.reload();
         } catch (Exception ex) {
-            issues.add("discord.json");
-            LOGGER.error("[RareCandyEssentials] Failed to reload discord.json: {}", ex.getMessage(), ex);
+            issues.add("config/discord.toml");
+            LOGGER.error("[RareCandyEssentials] Failed to reload config/discord.toml: {}", ex.getMessage(), ex);
+        }
+
+        try {
+            CustomCommandConfig.load(configRoot);
+        } catch (Exception ex) {
+            issues.add("config/custom_commands.toml");
+            LOGGER.error("[RareCandyEssentials] Failed to reload config/custom_commands.toml: {}", ex.getMessage(), ex);
+        }
+
+        try {
+            KitService.reload(configRoot);
+        } catch (Exception ex) {
+            issues.add("config/kits.toml");
+            LOGGER.error("[RareCandyEssentials] Failed to reload config/kits.toml and kits/*.toml: {}", ex.getMessage(), ex);
         }
 
         try {
@@ -204,7 +233,6 @@ public final class EssentialsAdminCommand {
                 spawns = SpawnService.reloadFromDatabase();
                 warps = WarpService.reloadFromDatabase();
                 JailService.reloadFromDatabase();
-                KitService.reloadFromDatabase();
                 EssentialsSignService.reloadFromDatabase();
             } else {
                 spawns = SpawnService.size();
@@ -261,9 +289,9 @@ public final class EssentialsAdminCommand {
             return 0;
         }
         EssentialsConfig.ConfigSnapshot updated = EssentialsConfig.get().withModuleEnabled(name, enabled);
-        boolean saved = EssentialsConfig.save(FMLPaths.CONFIGDIR.get(), updated);
+        boolean saved = EssentialsConfig.saveModules(FMLPaths.CONFIGDIR.get(), updated);
         if (!saved) {
-            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, "&cFailed to write config.json."));
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, "&cFailed to write config/core.toml."));
             return 0;
         }
         String state = enabled ? "enabled" : "disabled";
@@ -275,15 +303,42 @@ public final class EssentialsAdminCommand {
     private static int setDebug(CommandSourceStack source, boolean enabled) {
         LocaleConfig.LocaleSnapshot locale = LocaleConfig.get();
         EssentialsConfig.ConfigSnapshot updated = EssentialsConfig.get().withDebug(enabled);
-        boolean saved = EssentialsConfig.save(FMLPaths.CONFIGDIR.get(), updated);
+        boolean saved = EssentialsConfig.saveModules(FMLPaths.CONFIGDIR.get(), updated);
         if (!saved) {
-            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, "&cFailed to write config.json."));
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, "&cFailed to write config/core.toml."));
             return 0;
         }
         String state = enabled ? "on" : "off";
         String msg = LocaleConfig.render(locale.debugUpdated(), Map.of("state", state));
         CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale, msg));
         LOGGER.info("[RareCandyEssentials] Debug logging set to {}.", state);
+        return 1;
+    }
+
+    private static int listCustomCommands(CommandSourceStack source) {
+        CustomCommandConfig.Snapshot snapshot = CustomCommandConfig.get();
+        CommandHelper.sendSuccess(source, "<#33CCFF>--- Custom Commands (global=" + (snapshot.enabled() ? "enabled" : "disabled") + ") ---");
+        if (snapshot.commands().isEmpty()) {
+            CommandHelper.sendSuccess(source, "&7No entries defined in config/custom_commands.toml.");
+            return 1;
+        }
+        boolean anyNeedsRestart = false;
+        for (CustomCommandConfig.CustomCommandDef def : snapshot.commands().values()) {
+            boolean registered = CustomCommandService.isRootRegistered(def.name());
+            if (def.enabled() && !registered) {
+                anyNeedsRestart = true;
+            }
+            String state = def.enabled()
+                    ? (registered ? "&aenabled" : "&eenabled (restart to register)")
+                    : "&cdisabled";
+            CommandHelper.sendSuccess(source, "&e/" + def.name() + " &7[" + state + "&7]"
+                    + " &7perm=&f" + def.permission()
+                    + " &7cd=&f" + def.cooldownSeconds() + "s"
+                    + " &7cost=&f" + def.cost().stripTrailingZeros().toPlainString() + " " + def.currency());
+        }
+        if (anyNeedsRestart) {
+            CommandHelper.sendSuccess(source, "&eRestart the server to register newly added or enabled command names.");
+        }
         return 1;
     }
 
@@ -368,11 +423,11 @@ public final class EssentialsAdminCommand {
         try {
             DiscordConfig.load(FMLPaths.CONFIGDIR.get());
             DiscordBridgeService.reload();
-            CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale, "&aReloaded discord.json and restarted Discord bridge."));
+            CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale, "&aReloaded discord.toml and restarted Discord bridge."));
             return 1;
         } catch (Exception ex) {
-            LOGGER.error("[RareCandyEssentials] Failed to reload discord.json: {}", ex.getMessage(), ex);
-            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, "&cFailed to reload discord.json: " + ex.getMessage()));
+            LOGGER.error("[RareCandyEssentials] Failed to reload discord.toml: {}", ex.getMessage(), ex);
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, "&cFailed to reload discord.toml: " + ex.getMessage()));
             return 0;
         }
     }

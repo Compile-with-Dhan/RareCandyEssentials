@@ -13,6 +13,7 @@ import com.rarecandy.essentials.service.TeleportService;
 import com.rarecandy.essentials.service.TpaService;
 import com.rarecandy.essentials.service.VanishService;
 import com.rarecandy.essentials.storage.StoredLocation;
+import com.rarecandy.essentials.util.PlayerLookupService;
 import com.rarecandy.rarecandyapi.command.CommandHelper;
 import com.rarecandy.rarecandyapi.player.PlayerUtil;
 import com.rarecandy.rarecandyapi.text.MessageUtil;
@@ -200,13 +201,24 @@ public final class TeleportCommands {
             return 0;
         }
         ServerPlayer sender = senderOpt.get();
-        Optional<ServerPlayer> targetOpt = PlayerUtil.resolveOnline(source.getServer(), targetName);
-        if (targetOpt.isEmpty() || !VanishService.canViewerSee(senderOpt.get(), targetOpt.get())) {
-            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
-                    LocaleConfig.render(locale.unknownPlayer(), Map.of("player", targetName))));
+        PlayerLookupService.LookupResult lookup = PlayerLookupService.resolveOnlineOnly(source.getServer(), targetName);
+        if (lookup.isAmbiguous()) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, LocaleConfig.render(
+                    locale.player_lookup_ambiguous(),
+                    Map.of("input", targetName, "matches", PlayerLookupService.formatMatches(lookup.ambiguousMatches())))));
             return 0;
         }
-        ServerPlayer target = targetOpt.get();
+        if (lookup.isNeverJoined()) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
+                    LocaleConfig.render(locale.player_never_joined(), Map.of("player", targetName))));
+            return 0;
+        }
+        ServerPlayer target = lookup.isOnline() ? source.getServer().getPlayerList().getPlayer(lookup.uuid()) : null;
+        if (target == null || !VanishService.canViewerSee(senderOpt.get(), target)) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
+                    LocaleConfig.render(locale.unknownPlayer(), Map.of("player", lookup.name()))));
+            return 0;
+        }
         if (!EssentialsPermissions.hasBypass(sender, EssentialsPermissions.IGNORE_EXEMPT)
                 && IgnoreService.isIgnoring(target.getUUID(), sender.getUUID())) {
             CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
@@ -405,14 +417,25 @@ public final class TeleportCommands {
         if (senderOpt.isEmpty()) {
             return 0;
         }
-        Optional<ServerPlayer> destOpt = PlayerUtil.resolveOnline(source.getServer(), targetName);
-        if (destOpt.isEmpty()) {
+        PlayerLookupService.LookupResult lookup = PlayerLookupService.resolveOnlineOnly(source.getServer(), targetName);
+        if (lookup.isAmbiguous()) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, LocaleConfig.render(
+                    locale.player_lookup_ambiguous(),
+                    Map.of("input", targetName, "matches", PlayerLookupService.formatMatches(lookup.ambiguousMatches())))));
+            return 0;
+        }
+        if (lookup.isNeverJoined()) {
             CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
-                    LocaleConfig.render(locale.unknownPlayer(), Map.of("player", targetName))));
+                    LocaleConfig.render(locale.player_never_joined(), Map.of("player", targetName))));
+            return 0;
+        }
+        ServerPlayer destPlayer = lookup.isOnline() ? source.getServer().getPlayerList().getPlayer(lookup.uuid()) : null;
+        if (destPlayer == null) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
+                    LocaleConfig.render(locale.unknownPlayer(), Map.of("player", lookup.name()))));
             return 0;
         }
         ServerPlayer sender = senderOpt.get();
-        ServerPlayer destPlayer = destOpt.get();
         boolean ok = TeleportService.executeTeleportNow(sender, TeleportService.captureLocation(destPlayer), true, false, () -> {
             CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(LocaleConfig.get(),
                     LocaleConfig.render(LocaleConfig.get().tpSelf(), Map.of("target", destPlayer.getGameProfile().getName()))));

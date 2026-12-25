@@ -33,6 +33,10 @@ public final class UserRepository {
         return CACHE.size();
     }
 
+    public static List<UUID> getCachedUuids() {
+        return new ArrayList<>(CACHE.keySet());
+    }
+
     public static void startPeriodicFlush() {
         stopPeriodicFlush();
         flushTask = Scheduler.asyncRepeating(() -> flushDirtyAsync(System.currentTimeMillis()), 60L, 60L, TimeUnit.SECONDS);

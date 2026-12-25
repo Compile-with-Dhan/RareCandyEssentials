@@ -8,7 +8,6 @@ import com.rarecandy.essentials.config.EssentialsConfig;
 import com.rarecandy.essentials.config.LocaleConfig;
 import com.rarecandy.essentials.permission.EssentialsPermissions;
 import com.rarecandy.essentials.service.EssentialsSignService;
-import com.rarecandy.essentials.service.HomeService;
 import com.rarecandy.essentials.service.IgnoreService;
 import com.rarecandy.essentials.service.PlayerUtilityService;
 import com.rarecandy.essentials.service.StaffChatAndBroadcastService;
@@ -19,6 +18,7 @@ import com.rarecandy.essentials.storage.EssentialsDatabase;
 import com.rarecandy.essentials.storage.StoredLocation;
 import com.rarecandy.essentials.storage.UserData;
 import com.rarecandy.essentials.storage.UserRepository;
+import com.rarecandy.essentials.util.PlayerLookupService;
 import com.rarecandy.rarecandyapi.command.CommandHelper;
 import com.rarecandy.rarecandyapi.player.PlayerUtil;
 import com.rarecandy.rarecandyapi.scheduler.Scheduler;
@@ -76,10 +76,13 @@ public final class CutoverAndParityCommands {
                         .executes(ctx -> executePlaytime(ctx.getSource(), StringArgumentType.getString(ctx, "player")))));
 
         if (config.isModuleEnabled("teleport")) {
-            dispatcher.register(Commands.literal("tpoffline")
-                    .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_TPOFFLINE))
-                    .then(Commands.argument("player", StringArgumentType.word())
-                            .executes(ctx -> executeTpOffline(ctx.getSource(), StringArgumentType.getString(ctx, "player")))));
+            for (String alias : List.of("tpoff", "tpoffline")) {
+                dispatcher.register(Commands.literal(alias)
+                        .requires(src -> EssentialsPermissions.has(src, EssentialsPermissions.CMD_TPOFF)
+                                || EssentialsPermissions.has(src, EssentialsPermissions.CMD_TPOFFLINE))
+                        .then(Commands.argument("player", StringArgumentType.word())
+                                .executes(ctx -> executeTpOffline(ctx.getSource(), StringArgumentType.getString(ctx, "player")))));
+            }
 
             dispatcher.register(Commands.literal("tpaall")
                     .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_TPAALL))
@@ -91,6 +94,29 @@ public final class CutoverAndParityCommands {
                         ctx.getSource().getServer().getCommands().performPrefixedCommand(ctx.getSource(), "tpcancel");
                         return 1;
                     }));
+        }
+
+        if (config.isModuleEnabled("chat")) {
+            dispatcher.register(Commands.literal("esay")
+                    .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_SAY))
+                    .then(Commands.argument("message", StringArgumentType.greedyString())
+                            .executes(ctx -> {
+                                StaffChatAndBroadcastService.broadcastSay(
+                                        ctx.getSource().getServer(),
+                                        StringArgumentType.getString(ctx, "message"));
+                                return 1;
+                            })));
+            if (config.overrideVanillaSay()) {
+                dispatcher.register(Commands.literal("say")
+                        .requires(EssentialsPermissions.require(EssentialsPermissions.CMD_SAY))
+                        .then(Commands.argument("message", StringArgumentType.greedyString())
+                                .executes(ctx -> {
+                                    StaffChatAndBroadcastService.broadcastSay(
+                                            ctx.getSource().getServer(),
+                                            StringArgumentType.getString(ctx, "message"));
+                                    return 1;
+                                })));
+            }
         }
 
         dispatcher.register(Commands.literal("editsign")
@@ -168,7 +194,7 @@ public final class CutoverAndParityCommands {
         }
         boolean enabled = StaffChatAndBroadcastService.toggleStaffChat(playerOpt.get().getUUID());
         CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale,
-                enabled ? locale.staffChatToggleOn() : locale.staffChatToggleOff()));
+                enabled ? locale.staff_chat_toggled_on() : locale.staff_chat_toggled_off()));
         return 1;
     }
 
@@ -191,18 +217,25 @@ public final class CutoverAndParityCommands {
                     LocaleConfig.render(locale.playtimeSelf(), Map.of("duration", TimeUtil.formatDuration(ms)))));
             return 1;
         }
-        Optional<UUID> uuidOpt = HomeService.resolvePlayerUuid(source.getServer(), targetName);
-        if (uuidOpt.isEmpty()) {
-            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
-                    LocaleConfig.render(locale.unknownPlayer(), Map.of("player", targetName))));
+        PlayerLookupService.LookupResult lookup = PlayerLookupService.resolve(source.getServer(), targetName);
+        if (lookup.isAmbiguous()) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, LocaleConfig.render(
+                    locale.player_lookup_ambiguous(),
+                    Map.of("input", targetName, "matches", PlayerLookupService.formatMatches(lookup.ambiguousMatches())))));
             return 0;
         }
-        UUID uuid = uuidOpt.get();
+        if (!lookup.isFound()) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
+                    LocaleConfig.render(locale.player_never_joined(), Map.of("player", targetName))));
+            return 0;
+        }
+        UUID uuid = lookup.uuid();
+        String resolvedName = lookup.name();
         Optional<UserData> cached = UserRepository.getCached(uuid);
         if (cached.isPresent()) {
             long ms = cached.get().computeTotalPlaytimeMs(now);
             CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale, LocaleConfig.render(locale.playtimeOther(), Map.of(
-                    "player", targetName,
+                    "player", resolvedName,
                     "duration", TimeUtil.formatDuration(ms)
             ))));
             return 1;
@@ -211,7 +244,7 @@ public final class CutoverAndParityCommands {
             LocaleConfig.LocaleSnapshot l = LocaleConfig.get();
             if (res.status() != EssentialsDatabase.LoadStatus.FOUND || res.userData() == null) {
                 CommandHelper.sendError(source, LocaleConfig.withPrefix(l,
-                        LocaleConfig.render(l.unknownPlayer(), Map.of("player", targetName))));
+                        LocaleConfig.render(l.player_never_joined(), Map.of("player", targetName))));
                 return;
             }
             long ms = res.userData().getPlaytimeMs();
@@ -230,36 +263,60 @@ public final class CutoverAndParityCommands {
             return 0;
         }
         ServerPlayer staff = selfOpt.get();
-        Optional<UUID> uuidOpt = HomeService.resolvePlayerUuid(source.getServer(), targetName);
-        if (uuidOpt.isEmpty()) {
-            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
-                    LocaleConfig.render(locale.tpOfflineMissing(), Map.of("player", targetName))));
+        PlayerLookupService.LookupResult lookup = PlayerLookupService.resolve(source.getServer(), targetName);
+        if (lookup.isAmbiguous()) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale, LocaleConfig.render(
+                    locale.player_lookup_ambiguous(),
+                    Map.of("input", targetName, "matches", PlayerLookupService.formatMatches(lookup.ambiguousMatches())))));
             return 0;
         }
-        EssentialsDatabase.loadUserAsync(uuidOpt.get()).thenAccept(res -> Scheduler.sync(() -> {
-            if (staff.hasDisconnected()) {
-                return;
+        if (!lookup.isFound()) {
+            CommandHelper.sendError(source, LocaleConfig.withPrefix(locale,
+                    LocaleConfig.render(locale.player_never_joined(), Map.of("player", targetName))));
+            return 0;
+        }
+        if (lookup.isOnline()) {
+            ServerPlayer online = source.getServer().getPlayerList().getPlayer(lookup.uuid());
+            if (online != null) {
+                StoredLocation liveLoc = TeleportService.captureLocation(online);
+                if (TeleportService.executeTeleportNow(staff, liveLoc, true, true, null)) {
+                    CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(locale, LocaleConfig.render(locale.tpoff_success(), Map.of(
+                            "player", online.getGameProfile().getName(),
+                            "world", liveLoc.worldId(),
+                            "x", String.valueOf((int) Math.floor(liveLoc.x())),
+                            "y", String.valueOf((int) Math.floor(liveLoc.y())),
+                            "z", String.valueOf((int) Math.floor(liveLoc.z()))
+                    ))));
+                }
+                return 1;
             }
-            LocaleConfig.LocaleSnapshot l = LocaleConfig.get();
-            if (res.status() != EssentialsDatabase.LoadStatus.FOUND || res.userData() == null) {
-                CommandHelper.sendError(source, LocaleConfig.withPrefix(l,
-                        LocaleConfig.render(l.tpOfflineMissing(), Map.of("player", targetName))));
-                return;
-            }
-            StoredLocation loc = res.userData().getLogoutLocation();
-            if (loc == null || !loc.isValid()) {
-                loc = res.userData().getLastLocation();
-            }
-            if (loc == null || !loc.isValid()) {
-                CommandHelper.sendError(source, LocaleConfig.withPrefix(l,
-                        LocaleConfig.render(l.tpOfflineMissing(), Map.of("player", targetName))));
-                return;
-            }
-            if (TeleportService.executeTeleportNow(staff, loc, true, true, null)) {
-                CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(l,
-                        LocaleConfig.render(l.tpOfflineDone(), Map.of("player", res.userData().getUsername()))));
-            }
-        }));
+        }
+        UUID targetUuid = lookup.uuid();
+        String resolvedName = lookup.name();
+        Scheduler.async(() -> {
+            Optional<StoredLocation> locOpt = TeleportService.resolveOfflineLocation(source.getServer(), targetUuid);
+            Scheduler.sync(() -> {
+                if (staff.hasDisconnected()) {
+                    return;
+                }
+                LocaleConfig.LocaleSnapshot l = LocaleConfig.get();
+                if (locOpt.isEmpty()) {
+                    CommandHelper.sendError(source, LocaleConfig.withPrefix(l,
+                            LocaleConfig.render(l.tpoff_no_location(), Map.of("player", resolvedName))));
+                    return;
+                }
+                StoredLocation loc = locOpt.get();
+                if (TeleportService.executeTeleportNow(staff, loc, true, true, null)) {
+                    CommandHelper.sendSuccess(source, LocaleConfig.withPrefix(l, LocaleConfig.render(l.tpoff_success(), Map.of(
+                            "player", resolvedName,
+                            "world", loc.worldId(),
+                            "x", String.valueOf((int) Math.floor(loc.x())),
+                            "y", String.valueOf((int) Math.floor(loc.y())),
+                            "z", String.valueOf((int) Math.floor(loc.z()))
+                    ))));
+                }
+            });
+        });
         return 1;
     }
 

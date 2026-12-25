@@ -1,0 +1,85 @@
+# RareCandyEssentials core modules, database, coexistence, and GUI defaults.
+# Full documentation: docs/configuration.md
+config_version = 1
+
+# Enable verbose troubleshooting logs in logs/latest.log.
+debug = false
+
+# Shared HikariCP pool is owned by RareCandyAPI (MySQL overrides live there).
+[database]
+# Backend hint: SQLITE or MYSQL.
+type = "SQLITE"
+# Relative to config/rarecandyessentials/.
+sqlite_file = "data/rarecandyessentials.db"
+
+# Set a module to false to disable its commands (requires restart).
+[modules]
+# Core /ess commands (always enabled).
+core = true
+# /spawn, /setspawn, and first-join spawn.
+spawn = true
+# /motd, /rules, /info, and /ehelp.
+info = true
+# /back, /tpa suite, admin TP, navigation, and /rtp.
+teleport = true
+# /sethome, /home, /renamehome, /delhome, and /homes.
+homes = true
+# /setwarp, /warp, /delwarp, and /warps.
+warps = true
+# /emsg, /r, /ignore, /nick, /sc, /broadcast, /seen, /whois, /near.
+chat = true
+# Offline /mail send, read, clear, and sendall.
+mail = true
+# /afk, auto-AFK detection, and optional auto-kick.
+afk = true
+# /eban, /tempban, /mute, /jail, /vanish, /invsee, /ci, and /sudo.
+moderation = true
+# /kit, /kits, /createkit, /delkit, and kit preview GUI.
+kits = true
+# /heal, /feed, /fly, /god, /speed, item tools, and portable workstations.
+utility = true
+# /etime, /eweather, /ptime, /pweather, /killall, /gc, /world, keepinv.
+world = true
+# /bal, /baltop, /pay, /worth, /sell, /sellgui, and command costs.
+economy = true
+# All 16 interactive Essentials signs including [Buy], [Sell], and [Trade].
+signs = true
+# Built-in Discord bot bridge. Configure config/discord.toml before enabling.
+discord = false
+
+# Strict permission behavior when LuckPerms is installed.
+[permissions]
+# When true and LuckPerms is loaded, UNDEFINED nodes deny non-OP players by default.
+strict_luckperms_mode = true
+# Keeps console and server OPs able to run commands without explicit LuckPerms grants.
+strict_luckperms_op_bypass = true
+
+# Keep overrides false to protect command blocks and vanilla selectors (@p).
+[coexistence]
+# Keep true when RareCandyEcoBridge is installed so it owns /eco.
+respect_ecobridge = true
+# Claim root /eco commands (only enable if RareCandyEcoBridge is absent).
+enable_root_eco_commands = false
+# Override vanilla /tp with Essentials teleport.
+override_vanilla_tp = false
+# Override vanilla /msg, /tell, /w, and /m.
+override_vanilla_messaging = false
+# Override vanilla /tell specifically (also enabled when override_vanilla_messaging = true).
+override_vanilla_tell = false
+# Override vanilla /say with formatted Essentials /say.
+override_vanilla_say = false
+# Override vanilla /me.
+override_vanilla_me = false
+# Override vanilla /ban, /kick, and /clear.
+override_vanilla_moderation = false
+# Override vanilla /give and /gamemode.
+override_vanilla_utility = false
+# Override vanilla /time, /weather, and /kill.
+override_vanilla_world = false
+
+[gui]
+# Open visual GUI browser by default for /homes and /warps.
+homes_gui_default = false
+warps_gui_default = false
+# Enable /staffgui online player browser.
+staff_gui_enabled = true

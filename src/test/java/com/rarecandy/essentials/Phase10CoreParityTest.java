@@ -45,30 +45,11 @@ class Phase10CoreParityTest {
 
     @Test
     void redactsSecretsInDiagnosticDump(@TempDir Path tempDir) {
-        DiscordConfig.save(tempDir, new DiscordConfig.DiscordSnapshot(
-                false,
-                "secret-bot-token-12345",
-                "",
-                "",
-                "https://discord.com/api/webhooks/111/aaa",
-                "",
-                "",
-                "",
-                "https://discord.com/api/webhooks/222/bbb",
-                "",
-                java.util.List.of(),
-                true, true, true, true, true, true, true, true,
-                false, 1500L, DiscordConfig.DEFAULT_CONSOLE_FILTER_PATTERNS,
-                "https://mc-heads.net/avatar/{uuid}/128",
-                "&9[Discord] &f{user}&7: &f{message}",
-                "&9[Discord] &b[Staff] &f{user}&7: &f{message}",
-                true, "Pixelmon | {online}/{max} online", 60, 300,
-                java.util.Map.of(), true,
-                "!", true, false, "tokens", "0", "",
-                false, "{player}", false, 600,
-                "Online: {online}/{max}", false, false,
-                java.util.List.of(), "Link: {code}"
-        ));
+        DiscordConfig.RawDiscordConfig raw = DiscordConfig.RawDiscordConfig.defaults();
+        raw.botToken = "secret-bot-token-12345";
+        raw.chatWebhookUrl = "https://discord.com/api/webhooks/111/aaa";
+        raw.moderationWebhookUrl = "https://discord.com/api/webhooks/222/bbb";
+        DiscordConfig.save(tempDir, DiscordConfig.DiscordSnapshot.fromRaw(raw));
         String redacted = DiagnosticsDumpService.redactDumpText(
                 "bot=secret-bot-token-12345 url=https://discord.com/api/webhooks/111/aaa password=myPassword99"
         );
